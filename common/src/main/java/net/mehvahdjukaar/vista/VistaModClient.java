@@ -62,6 +62,7 @@ public class VistaModClient {
 
     public static final CoreShaderContainer POSTERIZE_SHADER = new CoreShaderContainer(GameRenderer::getPositionTexColorShader);
     public static final CoreShaderContainer CAMERA_VIEW_SHADER = new CoreShaderContainer(GameRenderer::getRendertypeEntitySolidShader);
+    public static final CoreShaderContainer PROJECTOR_SHADER = new CoreShaderContainer(GameRenderer::getRendertypeEntityTranslucentEmissiveShader);
     public static final CoreShaderContainer MIRROR_MATERIAL_SHADER = new CoreShaderContainer(GameRenderer::getRendertypeEntitySolidShader);
     public static final CoreShaderContainer STATIC_SHADER = new CoreShaderContainer(GameRenderer::getPositionColorShader);
     //for iris
@@ -248,11 +249,13 @@ public class VistaModClient {
         event.register(VistaMod.VIEWFINDER_TILE.get(), ViewFinderBlockEntityRenderer::new);
         event.register(VistaMod.WAVE_GATE_TILE.get(), WaveGateBlockEntityRenderer::new);
         event.register(VistaMod.MIRROR_TILE.get(), MirrorBlockEntityRenderer::new);
+        event.register(VistaMod.PROJECTOR_TILE.get(), ProjectorBlockEntityRenderer::new);
     }
 
     private static void registerShaders(ClientHelper.ShaderEvent event) {
         event.register(VistaMod.res("static_noise"), DefaultVertexFormat.NEW_ENTITY, STATIC_SHADER::assign);
         event.register(VistaMod.res("camera_view"), DefaultVertexFormat.NEW_ENTITY, CAMERA_VIEW_SHADER::assign);
+        event.register(VistaMod.res("projector"), DefaultVertexFormat.NEW_ENTITY, PROJECTOR_SHADER::assign);
         event.register(VistaMod.res("mirror_material"), DefaultVertexFormat.NEW_ENTITY, MIRROR_MATERIAL_SHADER::assign);
         event.register(VistaMod.res("wave_gate"), DefaultVertexFormat.NEW_ENTITY, WAVE_GATE_SHADER::assign);
     }

@@ -6,12 +6,18 @@ import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 import java.util.ArrayList;
 import java.util.List;
 
 //basically the geometry of the light cone (its a pyramid in reality)
+//used by both renderer ans shadowmap
 public class PyramidGeometry {
+    public static final float LENS_NEAR = 0.05f;
+
     public final Vec3 origin;
     //rotation basis. Not switching to quaternion or matrix since we use these often
     public final Vec3 forward;
@@ -25,6 +31,8 @@ public class PyramidGeometry {
     //width / height
     public final float aspectRatio;
     public final float maxDepth;
+    //lens relative world to lens clip space
+    private final Matrix4fc lensRelativeToLensClip;
     //blocks intersecting in the cone that affect shadows
     private final List<BlockPos> shadowCasters = new ArrayList<>();
 
@@ -39,8 +47,22 @@ public class PyramidGeometry {
 
         this.aspectRatio = aspectRatio;
         this.maxDepth = maxDepth;
+        this.lensRelativeToLensClip = calculateLensRelativeToLensClip();
 
         gatherShadowCasters(level, orientation);
+    }
+
+    public Matrix4f getLensRelativeToLensClip() {
+        return new Matrix4f(lensRelativeToLensClip);
+    }
+
+    private Matrix4f calculateLensRelativeToLensClip() {
+        Matrix3f basis = new Matrix3f(right.toVector3f(), up.toVector3f(), forward.toVector3f());
+        //projector prespective. remember for a pure rotation matrix transpose and inverse are the same
+        Matrix4f rotation = new Matrix4f(basis.transpose());
+        //projection matrixof the lens.TODO:check near plane matches projector block
+        return new Matrix4f().perspectiveLH(fov * Mth.DEG_TO_RAD, aspectRatio, LENS_NEAR, maxDepth)
+                .mul(rotation);
     }
 
     //here too might want to yeet orientation and use quaterion to be more genric. todo:

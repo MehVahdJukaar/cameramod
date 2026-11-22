@@ -35,6 +35,7 @@ public class VistaRenderTypes extends RenderType {
     private static final ShaderStateShard STATIC_SHADER_STATE = new ShaderStateShard(VistaModClient.STATIC_SHADER);
     private static final ShaderStateShard MIRROR_MATERIAL_SHADER_STATE = new ShaderStateShard(VistaModClient.MIRROR_MATERIAL_SHADER);
     private static final ShaderStateShard WAVE_GATE_SHADER_STATE = new ShaderStateShard(VistaModClient.WAVE_GATE_SHADER);
+    private static final ShaderStateShard PROJECTOR_SHADER_STATE = new ShaderStateShard(VistaModClient.PROJECTOR_SHADER);
 
     private record CrtKey(ResourceLocation texture, float frameW, float frameH, Vec2i scale,
                           IntAnimationState turnOnAnim, IntAnimationState staticAnim,
@@ -162,6 +163,32 @@ public class VistaRenderTypes extends RenderType {
         return VistaMod.res("shaders/post/" + c.getSerializedName() + "_tint.json");
     }
 
+
+    private record ProjectorKey(ResourceLocation texture, float frameW, float frameH) {
+    }
+
+    public static RenderType projectedImage(ResourceLocation texture, float frameW, float frameH) {
+        return PROJECTED_IMAGE.apply(new ProjectorKey(texture, frameW, frameH));
+    }
+
+    private static final Function<ProjectorKey, RenderType> PROJECTED_IMAGE = Util.memoize(k -> {
+        CompositeState compositeState = CompositeState.builder()
+                .setShaderState(PROJECTOR_SHADER_STATE)
+                .setTextureState(new TextureStateShard(k.texture, false, false))
+                .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                .setWriteMaskState(COLOR_WRITE)
+                .setDepthTestState(NO_DEPTH_TEST)
+                .setTexturingState(new TexturingStateShard("set_frame_size",
+                        () -> {
+                            RenderSystem.setShaderTexture(3, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId());
+                            setFloat2(VistaModClient.PROJECTOR_SHADER.get(), "SpriteDimensions", k.frameW, k.frameH);
+                        },
+                        () -> {
+                        }))
+                .createCompositeState(false);
+        return create("vista_projected_image", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+                1536, false, false, compositeState);
+    });
 
     public static final RenderType WAVE_PARTICLE =
             create("vista_wave_gate", DefaultVertexFormat.NEW_ENTITY,

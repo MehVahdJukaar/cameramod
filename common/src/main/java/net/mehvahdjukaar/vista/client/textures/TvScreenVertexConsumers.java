@@ -32,6 +32,8 @@ public class TvScreenVertexConsumers {
             Smile.SAD, VistaModClient.SAD_SCREEN
     );
 
+    private static boolean projecting = false;
+
     private enum Smile {
         HAPPY, NEUTRAL, SAD;
 
@@ -158,6 +160,10 @@ public class TvScreenVertexConsumers {
                                           IntAnimationState switchAnim,
                                           IntAnimationState noiseAnim,
                                           Function<RenderType, VertexConsumer> func) {
+        if (projecting) {
+            //return func.apply(RenderType.entityTranslucentEmissive(texture));
+            return func.apply(VistaRenderTypes.projectedImage(texture, frameW, frameH));
+        }
         boolean hasSfx = hasSfx();
         if (!hasSfx && switchAnim.isDecreasing()) return EMPTY_VC;
 
@@ -169,6 +175,10 @@ public class TvScreenVertexConsumers {
         return func.apply(rt);
     }
 
+
+    public static void setProjecting(boolean projecting) {
+        TvScreenVertexConsumers.projecting = projecting;
+    }
 
     public static boolean hasSfx() {
         return !VistaLevelRenderer.isRenderingLiveFeed() &&
