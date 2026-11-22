@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "orientation=north_up": {
+      "model": "vista:block/projector"
+    },
+    "orientation=east_up": {
+      "model": "vista:block/projector",
+      "y": 90
+    },
+    "orientation=south_up": {
+      "model": "vista:block/projector",
+      "y": 180
+    },
+    "orientation=west_up": {
+      "model": "vista:block/projector",
+      "y": 270
+    },
+    "orientation=down_north": {
+      "model": "vista:block/projector",
+      "x": 90
+    },
+    "orientation=down_east": {
+      "model": "vista:block/projector",
+      "x": 90,
+      "y": 90
+    },
+    "orientation=down_south": {
+      "model": "vista:block/projector",
+      "x": 90,
+      "y": 180
+    },
+    "orientation=down_west": {
+      "model": "vista:block/projector",
+      "x": 90,
+      "y": 270
+    },
+    "orientation=up_south": {
+      "model": "vista:block/projector",
+      "x": 270
+    },
+    "orientation=up_west": {
+      "model": "vista:block/projector",
+      "x": 270,
+      "y": 90
+    },
+    "orientation=up_north": {
+      "model": "vista:block/projector",
+      "x": 270,
+      "y": 180
+    },
+    "orientation=up_east": {
+      "model": "vista:block/projector",
+      "x": 270,
+      "y": 270
+    }
+  }
+}

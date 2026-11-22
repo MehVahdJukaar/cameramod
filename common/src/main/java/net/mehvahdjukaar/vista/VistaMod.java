@@ -23,6 +23,8 @@ import net.mehvahdjukaar.vista.common.mob_gaze.EndermanFreezeWhenLookedAtThrough
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeItem;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeMenu;
+import net.mehvahdjukaar.vista.common.projector.ProjectorBlock;
+import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.common.tv.TVItem;
@@ -130,6 +132,16 @@ public class VistaMod {
 
     public static final Supplier<MenuType<ViewFinderMenu>> VIEWFINDER_MENU = RegHelper.registerMenuType(
             res("viewfinder"), ViewFinderMenu::create);
+
+    public static final Supplier<Block> PROJECTOR = RegHelper.registerBlockWithItem(res("projector"),
+            () -> new ProjectorBlock(Block.Properties.of()
+                    .sound(SoundType.METAL)
+                    .mapColor(MapColor.COLOR_GRAY)
+                    .strength(1.5f)
+                    .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)));
+
+    public static final Supplier<BlockEntityType<ProjectorBlockEntity>> PROJECTOR_TILE = RegHelper.registerBlockEntityType(
+            res("projector"), ProjectorBlockEntity::new, PROJECTOR);
 
     public static final Supplier<Block> MIRROR = RegHelper.registerBlockWithItem(res("mirror"),
             () -> new MirrorBlock(Block.Properties.of()
@@ -298,6 +310,8 @@ public class VistaMod {
     private static void addItemsToTabs(RegHelper.ItemToTabEvent event) {
         event.add(CreativeModeTabs.REDSTONE_BLOCKS, VIEWFINDER.get());
         event.add(CreativeModeTabs.REDSTONE_BLOCKS, TV.get());
+        //event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, PROJECTOR.get());
+        event.add(CreativeModeTabs.REDSTONE_BLOCKS, PROJECTOR.get());
         if (CommonConfigs.isMirrorEnabled()) {
             event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, MIRROR.get());
             event.addAfter(CreativeModeTabs.INGREDIENTS, (i) -> i.is(Items.NAUTILUS_SHELL), CRYSTALLINE.get());
