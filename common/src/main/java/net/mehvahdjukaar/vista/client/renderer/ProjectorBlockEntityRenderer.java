@@ -5,11 +5,14 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.candlelight.api.VirtualOverride;
+import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
+import net.mehvahdjukaar.vista.integration.CompatHandler;
+import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -40,18 +43,28 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
 
     @Override
     public boolean shouldRenderOffScreen(ProjectorBlockEntity blockEntity) {
-        return true;
+        return PlatHelper.getPlatform().isFabric() || blockEntity.getProjection() != null;
     }
 
     //TODO: fabric
     @VirtualOverride("neoforge")
     public AABB getRenderBoundingBox(ProjectorBlockEntity tile) {
-        return new AABB(tile.getBlockPos()).inflate(32);
+        PyramidGeometry p = tile.getProjection();
+        AABB box = new AABB(tile.getBlockPos());
+
+        if (p == null) {
+            return box;
+        }
+        return box.minmax(p.getContainingBoundingBox());
     }
 
     @Override
     public void render(ProjectorBlockEntity tile, float partialTick, PoseStack poseStack, MultiBufferSource buffer,
                        int light, int overlay) {
+        if (CompatHandler.IRIS && (IrisCompat.isRenderingShadowPass())) {
+            return;
+        }
+
         if (tile.getProjection() != null) {
             if (!QUEUES.isEmpty()) {
                 QUEUES.peek().add(tile);
@@ -104,10 +117,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
                     tile.fadeAnimation, tile.endermanLook.animation, tile.showsTime());
             TvScreenVertexConsumers.setProjecting(false);
 
-            Vec3 far = p.origin.add(p.forward.scale(p.maxDepth));
-            Vec3 cx = p.right.scale(p.tanHalfFov*p.aspectRatio*p.maxDepth);
-            Vec3 cy = p.up.scale(p.tanHalfFov*p.maxDepth);
-            Vec3[] corners = {far.subtract(cx).subtract(cy), far.add(cx).subtract(cy), far.add(cx).add(cy), far.subtract(cx).add(cy)};
+            Vec3[] corners = p.getFarCorners().clone();
             for (int i = 0; i < 4; i++) {
                 corners[i] = corners[i].subtract(cameraPos);
             }
@@ -117,8 +127,15 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
                 addVertex(vc, corners[(i + 1) % 4]);
                 addVertex(vc, corners[i]);
             }
+            addVertex(vc, corners[0]);
+            addVertex(vc, corners[1]);
+            addVertex(vc, corners[2]);
+            addVertex(vc, corners[3]);
 
+            // NO_DEPTH_TEST doesn't actually turn it off dumb
+            RenderSystem.disableDepthTest();
             BUFFERS.endBatch();
+            RenderSystem.enableDepthTest();
         }
         queue.clear();
         modelView.popMatrix();

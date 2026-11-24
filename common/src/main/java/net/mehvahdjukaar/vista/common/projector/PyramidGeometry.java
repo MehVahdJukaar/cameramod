@@ -5,6 +5,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -35,6 +38,7 @@ public class PyramidGeometry {
     private final Matrix4fc lensRelativeToLensClip;
     //blocks intersecting in the cone that affect shadows
     private final List<BlockPos> shadowCasters = new ArrayList<>();
+    private final Vec3[] farCorners;
 
     //TODO: rethink the orientation deal . might want to take quaternion instead. same for Pos
     public PyramidGeometry(Level level, BlockPos pos, FrontAndTop orientation, float fov, float aspectRatio, float maxDepth) {
@@ -48,7 +52,7 @@ public class PyramidGeometry {
         this.aspectRatio = aspectRatio;
         this.maxDepth = maxDepth;
         this.lensRelativeToLensClip = calculateLensRelativeToLensClip();
-
+        this.farCorners = calculateFarCorners();
         gatherShadowCasters(level, orientation);
     }
 
@@ -71,24 +75,57 @@ public class PyramidGeometry {
         Direction top = orientation.top();
         Direction side = Direction.getNearest(right.x, right.y, right.z);
         BlockPos originPos = BlockPos.containing(origin);
-        int rw = (int)(tanHalfFov*aspectRatio*maxDepth + 1);
-        int rh = (int)(tanHalfFov*maxDepth + 1);
 
-        for(int d = 0;d < maxDepth;d++) {
-            BlockPos slice = originPos.relative(front, d);
-            for (int i = -rw; i <= rw; i++) {
-                for (int j = -rh; j <= rh; j++) {
-                    BlockPos p = slice.relative(side, i).relative(top, j);
-                    if (!level.getBlockState(p).isAir()) {
-                        shadowCasters.add(p);
-                    }
-                }
+        for (int depth = 0; depth < maxDepth; depth++) {
+            //go in slices each getting larger
+            BlockPos center = originPos.relative(front, depth);
+            //usng next slice depth as thats wider. also  +0.5 of buffer to be sure
+            int nextDepth = depth+1;
+            int halfW = Mth.floor((tanHalfFov * aspectRatio *nextDepth) + 0.5);
+            int halfH = Mth.floor((tanHalfFov * nextDepth) + 0.5);
+
+            BlockPos min = center.relative(side, -halfW).relative(top, -halfH);
+            BlockPos max = center.relative(side, halfW).relative(top, halfH);
+            boolean blocksAllLight = scanSlice(level, min, max);
+            if (blocksAllLight) break;
+        }
+    }
+
+    //true if iteration should stop as all were light blocking
+    private boolean scanSlice(Level level, BlockPos min, BlockPos max) {
+        boolean allFull = true;
+        for (BlockPos p : BlockPos.betweenClosed(min, max)) {
+            BlockState state = level.getBlockState(p);
+            if (!state.isAir()) {
+                shadowCasters.add(p.immutable());
+            }
+            if (!state.isCollisionShapeFullBlock(level, p)) {
+                allFull = false;
             }
         }
+        return allFull;
     }
 
     public List<BlockPos> getShadowCasters() {
         return shadowCasters;
     }
+
+    private Vec3[] calculateFarCorners() {
+        Vec3 far = origin.add(forward.scale(maxDepth));
+
+        Vec3 x = right.scale(tanHalfFov * aspectRatio * maxDepth);
+        Vec3 y = up.scale(tanHalfFov * maxDepth);
+        return new Vec3[]{far.subtract(x).subtract(y), far.add(x).subtract(y), far.add(x).add(y), far.subtract(x).add(y)};
+    }
+
+    //pls do  NOT modify this array. todo. do better
+    public Vec3[] getFarCorners(){
+        return farCorners;
+    }
+
+    public AABB getContainingBoundingBox() {
+        return new AABB(origin, farCorners[0]).minmax(new AABB(origin, farCorners[2]));
+    }
+
 
 }
