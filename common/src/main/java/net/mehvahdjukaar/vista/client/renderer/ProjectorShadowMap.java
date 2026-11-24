@@ -4,6 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -21,14 +22,40 @@ import org.lwjgl.opengl.GL11C;
 public class ProjectorShadowMap {
 
     private static final RandomSource RANDOM = RandomSource.create();
-    private static final int SIZE = 512;
+    //must be same as shader!
+    //we holding at most 8x8 = 64 projector textures
+    private static final int GRID_LEN = 8;
+    private static final int GRID_CELLS = GRID_LEN * GRID_LEN;
+    //square size for now. might want bigger later. this menas total texture size is 8x256 = 2048, should be good in most gpus
+    //TODO: make this cofnig driven to match tv or its own config and derive max tile grid from this.
+    private static final int TILE_PIXELS_SIZE = 256;
+    private static final int FRAME_BUFFER_PIXEL_SIZE = TILE_PIXELS_SIZE * GRID_LEN;
+
 
     private static RenderTarget frameBuff;
+    //counter, this can overflow. good luck tho youd need 64 projectors.
+    private static int lastTile;
 
-    public static void render(PyramidGeometry vol, Level level) {
+    public static int getDepthTexture() {
+        return frameBuff == null ? 0 : frameBuff.getDepthTextureId();
+    }
+
+    private static int nextTile(int tile) {
+        return (tile + 1) % GRID_CELLS;
+    }
+
+    private static Vec2i getTilePixelCoord(int tile) {
+        return new Vec2i((tile % GRID_LEN) * TILE_PIXELS_SIZE, (tile / GRID_LEN) * TILE_PIXELS_SIZE);
+    }
+
+    public static int render(PyramidGeometry vol, Level level) {
         if (frameBuff == null) {
-            frameBuff = new TextureTarget(SIZE, SIZE, true, Minecraft.ON_OSX);
+            frameBuff = new TextureTarget(FRAME_BUFFER_PIXEL_SIZE, FRAME_BUFFER_PIXEL_SIZE, true, Minecraft.ON_OSX);
         }
+        lastTile = nextTile(lastTile);
+        Vec2i pos = getTilePixelCoord(lastTile);
+        int x = pos.x();
+        int y = pos.y();
 
         //like mirror and camera, same state babysiting here
         Matrix4f oldProj = new Matrix4f(RenderSystem.getProjectionMatrix());
@@ -43,24 +70,43 @@ public class ProjectorShadowMap {
 
         RenderSystem.setProjectionMatrix(vol.getLensRelativeToLensClip(), VertexSorting.DISTANCE_TO_ORIGIN); //sorting doesnt matter, nothing translucent
 
-        frameBuff.bindWrite(true);
-        RenderSystem.clear(GL11C.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        frameBuff.bindWrite(false);
+        //set pixels dimensions of our view
+        RenderSystem.viewport(x, y, TILE_PIXELS_SIZE, TILE_PIXELS_SIZE);
+
+
+        clearTile(x, y);
 
         //setup our state stuff
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
+        RenderSystem.depthFunc(GL11C.GL_LEQUAL);
         RenderSystem.colorMask(false, false, false, false);
 
 
+        //both sides so single quads cast too. acne bias is in projector.fsh, map is exact depth
+        RenderSystem.disableCull();
         drawBlocks(vol, level);
 
         //restore everything, in reverse.
+        RenderSystem.enableCull();
         RenderSystem.colorMask(true, true, true, true);
         modelView.popMatrix();
 
         RenderSystem.applyModelViewMatrix();
         RenderSystem.setProjectionMatrix(oldProj, oldSorting);
         Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+
+        //return the tile we are at.
+        return lastTile;
+    }
+
+    //TODO: maybe these 2 could be better inside the geometry
+    private static void clearTile(int x, int y) {
+        //hack. clear would clear entire atlas. we just want to clear our tile
+        RenderSystem.enableScissor(x, y, TILE_PIXELS_SIZE, TILE_PIXELS_SIZE);
+        RenderSystem.clear(GL11C.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.disableScissor();
     }
 
     private static void drawBlocks(PyramidGeometry surface, Level level) {

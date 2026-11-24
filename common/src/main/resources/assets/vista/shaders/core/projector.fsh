@@ -2,20 +2,32 @@
 
 uniform sampler2D Sampler0;
 //not using 1 and 2 as they are from vanilla
-//player view framebuffer. main framebuffer
+//projector view shadowmap
 uniform sampler2D Sampler3;
+//player view framebuffer. main framebuffer
+uniform sampler2D Sampler4;
 
+
+//distance from player camera eye to projector own lens
+uniform vec3 CameraToProjectorLens;
 
 //camera relative world -> projector clip space. this does 2 things
 uniform mat4 CameraRelativeToLensClip;
+//we need fov but we only use it for uv calculation so e we pass tan halffov instead as small otpmization. calling tan each texel would be very wasteful
+uniform vec2 LensTanHalfFov;
+uniform float LensNear;
 
 uniform float LensFar;
+uniform int ShadowTile;
 uniform vec2 SpriteDimensions;
 
 in vec2 texCoord0;
 flat in mat4 ndcToWorld;
 
 out vec4 fragColor;
+
+//remmeber to keep same as the cpu side!!
+const int GRID_LEN = 8;
 
 //w is the distance along the lens axis
 vec4 toLensProjectorClipSpace(vec3 cameraRelativePos) {
@@ -31,10 +43,52 @@ bool isOutsideUnitSquare(vec2 uv) {
     return uv != clamp(uv, 0.0, 1.0);
 }
 
+float shadowDepthToDistance(float ndcDepth) {
+    //nonsense frustum calculation
+    //inferves of prespective projection. boook stuff
+    float near = LensNear;
+    float far = LensFar;
+
+    float A = (far + near) / (far - near);
+    float B = (2.0 * far * near) / (far - near);
+
+    return B / (A - ndcDepth);
+}
+
+ivec2 getTilePixelCoord(int tile, int tilePixelsSize) {
+    return ivec2(tile % GRID_LEN, tile / GRID_LEN) * tilePixelsSize;
+}
+
+float sampleShadowDepth(vec2 lensUv, int tilePixelsSize) {
+    //scale uv to tile pixel size. from 0..1 to 0..256
+    ivec2 pixelInTile = ivec2(clamp(lensUv * float(tilePixelsSize), 0.0, float(tilePixelsSize - 1)));
+    ivec2 atlasTexel = getTilePixelCoord(ShadowTile, tilePixelsSize) + pixelInTile;
+    float storedDepth = texelFetch(Sampler3, atlasTexel, 0).r;
+    //texture stores depth from 0 to 1. ndc goes from -1 at near plane and 1 at far plane
+    return (storedDepth * 2.0) - 1.0;
+}
+
+bool isInShadow(vec2 lensUv, float distFromLens) {
+    //how big our shadowmap texture (tile) is
+    int tilePixelsSize = textureSize(Sampler3, 0).x / GRID_LEN;
+    float widestTanHalfFov = max(LensTanHalfFov.x, LensTanHalfFov.y);
+    //how much of a world block each shadow pixel covers at this depth. the further we go the less resolution this has and more blocks are covered by 1 pixel.
+    //example: 10 blcoks out with 40 deg fov we have around 0.03 blocks per pixel
+    float worldBlocksShadowedByAShadowTexel = 2.0 * distFromLens * widestTanHalfFov / float(tilePixelsSize);
+
+    //get shadow of this texel on the beam
+    float depth = sampleShadowDepth(lensUv, tilePixelsSize);
+    float occluderDist = shadowDepthToDistance(depth);
+
+    return distFromLens > (occluderDist + worldBlocksShadowedByAShadowTexel);
+}
+
 void main() {
-    vec2 mainFramebufferSize = vec2(textureSize(Sampler3, 0));
+    float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
+    if (sceneDepth >= 1.0) discard;
+
+    vec2 mainFramebufferSize = vec2(textureSize(Sampler4, 0));
     vec2 screenUv = gl_FragCoord.xy / mainFramebufferSize;
-    float sceneDepth = texture(Sampler3, screenUv).r;
 
     //unprojecting the pixel
 
@@ -45,6 +99,23 @@ void main() {
     //remove homogeneous to get location in world relative to player camera
     vec3 cameraRelativeWorldPos = homogeneousWorldCoord.xyz / homogeneousWorldCoord.w;
     //this above is the position of our screen pixel in camera space
+
+
+    vec3 lensRelativeWorldPos = cameraRelativeWorldPos - CameraToProjectorLens;
+    //and this is again positon in world space but relative to the projector lens
+
+    //standard trick to get normal of the surface this pixel belongs to (aka the normal of the wall we have hit and are painting on)
+    //how much pixel x and pixel y change to probe geometry underneat
+    vec3 cameraWpDx = dFdx(cameraRelativeWorldPos);
+    vec3 cameraWpDy = dFdy(cameraRelativeWorldPos);
+    vec3 normal = cross(cameraWpDx, cameraWpDy);
+    //normal could ba calculated backwards. so if facing other way we flip it. might not be correct
+    if (dot(normal, cameraRelativeWorldPos) > 0.0){
+        normal = -normal;
+    }
+
+    //if normal points AWAY from our lens ray it means lens isnt't actually hitting it and we are instead hitting the back of some geometry somehow
+    if (dot(normal, lensRelativeWorldPos) >= 0.0) discard;
 
 
     //express the point on the wall interms of the lens basis
@@ -59,7 +130,9 @@ void main() {
     vec2 lensUv = lensClipToUv(lensClipPos);
     if (isOutsideUnitSquare(lensUv)) discard;
 
+    if (isInShadow(lensUv, distFromLens)) discard;
+
     //finally picks the color.
     vec2 atlasUv = texCoord0 + vec2(lensUv.x, 1.0 - lensUv.y) * SpriteDimensions;
-    fragColor = vec4(texture(Sampler0, atlasUv).rgb, 0.8);
+    fragColor = vec4(texture(Sampler0, atlasUv).rgb, 1.0);
 }

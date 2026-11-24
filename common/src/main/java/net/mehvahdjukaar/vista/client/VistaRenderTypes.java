@@ -7,6 +7,7 @@ import net.mehvahdjukaar.moonlight.api.client.texture_renderer.DynamicTextureRen
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.client.renderer.ProjectorShadowMap;
 import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
@@ -180,7 +181,9 @@ public class VistaRenderTypes extends RenderType {
                 .setDepthTestState(NO_DEPTH_TEST)
                 .setTexturingState(new TexturingStateShard("set_frame_size",
                         () -> {
-                            RenderSystem.setShaderTexture(3, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId());
+                            //RenderSystem.setShaderTexture(3, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId());
+                            RenderSystem.setShaderTexture(3, ProjectorShadowMap.getDepthTexture());
+                            RenderSystem.setShaderTexture(4, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId());
                             setFloat2(VistaModClient.PROJECTOR_SHADER.get(), "SpriteDimensions", k.frameW, k.frameH);
                         },
                         () -> {

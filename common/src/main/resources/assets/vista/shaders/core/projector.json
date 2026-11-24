@@ -7,6 +7,9 @@
     },
     {
       "name": "Sampler3"
+    },
+    {
+      "name": "Sampler4"
     }
   ],
   "uniforms": [
@@ -66,6 +69,16 @@
       ]
     },
     {
+      "name": "CameraToProjectorLens",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
       "name": "CameraRelativeToLensClip",
       "type": "matrix4x4",
       "count": 16,
@@ -89,11 +102,36 @@
       ]
     },
     {
+      "name": "LensTanHalfFov",
+      "type": "float",
+      "count": 2,
+      "values": [
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "name": "LensNear",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.05
+      ]
+    },
+    {
       "name": "LensFar",
       "type": "float",
       "count": 1,
       "values": [
         0.0
+      ]
+    },
+    {
+      "name": "ShadowTile",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
       ]
     }
   ]

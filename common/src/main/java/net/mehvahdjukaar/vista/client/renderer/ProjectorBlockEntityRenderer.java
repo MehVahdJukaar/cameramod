@@ -14,6 +14,7 @@ import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -66,6 +67,10 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
         }
 
         if (tile.getProjection() != null) {
+            //A shaderpack replaced our shader and we cant project with theirs
+            if (VistaModClient.PROJECTOR_SHADER.get() == GameRenderer.getRendertypeEntityTranslucentEmissiveShader()) {
+                return;
+            }
             if (!QUEUES.isEmpty()) {
                 QUEUES.peek().add(tile);
             }
@@ -98,14 +103,18 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
                 continue;
             }
 
-            ProjectorShadowMap.render(p, tile.getLevel());
+            int shadowTile = ProjectorShadowMap.render(p, tile.getLevel());
 
             ShaderInstance shader = VistaModClient.PROJECTOR_SHADER.get();
             Vec3 lens = p.origin.subtract(cameraPos);
+            setVec3(shader, "CameraToProjectorLens", lens);
             Matrix4f cameraRelativeToLensClip = p.getLensRelativeToLensClip()
                     .translate((float) -lens.x, (float) -lens.y, (float) -lens.z);
             shader.safeGetUniform("CameraRelativeToLensClip").set(cameraRelativeToLensClip);
+            shader.safeGetUniform("LensTanHalfFov").set(p.tanHalfFov * p.aspectRatio, p.tanHalfFov);
+            shader.safeGetUniform("LensNear").set(PyramidGeometry.LENS_NEAR);
             shader.safeGetUniform("LensFar").set(p.maxDepth);
+            shader.safeGetUniform("ShadowTile").set(shadowTile);
 
             Vec2i screenSize = tile.getScreenPixelSize();
 
@@ -127,10 +136,9 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
                 addVertex(vc, corners[(i + 1) % 4]);
                 addVertex(vc, corners[i]);
             }
-            addVertex(vc, corners[0]);
-            addVertex(vc, corners[1]);
-            addVertex(vc, corners[2]);
-            addVertex(vc, corners[3]);
+            for (Vec3 c : corners) {
+                addVertex(vc, c);
+            }
 
             // NO_DEPTH_TEST doesn't actually turn it off dumb
             RenderSystem.disableDepthTest();
