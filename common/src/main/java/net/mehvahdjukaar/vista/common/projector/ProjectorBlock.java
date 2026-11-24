@@ -61,6 +61,9 @@ public class ProjectorBlock extends Block implements EntityBlock {
         boolean powered = context.getLevel().hasNeighborSignal(context.getClickedPos());
         Direction front = context.getNearestLookingDirection();
         Direction top = front.getAxis() == Direction.Axis.Y ? context.getHorizontalDirection() : Direction.UP;
+        if (front == Direction.UP) {
+            top = top.getOpposite();
+        }
 
         return this.defaultBlockState()
                 .setValue(POWER_STATE, PowerState.direct(powered))
