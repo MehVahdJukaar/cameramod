@@ -112,7 +112,7 @@ public class ViewFinderController {
         if (justStarted) {
             EntityAngles angles = EntityAngles.fromQuaternion(viewFinder.getWorldOrientation(partialTick));
             targetYRot = angles.yaw();
-            targetXRot = angles.pitch();
+            targetXRot = Mth.clamp(angles.pitch(), -90, 90); //targetXRot = angles.pitch();
             justStarted = false;
         } else {
             targetYRot = lastCameraYaw + yawIncrease;
