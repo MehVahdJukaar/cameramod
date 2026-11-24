@@ -127,6 +127,15 @@
       ]
     },
     {
+      "name": "PictureScale",
+      "type": "float",
+      "count": 2,
+      "values": [
+        1.0,
+        1.0
+      ]
+    },
+    {
       "name": "ShadowTile",
       "type": "int",
       "count": 1,

@@ -19,6 +19,8 @@ uniform float LensNear;
 
 uniform float LensFar;
 uniform int ShadowTile;
+//picture size / beam size. used for cropping the picture. avove 1 drops. below 1 squishes it
+uniform vec2 PictureScale;
 uniform vec2 SpriteDimensions;
 
 in vec2 texCoord0;
@@ -130,9 +132,13 @@ void main() {
     vec2 lensUv = lensClipToUv(lensClipPos);
     if (isOutsideUnitSquare(lensUv)) discard;
 
+    //cale buy quad scale so we keep picture correct ratio. discard points outside so no cinamatic black bars. todo: might add a config here
+    vec2 pictureUv = (lensUv - 0.5) / PictureScale + 0.5;
+    if (isOutsideUnitSquare(pictureUv)) discard;
+
     if (isInShadow(lensUv, distFromLens)) discard;
 
     //finally picks the color.
-    vec2 atlasUv = texCoord0 + vec2(lensUv.x, 1.0 - lensUv.y) * SpriteDimensions;
+    vec2 atlasUv = texCoord0 + vec2(pictureUv.x, 1.0 - pictureUv.y) * SpriteDimensions;
     fragColor = vec4(texture(Sampler0, atlasUv).rgb, 1.0);
 }

@@ -8,6 +8,7 @@ import net.mehvahdjukaar.candlelight.api.VirtualOverride;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
@@ -117,6 +118,10 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             shader.safeGetUniform("ShadowTile").set(shadowTile);
 
             Vec2i screenSize = tile.getScreenPixelSize();
+            ScreenFit.Bounds scrFit = tile.getVideoSource().getScreenFit()
+                    .computeBounds(screenSize.x() / (float) screenSize.y());
+            //no quad to shrink here, cropping is just a picture bigger than the beam
+            shader.safeGetUniform("PictureScale").set(scrFit.quadScaleX() / scrFit.uScale(), scrFit.quadScaleY() / scrFit.vScale());
 
             boolean paused = tile.isPaused();
             float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
