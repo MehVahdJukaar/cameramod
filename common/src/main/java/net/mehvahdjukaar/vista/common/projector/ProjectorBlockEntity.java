@@ -16,6 +16,7 @@ public class ProjectorBlockEntity extends TVBlockEntity {
 
     public static final float FOV = 40;
     public static final float MAX_THROW = 32;
+    public static final int DUST_RAYS = 8;
     public static final Vec2i SCREEN_PIXEL_SIZE = new Vec2i(60, 60);
 
 
@@ -64,13 +65,14 @@ public class ProjectorBlockEntity extends TVBlockEntity {
                 tv.projection = null;
             }else if (tv.projection == null || world.getGameTime() % 20 == 0) {
                 tv.projection = new PyramidGeometry(world, pos, state.getValue(ProjectorBlock.ORIENTATION),
-                        FOV, SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW);
+                        FOV, SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW, DUST_RAYS);
             }
 
             if (tv.projection != null) {
                 RandomSource r = world.random;
                 for (int i = r.nextInt(20); i > 0; i--) {
                     Vec3 p = tv.projection.getRandomPointInside(r);
+                    if (p == null) continue;
                     world.addParticle(VistaMod.SUSPENDED_DUST.get(), p.x, p.y, p.z,
                             r.nextGaussian() * 0.002,
                             r.nextGaussian() * 0.002,

@@ -5,16 +5,22 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
 //basically the geometry of the light cone (its a pyramid in reality)
 //used by both renderer ans shadowmap
@@ -37,11 +43,15 @@ public class PyramidGeometry {
     //lens relative world to lens clip space
     private final Matrix4fc lensRelativeToLensClip;
     //blocks intersecting in the cone that affect shadows
-    private final List<BlockPos> shadowCasters = new ArrayList<>();
+    private final Map<BlockPos, BlockState> shadowCasters = new LinkedHashMap<>();
     private final Vec3[] farCorners;
+    private final int depthRaysCount;
+    //how far light gets for each cell of a depth ray. flattened array
+    private final float[] depthRays;
 
     //TODO: rethink the orientation deal . might want to take quaternion instead. same for Pos
-    public PyramidGeometry(Level level, BlockPos pos, FrontAndTop orientation, float fov, float aspectRatio, float maxDepth) {
+    public PyramidGeometry(Level level, BlockPos pos, FrontAndTop orientation, float fov,
+                           float aspectRatio, float maxDepth, int depthRaysCount) {
         this.forward = Vec3.atLowerCornerOf(orientation.front().getNormal());
         this.up = Vec3.atLowerCornerOf(orientation.top().getNormal());
         this.right = forward.cross(up);
@@ -54,6 +64,8 @@ public class PyramidGeometry {
         this.lensRelativeToLensClip = calculateLensRelativeToLensClip();
         this.farCorners = calculateFarCorners();
         gatherShadowCasters(level, orientation);
+        this.depthRaysCount = depthRaysCount;
+        this.depthRays = castLightDepths(level, depthRaysCount);
     }
 
     public Matrix4f getLensRelativeToLensClip() {
@@ -97,7 +109,7 @@ public class PyramidGeometry {
         for (BlockPos p : BlockPos.betweenClosed(min, max)) {
             BlockState state = level.getBlockState(p);
             if (!state.isAir()) {
-                shadowCasters.add(p.immutable());
+                shadowCasters.put(p.immutable(), state);
             }
             if (!state.isCollisionShapeFullBlock(level, p)) {
                 allFull = false;
@@ -106,8 +118,25 @@ public class PyramidGeometry {
         return allFull;
     }
 
-    public List<BlockPos> getShadowCasters() {
-        return shadowCasters;
+    public Set<BlockPos> getShadowCasters() {
+        return shadowCasters.keySet();
+    }
+
+    //u and v are go from -1 to 1 so 0,0 shoots aer ray from the center
+    //same as the level one but only of my geometry
+    public BlockHitResult clip(BlockGetter level, float u, float v) {
+        Vec3 dir = forward.add(right.scale(u * tanHalfFov * aspectRatio)).add(up.scale(v * tanHalfFov));
+        Vec3 from = origin;
+        Vec3 to = origin.add(dir.scale(maxDepth));
+        return BlockGetter.traverseBlocks(from, to, this, (pyramid, pos) -> {
+            BlockState state = pyramid.shadowCasters.get(pos);
+            if (state == null) return null;
+            VoxelShape shape = state.getShape(level, pos);
+            return level.clipWithInteractionOverride(from, to, pos, shape, state);
+        }, pyramid -> {
+            Vec3 back = from.subtract(to);
+            return BlockHitResult.miss(to, Direction.getNearest(back.x, back.y, back.z), BlockPos.containing(to));
+        });
     }
 
     private Vec3[] calculateFarCorners() {
@@ -123,12 +152,35 @@ public class PyramidGeometry {
         return farCorners;
     }
 
+
+    private float[] castLightDepths(Level level, int depthRaysCount) {
+        float[] depths = new float[depthRaysCount * depthRaysCount];
+        for (int i = 0; i < depthRaysCount; i++) {
+            float u = (i + 0.5f) / depthRaysCount * 2 - 1;
+            for (int j = 0; j < depthRaysCount; j++) {
+                float v = (j + 0.5f) / depthRaysCount * 2 - 1;
+                BlockHitResult hit = clip(level, u, v);
+                depths[i * depthRaysCount + j] = hit.getType() == HitResult.Type.MISS ? maxDepth :
+                        (float) hit.getLocation().subtract(origin).dot(forward);
+            }
+        }
+        return depths;
+    }
+
+    @Nullable
     public Vec3 getRandomPointInside(RandomSource r) {
+        float u = r.nextFloat() * 2 - 1;
+        float v = r.nextFloat() * 2 - 1;
         float depth = maxDepth * (float) Math.cbrt(r.nextFloat());
+
+        int i = (int) ((u + 1) * 0.5f * depthRaysCount);
+        int j = (int) ((v + 1) * 0.5f * depthRaysCount);
+        if (depth > depthRays[i * depthRaysCount + j]) return null;
+
         float h = tanHalfFov * depth;
         return origin.add(forward.scale(depth))
-                .add(right.scale((r.nextFloat() * 2 - 1) * h * aspectRatio))
-                .add(up.scale((r.nextFloat() * 2 - 1) * h));
+                .add(right.scale(u * h * aspectRatio))
+                .add(up.scale(v * h));
     }
 
     public AABB getContainingBoundingBox() {
