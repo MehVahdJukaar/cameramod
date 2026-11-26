@@ -15,7 +15,7 @@ public class SuspendedDustParticle extends TextureSheetParticle {
         this.gravity = 0;
         this.friction = 0.99f;
 
-        this.quadSize = 0.012f + this.random.nextFloat() * 0.018f;
+        this.quadSize = 0.06f + this.random.nextFloat() * 0.04f;
         this.lifetime = 50 + this.random.nextInt(70);
         this.hasPhysics = false;
         this.alpha = 0;

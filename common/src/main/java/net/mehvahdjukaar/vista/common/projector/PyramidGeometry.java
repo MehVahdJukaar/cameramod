@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -120,6 +121,14 @@ public class PyramidGeometry {
     //pls do  NOT modify this array. todo. do better
     public Vec3[] getFarCorners(){
         return farCorners;
+    }
+
+    public Vec3 getRandomPointInside(RandomSource r) {
+        float depth = maxDepth * (float) Math.cbrt(r.nextFloat());
+        float h = tanHalfFov * depth;
+        return origin.add(forward.scale(depth))
+                .add(right.scale((r.nextFloat() * 2 - 1) * h * aspectRatio))
+                .add(up.scale((r.nextFloat() * 2 - 1) * h));
     }
 
     public AABB getContainingBoundingBox() {

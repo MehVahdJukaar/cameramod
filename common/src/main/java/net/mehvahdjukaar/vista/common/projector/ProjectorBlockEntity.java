@@ -5,6 +5,7 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -64,6 +65,17 @@ public class ProjectorBlockEntity extends TVBlockEntity {
             }else if (tv.projection == null || world.getGameTime() % 20 == 0) {
                 tv.projection = new PyramidGeometry(world, pos, state.getValue(ProjectorBlock.ORIENTATION),
                         FOV, SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW);
+            }
+
+            if (tv.projection != null) {
+                RandomSource r = world.random;
+                for (int i = r.nextInt(20); i > 0; i--) {
+                    Vec3 p = tv.projection.getRandomPointInside(r);
+                    world.addParticle(VistaMod.SUSPENDED_DUST.get(), p.x, p.y, p.z,
+                            r.nextGaussian() * 0.002,
+                            r.nextGaussian() * 0.002,
+                            r.nextGaussian() * 0.002);
+                }
             }
         }
     }
