@@ -10,6 +10,7 @@ import net.mehvahdjukaar.moonlight.api.platform.ClientHelper;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
+import net.mehvahdjukaar.vista.client.SuspendedDustParticle;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.VistaDynamicResources;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ClientPinnedChunksManager;
@@ -184,6 +185,7 @@ public class VistaModClient {
         ClientHelper.addItemColorsRegistration(VistaModClient::registerItemColors);
         ClientHelper.addItemRenderersRegistration(VistaModClient::registerItemRenderers);
         ClientHelper.addMenuScreensRegistration(VistaModClient::registerMenuScreens);
+        ClientHelper.addParticleRegistration(VistaModClient::registerParticles);
 
         ClientHelper.addClientReloadListener(() -> CassetteTexturesManager.INSTANCE, VistaMod.res("gif_manager"));
 
@@ -258,6 +260,10 @@ public class VistaModClient {
         event.register(VistaMod.res("projector"), DefaultVertexFormat.NEW_ENTITY, PROJECTOR_SHADER::assign);
         event.register(VistaMod.res("mirror_material"), DefaultVertexFormat.NEW_ENTITY, MIRROR_MATERIAL_SHADER::assign);
         event.register(VistaMod.res("wave_gate"), DefaultVertexFormat.NEW_ENTITY, WAVE_GATE_SHADER::assign);
+    }
+
+    private static void registerParticles(ClientHelper.ParticleEvent event) {
+        event.register(VistaMod.SUSPENDED_DUST.get(), SuspendedDustParticle.Factory::new);
     }
 
     private static void registerModelLayers(ClientHelper.ModelLayerEvent event) {

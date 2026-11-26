@@ -43,6 +43,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.RegistryFileCodec;
@@ -220,6 +221,8 @@ public class VistaMod {
     public static final RegSupplier<SoundEvent> TV_TURN_OFF_SOUND = RegHelper.registerSound(res("block.television.turn_off"));
     public static final RegSupplier<SoundEvent> SOJOURN_DISC_SOUND = RegHelper.registerSound(res("music_disc.sojourn"));
     public static final RegSupplier<SoundEvent> TV_SPEAKER_SOUND = RegHelper.registerSound(res("block.television.speaker"));
+    public static final Supplier<SimpleParticleType> SUSPENDED_DUST = RegHelper.registerParticle(res("suspended_dust"));
+
     public static final HolderRef<JukeboxSong> SOJOURN_DISC_SONG = HolderRef.of(
             res("sojourn"), Registries.JUKEBOX_SONG);
     public static final int STATIC_SOUND_DURATION = 4 * 20; //4 seconds
