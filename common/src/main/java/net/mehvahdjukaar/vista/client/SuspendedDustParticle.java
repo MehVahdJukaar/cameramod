@@ -2,10 +2,13 @@ package net.mehvahdjukaar.vista.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
 public class SuspendedDustParticle extends TextureSheetParticle {
+
+    private final float twinkleOffset;
 
     private SuspendedDustParticle(ClientLevel world, double x, double y, double z, double motionX, double motionY, double motionZ, SpriteSet sprites) {
         super(world, x, y, z);
@@ -19,6 +22,9 @@ public class SuspendedDustParticle extends TextureSheetParticle {
         this.lifetime = 50 + this.random.nextInt(70);
         this.hasPhysics = false;
         this.alpha = 0;
+        this.twinkleOffset = this.random.nextFloat() * 10;
+        float warm = 0.9f + this.random.nextFloat() * 0.1f;
+        this.setColor(1, warm, warm * 0.9f);
 
         this.pickSprite(sprites);
     }
@@ -31,12 +37,18 @@ public class SuspendedDustParticle extends TextureSheetParticle {
         this.zd += (this.random.nextFloat() - 0.5f) * 0.0006f;
 
         float d = this.age / (float) this.lifetime;
-        this.alpha = Mth.sin(d * Mth.PI);
+        float twinkle = 0.55f + 0.45f * Mth.sin(this.age * 0.35f + twinkleOffset);
+        this.alpha = Mth.sin(d * Mth.PI) * twinkle * 0.85f;
     }
 
     @Override
     public ParticleRenderType getRenderType() {
         return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    }
+
+    @Override
+    protected int getLightColor(float partialTick) {
+        return LightTexture.FULL_BRIGHT;
     }
 
     public static class Factory implements ParticleProvider<SimpleParticleType> {
