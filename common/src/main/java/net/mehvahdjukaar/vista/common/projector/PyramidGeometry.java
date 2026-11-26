@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.common.projector;
 
+import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
@@ -48,6 +49,7 @@ public class PyramidGeometry {
     private final int depthRaysCount;
     //how far light gets for each cell of a depth ray. flattened array
     private final float[] depthRays;
+    private final float centerDepth;
 
     //TODO: rethink the orientation deal . might want to take quaternion instead. same for Pos
     public PyramidGeometry(Level level, BlockPos pos, FrontAndTop orientation, float fov,
@@ -66,6 +68,9 @@ public class PyramidGeometry {
         gatherShadowCasters(level, orientation);
         this.depthRaysCount = depthRaysCount;
         this.depthRays = castLightDepths(level, depthRaysCount);
+        BlockHitResult mid = clip(level, 0, 0);
+        this.centerDepth = mid.getType() == HitResult.Type.MISS ? maxDepth :
+                (float) mid.getLocation().subtract(origin).dot(forward);
     }
 
     public Matrix4f getLensRelativeToLensClip() {
@@ -181,6 +186,12 @@ public class PyramidGeometry {
         return origin.add(forward.scale(depth))
                 .add(right.scale(u * h * aspectRatio))
                 .add(up.scale(v * h));
+    }
+
+    //so we can treat this like a tv
+    public Vec2i getFocusedPictureSize() {
+        float h = 2 * tanHalfFov * centerDepth;
+        return new Vec2i(Math.max(1, Math.round(h * aspectRatio)), Math.max(1, Math.round(h)));
     }
 
     public AABB getContainingBoundingBox() {

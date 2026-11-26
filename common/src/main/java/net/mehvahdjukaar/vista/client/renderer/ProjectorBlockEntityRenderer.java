@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.candlelight.api.VirtualOverride;
+import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
@@ -12,6 +13,7 @@ import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
+import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.minecraft.client.Minecraft;
@@ -40,7 +42,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
 
     @Override
     public int getViewDistance() {
-        return 96;
+        return ClientConfigs.PROJECTOR_RENDER_DISTANCE.get();
     }
 
     @Override
@@ -67,9 +69,18 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             return;
         }
 
-        if (tile.getProjection() != null) {
+        PyramidGeometry p = tile.getProjection();
+        if (p != null) {
             //A shaderpack replaced our shader and we cant project with theirs
             if (VistaModClient.PROJECTOR_SHADER.get() == GameRenderer.getRendertypeEntityTranslucentEmissiveShader()) {
+                return;
+            }
+            LOD lod = LOD.at(tile);
+            float length = p.getFocusedPictureSize().lengthSquared();
+            if (length <= 1 && !lod.isMedium()) {
+                return;
+            }
+            if (length <= 4 && !lod.isFar()) {
                 return;
             }
             if (!QUEUES.isEmpty()) {
@@ -124,10 +135,12 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             shader.safeGetUniform("PictureScale").set(scrFit.quadScaleX() / scrFit.uScale(), scrFit.quadScaleY() / scrFit.vScale());
 
             boolean paused = tile.isPaused();
+            boolean shouldUpdate = !paused && LOD.at(tile)
+                    .within(ClientConfigs.PROJECTOR_UPDATE_DISTANCE.get());
             float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             TvScreenVertexConsumers.setProjecting(true);
             VertexConsumer vc = tile.getVideoSource().getVideoFrameBuilder(tile, paused ? 1 : partialTick, BUFFERS,
-                    !paused, screenSize, screenSize, tile.getPlaybackTicks(), paused,
+                    shouldUpdate, screenSize, screenSize, tile.getPlaybackTicks(), paused,
                     tile.fadeAnimation, tile.endermanLook.animation, tile.showsTime());
             TvScreenVertexConsumers.setProjecting(false);
 
