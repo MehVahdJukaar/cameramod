@@ -102,7 +102,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
         Vec3 y = p.up.scale(beamH);
         Vec3[] near = {lens.subtract(x).subtract(y), lens.add(x).subtract(y), lens.add(x).add(y), lens.subtract(x).add(y)};
         Vec3[] far = p.getFarCorners();
-        float dist = 7;
+        float dist = 1.5f;
         int color = 0xFFF3DD;
         int startAlpha = 13;
         int endAlpha = 0;
