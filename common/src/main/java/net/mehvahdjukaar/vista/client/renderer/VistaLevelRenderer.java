@@ -374,7 +374,7 @@ public class VistaLevelRenderer {
             camera.entity = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
         }
         Entity dummyCameraEntity = camera.getEntity();
-        Vec3 pos = tile.getGlobalPosition(partialTicks);
+        Vec3 pos = tile.getCameraEyePos(partialTicks);
         dummyCameraEntity.setPos(pos);
         dummyCameraEntity.setXRot(pitch);
         dummyCameraEntity.setYRot(yaw + 180);

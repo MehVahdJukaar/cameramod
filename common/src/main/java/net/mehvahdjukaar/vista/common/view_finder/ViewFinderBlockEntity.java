@@ -376,6 +376,14 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         return referenceFrame.position(partialTicks);
     }
 
+    public Vec3 getCameraEyePos(float partialTicks) {
+        //offset so not to clip into blocks
+        Vector3f up = this.getBlockState().getValue(ViewFinderBlock.FACING).step()
+                .mul(0.25f)
+                .rotate(referenceFrame.getRotation(partialTicks));
+        return getGlobalPosition(partialTicks).add(up.x, up.y, up.z);
+    }
+
     public Vec3 getGlobalVelocity() {
         return referenceFrame.velocity();
     }

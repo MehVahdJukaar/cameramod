@@ -111,10 +111,7 @@ public class ViewFinderController {
 
         if (!isActive()) return false;
         if (snapToFinderRotation) snapCameraToFinder(partialTick);
-        Vec3 centerCannonPos = viewFinder.getGlobalPosition(partialTick);
-
-        // lerp camera
-        Vec3 targetCameraPos = centerCannonPos.add(0, 0.5, 0);
+        Vec3 targetCameraPos = viewFinder.getCameraEyePos(partialTick);
         float targetYRot = lastCameraYaw + yawIncrease;
         float targetXRot = Mth.clamp(lastCameraPitch + pitchIncrease, -90, 90);
 

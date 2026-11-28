@@ -1,3 +1,4 @@
-fixed #86
-fixed #31
-fixed #60
+fixed #59
+fixed #162
+fixed #73
+fixed #204
