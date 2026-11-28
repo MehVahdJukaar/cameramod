@@ -70,19 +70,24 @@ float sampleShadowDepth(vec2 lensUv, int tilePixelsSize) {
     return (storedDepth * 2.0) - 1.0;
 }
 
-bool isInShadow(vec2 lensUv, float distFromLens) {
+bool isInShadow(vec2 lensUv, float distFromLens, float cosA) {
     //how big our shadowmap texture (tile) is
     int tilePixelsSize = textureSize(Sampler3, 0).x / GRID_LEN;
     float widestTanHalfFov = max(LensTanHalfFov.x, LensTanHalfFov.y);
     //how much of a world block each shadow pixel covers at this depth. the further we go the less resolution this has and more blocks are covered by 1 pixel.
     //example: 10 blcoks out with 40 deg fov we have around 0.03 blocks per pixel
-    float worldBlocksShadowedByAShadowTexel = 2.0 * distFromLens * widestTanHalfFov / float(tilePixelsSize);
+    float worldBlocksShadowedByAShadowTexel = 2 * distFromLens * widestTanHalfFov / float(tilePixelsSize);
 
     //get shadow of this texel on the beam
     float depth = sampleShadowDepth(lensUv, tilePixelsSize);
     float occluderDist = shadowDepthToDistance(depth);
 
-    return distFromLens > (occluderDist + worldBlocksShadowedByAShadowTexel);
+    //because slanted walls get more depth per texel. here is just c^2+s^2=1
+    float tanA = sqrt(1 - cosA * cosA) / max(cosA, 0.0001);
+    tanA = min(tanA, 10); //cap sine it could explode
+    //this is a right triangle with angle A. calculated hypot = w * tanA
+    float hypot = worldBlocksShadowedByAShadowTexel *= (1 + tanA)
+    return distFromLens > (occluderDist + hypot);
 }
 
 void main() {
@@ -110,7 +115,7 @@ void main() {
     //how much pixel x and pixel y change to probe geometry underneat
     vec3 cameraWpDx = dFdx(cameraRelativeWorldPos);
     vec3 cameraWpDy = dFdy(cameraRelativeWorldPos);
-    vec3 normal = cross(cameraWpDx, cameraWpDy);
+    vec3 normal = normalize(cross(cameraWpDx, cameraWpDy));
     //normal could ba calculated backwards. so if facing other way we flip it. might not be correct
     if (dot(normal, cameraRelativeWorldPos) > 0.0){
         normal = -normal;
@@ -136,7 +141,9 @@ void main() {
     vec2 pictureUv = (lensUv - 0.5) / PictureScale + 0.5;
     if (isOutsideUnitSquare(pictureUv)) discard;
 
-    if (isInShadow(lensUv, distFromLens)) discard;
+    vec3 lensToHit = normalize(lensRelativeWorldPos);
+    float surfaceDot = -dot(normal,lensToHit );
+    if (isInShadow(lensUv, distFromLens, surfaceDot)) discard;
 
     //finally picks the color.
     vec2 atlasUv = texCoord0 + vec2(pictureUv.x, 1.0 - pictureUv.y) * SpriteDimensions;

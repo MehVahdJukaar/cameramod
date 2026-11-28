@@ -9,6 +9,7 @@ import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.client.VistaRenderTypes;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
@@ -22,6 +23,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.FastColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -86,7 +89,43 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             if (!QUEUES.isEmpty()) {
                 QUEUES.peek().add(tile);
             }
+            renderBeamFrustum(p, tile.getBlockPos(), poseStack, buffer);
         }
+    }
+
+    private static void renderBeamFrustum(PyramidGeometry p, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer) {
+        Vec3 blockOrigin = Vec3.atLowerCornerOf(pos);
+        Vec3 lens = p.origin.subtract(blockOrigin);
+
+        float beamH = 0.375f / 2f;
+        Vec3 x = p.right.scale(beamH);
+        Vec3 y = p.up.scale(beamH);
+        Vec3[] near = {lens.subtract(x).subtract(y), lens.add(x).subtract(y), lens.add(x).add(y), lens.subtract(x).add(y)};
+        Vec3[] far = p.getFarCorners();
+        float dist = 7;
+        int color = 0xFFF3DD;
+        int startAlpha = 13;
+        int endAlpha = 0;
+
+        float t = Math.min(1, dist / p.maxDepth);
+        Vec3[] end = new Vec3[4];
+        for (int i = 0; i < 4; i++) {
+            end[i] = near[i].lerp(far[i].subtract(blockOrigin), t);
+        }
+
+        VertexConsumer vc = buffer.getBuffer(VistaRenderTypes.PROJECTOR_BEAM);
+        Matrix4f mat = poseStack.last().pose();
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4;
+            beamVertex(vc, mat, near[i], color, startAlpha);
+            beamVertex(vc, mat, near[j], color, startAlpha);
+            beamVertex(vc, mat, end[j], color, endAlpha);
+            beamVertex(vc, mat, end[i], color, endAlpha);
+        }
+    }
+
+    private static void beamVertex(VertexConsumer vc, Matrix4f mat, Vec3 v, int color, int alpha) {
+        vc.addVertex(mat, (float) v.x, (float) v.y, (float) v.z).setColor(FastColor.ARGB32.color(alpha, color));
     }
 
     public static void onLevelRenderStart() {

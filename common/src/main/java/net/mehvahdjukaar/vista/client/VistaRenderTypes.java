@@ -193,6 +193,16 @@ public class VistaRenderTypes extends RenderType {
                 1536, false, false, compositeState);
     });
 
+    public static final RenderType PROJECTOR_BEAM =
+            create("vista_projector_beam", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
+                    1536, false, false,
+                    CompositeState.builder()
+                            .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                            .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .setCullState(NO_CULL)
+                            .createCompositeState(false));
+
     public static final RenderType WAVE_PARTICLE =
             create("vista_wave_gate", DefaultVertexFormat.NEW_ENTITY,
                     VertexFormat.Mode.QUADS,
