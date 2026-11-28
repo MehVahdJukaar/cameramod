@@ -1,2 +1,3 @@
-improved configs
-improved view finder interaction to not require shift for holow cassete bind
+fixed #86
+fixed #31
+fixed #60

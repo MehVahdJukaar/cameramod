@@ -89,6 +89,11 @@ public class VistaForgeClient {
     }
 
     @SubscribeEvent
+    public static void onRenderBlockOutline(RenderHighlightEvent.Block event) {
+        if (ViewFinderController.isActive()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
     public static void registerSpriteSources(RegisterSpriteSourceTypesEvent event) {
         event.register(VistaMod.res("directory_gifs"), GifPathSpriteSource.TYPE);
     }

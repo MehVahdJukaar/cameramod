@@ -10,17 +10,12 @@ import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
-import net.mehvahdjukaar.vista.client.renderer.FeedConnectionDebugRenderer;
-import net.mehvahdjukaar.vista.client.renderer.VistaChunksDebugRenderer;
 import net.mehvahdjukaar.vista.client.textures.GifPathSpriteSource;
 import net.mehvahdjukaar.vista.client.ui.ViewFinderHud;
-import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.mixins.fabric.SpriteSourcesAccessor;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.world.phys.Vec3;
 
 public class VistaFabricClient {
     static boolean firstScreenShown;
@@ -44,6 +39,8 @@ public class VistaFabricClient {
                 firstScreenShown = true;
             }
         });
+
+        WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, hitResult) -> !ViewFinderController.isActive());
 
         ClientPreAttackCallback.EVENT.register((minecraft, localPlayer, i) -> {
             if (ViewFinderController.onPlayerAttack()) {
