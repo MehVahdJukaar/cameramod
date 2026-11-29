@@ -3,24 +3,27 @@ package net.mehvahdjukaar.vista.common.projector;
 import com.mojang.serialization.MapCodec;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.vista.VistaMod;
-import net.mehvahdjukaar.vista.common.tv.PowerState;
-import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
-import net.minecraft.world.*;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
@@ -28,14 +31,14 @@ import org.jetbrains.annotations.Nullable;
 public class ProjectorBlock extends Block implements EntityBlock {
 
     public static final MapCodec<ProjectorBlock> CODEC = simpleCodec(ProjectorBlock::new);
-    public static final EnumProperty<PowerState> POWER_STATE = TVBlock.POWER_STATE;
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     //TODO: in other project swap direction + face with this. also add wrench support
     public static final EnumProperty<FrontAndTop> ORIENTATION = BlockStateProperties.ORIENTATION;
 
     public ProjectorBlock(Properties properties){
-        super(properties);
+        super(properties.lightLevel(s -> s.getValue(POWERED) ? 9 : 0));
         this.registerDefaultState(this.stateDefinition.any()
-                .setValue(POWER_STATE, PowerState.OFF)
+                .setValue(POWERED, false)
                 .setValue(ORIENTATION, FrontAndTop.NORTH_UP));
     }
 
@@ -43,7 +46,7 @@ public class ProjectorBlock extends Block implements EntityBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(ORIENTATION);
-        builder.add(POWER_STATE);
+        builder.add(POWERED);
     }
 
     @Override
@@ -66,8 +69,18 @@ public class ProjectorBlock extends Block implements EntityBlock {
         }
 
         return this.defaultBlockState()
-                .setValue(POWER_STATE, PowerState.direct(powered))
+                .setValue(POWERED, powered)
                 .setValue(ORIENTATION, FrontAndTop.fromFrontAndTop(front, top));
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(ORIENTATION, rotation.rotation().rotate(state.getValue(ORIENTATION)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(ORIENTATION, mirror.rotation().rotate(state.getValue(ORIENTATION)));
     }
 
     @Override
@@ -88,11 +101,8 @@ public class ProjectorBlock extends Block implements EntityBlock {
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
         boolean powered = level.hasNeighborSignal(pos);
-
-        PowerState oldPower = state.getValue(POWER_STATE);
-        PowerState p = PowerState.direct(powered);
-        if (p != oldPower)
-            level.setBlock(pos, state.setValue(POWER_STATE, p), 2);
+        if (powered != state.getValue(POWERED))
+            level.setBlock(pos, state.setValue(POWERED, powered), 2);
     }
 
     @Override

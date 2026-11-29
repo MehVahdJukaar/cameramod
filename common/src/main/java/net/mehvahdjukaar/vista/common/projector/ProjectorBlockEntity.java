@@ -33,6 +33,11 @@ public class ProjectorBlockEntity extends TVBlockEntity {
     }
 
     @Override
+    public boolean isPowered() {
+        return getBlockState().getValue(ProjectorBlock.POWERED);
+    }
+
+    @Override
     protected Component getDefaultName() {
         return Component.translatable("block.vista.projector");
     }
@@ -61,7 +66,7 @@ public class ProjectorBlockEntity extends TVBlockEntity {
         TVBlockEntity.onTick(world, pos, state, tv);
 
         if (world.isClientSide) {
-            if (!state.getValue(ProjectorBlock.POWER_STATE).isOn()) {
+            if (!state.getValue(ProjectorBlock.POWERED)) {
                 tv.projection = null;
             }else if (tv.projection == null || world.getGameTime() % 20 == 0) {
                 tv.projection = new PyramidGeometry(world, pos, state.getValue(ProjectorBlock.ORIENTATION),

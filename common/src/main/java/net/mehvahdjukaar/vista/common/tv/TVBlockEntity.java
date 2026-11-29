@@ -137,8 +137,12 @@ public class TVBlockEntity extends ItemDisplayTile {
         this.wasPlayingMusic = playingMusic;
     }
 
+    public boolean isPowered() {
+        return getBlockState().getValue(TVBlock.POWER_STATE).isOn();
+    }
+
     public boolean isPlaying() {
-        return getBlockState().getValue(TVBlock.POWER_STATE).isOn() && !paused && hasEnergy();
+        return isPowered() && !paused && hasEnergy();
     }
 
     @Override
@@ -188,7 +192,7 @@ public class TVBlockEntity extends ItemDisplayTile {
 
     public ItemInteractionResult interactWithPlayerItem(Player player, InteractionHand handIn, ItemStack stack, int slot, BlockHitResult hit) {
 
-        boolean powered = this.getBlockState().getValue(TVBlock.POWER_STATE).isOn();
+        boolean powered = isPowered();
         ItemStack current = this.getDisplayedItem();
         boolean isEmpty = current.isEmpty();
 
@@ -323,7 +327,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     }
 
     public static void onTick(Level world, BlockPos pos, BlockState state, TVBlockEntity tv) {
-        boolean powered = state.getValue(TVBlock.POWER_STATE).isOn();
+        boolean powered = tv.isPowered();
         //both sides
 
         // energy lives on the server only, the client just reads the synced powered flag
@@ -399,7 +403,7 @@ public class TVBlockEntity extends ItemDisplayTile {
 
     @Nullable
     public UUID getViewingFeedId() {
-        if (this.isPaused() || !this.getBlockState().getValue(TVBlock.POWER_STATE).isOn()) {
+        if (this.isPaused() || !isPowered()) {
             return null;
         }
         if (level != null && level.isClientSide) {

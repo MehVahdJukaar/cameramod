@@ -1,0 +1,6 @@
+{
+  "parent": "vista:block/projector",
+  "textures": {
+    "front": "vista:block/projector/front_on"
+  }
+}

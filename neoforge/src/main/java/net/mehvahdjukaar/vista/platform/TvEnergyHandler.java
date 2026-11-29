@@ -2,7 +2,6 @@ package net.mehvahdjukaar.vista.platform;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
-import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.neoforged.neoforge.energy.IEnergyStorage;
@@ -41,7 +40,7 @@ public class TvEnergyHandler implements IEnergyStorage {
 
         boolean hasCassette = !tv.getDisplayedItem().isEmpty() &&
                 tv.getDisplayedItem().getItem() instanceof ITvCassette;
-        boolean isPowered = tv.getBlockState().getValue(TVBlock.POWER_STATE).isOn();
+        boolean isPowered = tv.isPowered();
         if (running && hasCassette && isPowered) stored -= cost;
 
         tv.setHasEnergy(running);
