@@ -50,7 +50,7 @@ float hash(float x) {
 
 vec2 getWobble() {
     float seconds = GameTime * 1200.0;
-    float speed = 20.0;
+    float speed = 24.0; //fps. standard for movie
     float frame = floor(seconds * speed);
 
     float shift = (hash(frame) - 0.5) * 0.0015;
@@ -72,9 +72,10 @@ vec3 samplePicture(vec2 pictureUv) {
 }
 
 float getDefocus(float distFromLens) {
+    float distFromFocus = abs(distFromLens - LensFocus);
     //book defocus nonsense equation. reaches full
-    //full out of focus at 25% lensFocus
-    float defocus = abs(distFromLens - LensFocus) / (LensFocus * 0.25);
+    float distForMaxFocus = (1.5 + LensFocus * 3.05);
+    float defocus = distFromFocus / distForMaxFocus;
     return clamp(defocus, 0, 1);
 }
 
@@ -88,14 +89,16 @@ float getEdgeFade(vec2 pictureUv, float defocus) {
 vec3 samplePictureDefocused(vec2 pictureUv, float defocus) {
     vec3 col = samplePicture(pictureUv);
     //never perfectly sharp
-    float radius = 0.0015 + defocus * 0.025;
+    float radius = 0.0015 + defocus * 0.02;
     const int samples = 8;
-    //samples in a circle around
+    //samples in a circles around
     for (int i = 0; i < samples; i++) {
         float a = (6.2831853*i) / float(samples);
-        col += samplePicture(pictureUv + vec2(cos(a), sin(a)) * radius);
+        vec2 dir = vec2(cos(a), sin(a));
+        col += samplePicture(pictureUv + dir * radius);
+        col += samplePicture(pictureUv + dir * radius * 0.5);
     }
-    return col / float(samples + 1);
+    return col / float(samples * 2 + 1);
 }
 
 
