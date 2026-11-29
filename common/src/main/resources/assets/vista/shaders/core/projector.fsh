@@ -24,6 +24,7 @@ uniform int ShadowTile;
 //picture size / beam size. used for cropping the picture. avove 1 drops. below 1 squishes it
 uniform vec2 PictureScale;
 uniform vec2 SpriteDimensions;
+uniform float GameTime;
 
 in vec2 texCoord0;
 flat in mat4 ndcToWorld;
@@ -41,6 +42,23 @@ vec4 toLensProjectorClipSpace(vec3 cameraRelativePos) {
 vec2 lensClipToUv(vec4 lensClip) {
     vec3 ndc = lensClip.xyz / lensClip.w;
     return ndc.xy * 0.5 + 0.5;
+}
+
+float hash(float x) {
+    return fract(sin(x * 127.1) * 43758.5453);
+}
+
+vec2 getWobble() {
+    float seconds = GameTime * 1200.0;
+    float speed = 20.0;
+    float frame = floor(seconds * speed);
+
+    float shift = (hash(frame) - 0.5) * 0.0015;
+    return vec2(0.0, shift);
+}
+float getDistanceFalloff(float distFromLens) {
+    float throwProgress = distFromLens / LensFar;
+    return 1.0 - pow(throwProgress, 5.0);
 }
 
 bool isOutsideUnitSquare(vec2 uv) {
@@ -69,9 +87,8 @@ float getEdgeFade(vec2 pictureUv, float defocus) {
 
 vec3 samplePictureDefocused(vec2 pictureUv, float defocus) {
     vec3 col = samplePicture(pictureUv);
-    if (defocus <= 0.05) return col;
-
-    float radius = defocus * 0.025;
+    //never perfectly sharp
+    float radius = 0.0015 + defocus * 0.025;
     const int samples = 8;
     //samples in a circle around
     for (int i = 0; i < samples; i++) {
@@ -188,6 +205,7 @@ void main() {
     //simple blur effect
     float defocus = getDefocus(distFromLens);
     float alpha = getEdgeFade(pictureUv, defocus);
-    vec3 col = samplePictureDefocused(pictureUv, defocus);
+    vec3 col = samplePictureDefocused(pictureUv + getWobble(), defocus);
+    col *= getDistanceFalloff(distFromLens);
     fragColor = vec4(col, alpha);
 }

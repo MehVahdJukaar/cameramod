@@ -144,6 +144,14 @@
       ]
     },
     {
+      "name": "GameTime",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
       "name": "ShadowTile",
       "type": "int",
       "count": 1,
