@@ -58,7 +58,7 @@ vec2 getWobble() {
 }
 float getDistanceFalloff(float distFromLens) {
     float throwProgress = distFromLens / LensFar;
-    return 1.0 - pow(throwProgress, 5.0);
+    return 1.0 - smoothstep(0.4, 1.0, throwProgress);
 }
 
 bool isOutsideUnitSquare(vec2 uv) {
