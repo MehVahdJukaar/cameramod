@@ -43,7 +43,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.resources.RegistryFileCodec;
+import net.minecraft.resources.RegistryFixedCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -186,7 +186,7 @@ public class VistaMod {
     public static final Supplier<DataComponentType<Holder<CassetteTape>>> CASSETTE_TAPE_COMPONENT = RegHelper.registerDataComponent(
             res("cassette_tape"), () ->
                     DataComponentType.<Holder<CassetteTape>>builder()
-                            .persistent(RegistryFileCodec.create(VistaMod.CASSETTE_TAPE_REGISTRY_KEY, CassetteTape.DIRECT_CODEC))
+                            .persistent(RegistryFixedCodec.create(VistaMod.CASSETTE_TAPE_REGISTRY_KEY))
                             .networkSynchronized(ByteBufCodecs.holderRegistry(VistaMod.CASSETTE_TAPE_REGISTRY_KEY))
                             .build());
 

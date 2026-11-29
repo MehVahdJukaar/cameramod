@@ -17,6 +17,7 @@ public class CommonConfigs {
 
     public static final Supplier<Integer> TV_MAX_CONNECTED_TV_SIZE;
     public static final Supplier<Boolean> TV_SQUARE_ASPECT_RATIO;
+    public static final Supplier<Boolean> TV_SNEAK_TO_EJECT;
     public static final Supplier<Integer> MAX_CONNECTED_MIRROR_SIZE;
     public static final Supplier<Boolean> MIRROR_SQUARE_ASPECT_RATIO;
     public static final Supplier<MirrorPlacement> MIRROR_PLACEMENT;
@@ -47,6 +48,9 @@ public class CommonConfigs {
         TV_SQUARE_ASPECT_RATIO = builder
                 .comment("Makes connected tvs just have a square aspect ratio. If you set to false cassettes will be stretched and will look worse as a result")
                 .define("square_aspect_ratio", true);
+        TV_SNEAK_TO_EJECT = builder
+                .comment("Swaps TV clicks: right click pauses the cassette and sneak right click ejects it")
+                .define("sneak_to_eject", false);
         // NeoForge only: skip defining on Fabric so the option never appears there
         TV_CONSUME_ENERGY = fabric ? () -> false : builder
                 .icon("television")

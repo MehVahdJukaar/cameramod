@@ -33,8 +33,12 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -47,9 +51,10 @@ import org.joml.Vector3f;
 import java.util.EnumMap;
 import java.util.Optional;
 
-public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IRotatable, IAnalogRotatable {
+public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IRotatable, IAnalogRotatable, SimpleWaterloggedBlock {
 
     public static final EnumProperty<Rotation> ROTATE_TILE = EnumProperty.create("rotate_tile", Rotation.class);
+    public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final MapCodec<ViewFinderBlock> CODEC = simpleCodec(ViewFinderBlock::new);
     protected static final EnumMap<Direction, VoxelShape> SHAPES = MthUtils.getAllRotatedVoxelShapes(
             Block.box(2.0, 2.0, 0.0, 14, 14, 2.0));
@@ -58,7 +63,8 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
         super(properties);
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.UP)
-                .setValue(ROTATE_TILE, Rotation.NONE));
+                .setValue(ROTATE_TILE, Rotation.NONE)
+                .setValue(WATERLOGGED, false));
     }
 
     @Override
@@ -83,7 +89,7 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(FACING, ROTATE_TILE);
+        builder.add(FACING, ROTATE_TILE, WATERLOGGED);
     }
 
     @Override
@@ -103,8 +109,24 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
 
     @Nullable
     public BlockState getStateForPlacement(BlockPlaceContext context) {
+        boolean water = context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER;
         return this.defaultBlockState()
-                .setValue(FACING, context.getClickedFace());
+                .setValue(FACING, context.getClickedFace())
+                .setValue(WATERLOGGED, water);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level,
+                                     BlockPos pos, BlockPos neighborPos) {
+        if (state.getValue(WATERLOGGED)) {
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
 
     @Override
@@ -157,7 +179,7 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         ItemStack heldItem = player.getItemInHand(hand);
-        if (heldItem.is(VistaMod.HOLLOW_CASSETTE.get())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (heldItem.is(VistaMod.HOLLOW_CASSETTE.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (level.getBlockEntity(pos) instanceof ViewFinderBlockEntity tile) {
             if (CommonConfigs.isViewFinderGuiEnabled()) {
                 openGuiOrView(tile, level, pos, player, stack, hitResult);

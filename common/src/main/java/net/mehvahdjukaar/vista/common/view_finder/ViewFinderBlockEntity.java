@@ -291,7 +291,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     public void setLocalOrientation(Quaternionf localRot) {
         //remove structure rot
         Quaternionf structureRot = getStructureAdditionalRotation();
-        Quaternionf cannonRot = localRot.mul(structureRot.invert(new Quaternionf()));
+        Quaternionf cannonRot = localRot.premul(structureRot.invert(new Quaternionf()));
         //clamp
         this.orientation.orient(this.restraint.clamp(cannonRot));
     }
@@ -306,7 +306,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     public Quaternionf getLocalOrientation(float partialTicks) {
         Quaternionf rot = orientation.getRotation(partialTicks);
         Quaternionf additionalRot = getStructureAdditionalRotation();
-        return rot.mul(additionalRot);
+        return rot.premul(additionalRot);
     }
 
     public Quaternionf getWorldOrientation(float partialTicks) {
@@ -336,7 +336,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
      */
     public static CompoundTag buildAimNbt(CompoundTag base, BlockState state, Quaternionf localRot, int zoom, boolean locked) {
         Quaternionf additional = getStructureAdditionalRotation(state);
-        Quaternionf rig = localRot.mul(additional.invert(new Quaternionf()), new Quaternionf());
+        Quaternionf rig = localRot.premul(additional.invert(new Quaternionf()), new Quaternionf());
         base.put("orientation", ExtraCodecs.QUATERNIONF.encodeStart(NbtOps.INSTANCE, rig).getOrThrow());
         base.putInt("zoom", zoom);
         base.putBoolean("locked", locked);
@@ -376,6 +376,14 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         return referenceFrame.position(partialTicks);
     }
 
+    public Vec3 getCameraEyePos(float partialTicks) {
+        //offset so not to clip into blocks
+        Vector3f up = this.getBlockState().getValue(ViewFinderBlock.FACING).step()
+                .mul(0.25f)
+                .rotate(referenceFrame.getRotation(partialTicks));
+        return getGlobalPosition(partialTicks).add(up.x, up.y, up.z);
+    }
+
     public Vec3 getGlobalVelocity() {
         return referenceFrame.velocity();
     }
@@ -389,7 +397,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     private Quaternionf getWantedLocalOrientation() {
         Quaternionf rot = orientation.getWantedRotation();
         Quaternionf additionalRot = getStructureAdditionalRotation();
-        return rot.mul(additionalRot);
+        return rot.premul(additionalRot);
     }
 
 
