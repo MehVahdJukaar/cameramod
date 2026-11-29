@@ -53,12 +53,22 @@ vec3 samplePicture(vec2 pictureUv) {
     return texture(Sampler0, texCoord0 + vec2(uv.x, 1.0 - uv.y) * SpriteDimensions).rgb;
 }
 
-vec3 samplePictureDefocused(vec2 pictureUv, float distFromLens) {
-    vec3 col = samplePicture(pictureUv);
+float getDefocus(float distFromLens) {
     //book defocus nonsense equation. reaches full
     //full out of focus at 25% lensFocus
     float defocus = abs(distFromLens - LensFocus) / (LensFocus * 0.25);
-    defocus = clamp(defocus, 0, 1);
+    return clamp(defocus, 0, 1);
+}
+
+float getEdgeFade(vec2 pictureUv, float defocus) {
+    vec2 edgeDist = min(pictureUv, 1.0 - pictureUv);
+    float closesEdge = min(edgeDist.x, edgeDist.y);
+    float minDefocus = 0.012; //for infocus one
+    return smoothstep(0.0,minDefocus + defocus * 0.04, closesEdge);
+}
+
+vec3 samplePictureDefocused(vec2 pictureUv, float defocus) {
+    vec3 col = samplePicture(pictureUv);
     if (defocus <= 0.05) return col;
 
     float radius = defocus * 0.025;
@@ -70,6 +80,8 @@ vec3 samplePictureDefocused(vec2 pictureUv, float distFromLens) {
     }
     return col / float(samples + 1);
 }
+
+
 
 float shadowDepthToDistance(float ndcDepth) {
     //nonsense frustum calculation
@@ -174,5 +186,8 @@ void main() {
     //finally picks the color.
 
     //simple blur effect
-    fragColor = vec4(samplePictureDefocused(pictureUv, distFromLens), 1.0);
+    float defocus = getDefocus(distFromLens);
+    float alpha = getEdgeFade(pictureUv, defocus);
+    vec3 col = samplePictureDefocused(pictureUv, defocus);
+    fragColor = vec4(col, alpha);
 }
