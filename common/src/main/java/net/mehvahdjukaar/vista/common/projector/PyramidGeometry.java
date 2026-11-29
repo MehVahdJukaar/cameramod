@@ -188,6 +188,10 @@ public class PyramidGeometry {
                 .add(up.scale(v * h));
     }
 
+    public float getCenterDepth() {
+        return centerDepth;
+    }
+
     //so we can treat this like a tv
     public Vec2i getFocusedPictureSize() {
         float h = 2 * tanHalfFov * centerDepth;

@@ -18,6 +18,8 @@ uniform vec2 LensTanHalfFov;
 uniform float LensNear;
 
 uniform float LensFar;
+//distance at which picture is sharp & not blurry
+uniform float LensFocus;
 uniform int ShadowTile;
 //picture size / beam size. used for cropping the picture. avove 1 drops. below 1 squishes it
 uniform vec2 PictureScale;
@@ -43,6 +45,30 @@ vec2 lensClipToUv(vec4 lensClip) {
 
 bool isOutsideUnitSquare(vec2 uv) {
     return uv != clamp(uv, 0.0, 1.0);
+}
+
+//clamped so blur doesnt bleed into the next sprite on the atlas
+vec3 samplePicture(vec2 pictureUv) {
+    vec2 uv = clamp(pictureUv, 0.001, 0.999);
+    return texture(Sampler0, texCoord0 + vec2(uv.x, 1.0 - uv.y) * SpriteDimensions).rgb;
+}
+
+vec3 samplePictureDefocused(vec2 pictureUv, float distFromLens) {
+    vec3 col = samplePicture(pictureUv);
+    //book defocus nonsense equation. reaches full
+    //full out of focus at 25% lensFocus
+    float defocus = abs(distFromLens - LensFocus) / (LensFocus * 0.25);
+    defocus = clamp(defocus, 0, 1);
+    if (defocus <= 0.05) return col;
+
+    float radius = defocus * 0.025;
+    const int samples = 8;
+    //samples in a circle around
+    for (int i = 0; i < samples; i++) {
+        float a = (6.2831853*i) / float(samples);
+        col += samplePicture(pictureUv + vec2(cos(a), sin(a)) * radius);
+    }
+    return col / float(samples + 1);
 }
 
 float shadowDepthToDistance(float ndcDepth) {
@@ -86,7 +112,7 @@ bool isInShadow(vec2 lensUv, float distFromLens, float cosA) {
     float tanA = sqrt(1 - cosA * cosA) / max(cosA, 0.0001);
     tanA = min(tanA, 10); //cap sine it could explode
     //this is a right triangle with angle A. calculated hypot = w * tanA
-    float hypot = worldBlocksShadowedByAShadowTexel *= (1 + tanA)
+    float hypot = worldBlocksShadowedByAShadowTexel * (1 + tanA);
     return distFromLens > (occluderDist + hypot);
 }
 
@@ -146,6 +172,7 @@ void main() {
     if (isInShadow(lensUv, distFromLens, surfaceDot)) discard;
 
     //finally picks the color.
-    vec2 atlasUv = texCoord0 + vec2(pictureUv.x, 1.0 - pictureUv.y) * SpriteDimensions;
-    fragColor = vec4(texture(Sampler0, atlasUv).rgb, 1.0);
+
+    //simple blur effect
+    fragColor = vec4(samplePictureDefocused(pictureUv, distFromLens), 1.0);
 }

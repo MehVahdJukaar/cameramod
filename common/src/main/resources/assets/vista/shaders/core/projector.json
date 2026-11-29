@@ -127,6 +127,14 @@
       ]
     },
     {
+      "name": "LensFocus",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1.0
+      ]
+    },
+    {
       "name": "PictureScale",
       "type": "float",
       "count": 2,
