@@ -25,6 +25,8 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.FastColor;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -154,7 +156,10 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
                 continue;
             }
 
-            int shadowTile = ProjectorShadowMap.render(p, tile.getLevel());
+            Level level = tile.getLevel();
+            float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            List<Entity> entities = level.getEntities((Entity) null, p.getContainingBoundingBox(), e -> !e.isSpectator() && !e.isInvisible());
+            int shadowTile = ProjectorShadowMapRenderer.render(p, level, entities, partialTick);
 
             ShaderInstance shader = VistaModClient.PROJECTOR_SHADER.get();
             Vec3 lens = p.origin.subtract(cameraPos);
@@ -177,7 +182,6 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             boolean paused = tile.isPaused();
             boolean shouldUpdate = !paused && LOD.at(tile)
                     .within(ClientConfigs.PROJECTOR_UPDATE_DISTANCE.get());
-            float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             TvScreenVertexConsumers.setProjecting(true);
             VertexConsumer vc = tile.getVideoSource().getVideoFrameBuilder(tile, paused ? 1 : partialTick, BUFFERS,
                     shouldUpdate, screenSize, screenSize, tile.getPlaybackTicks(), paused,

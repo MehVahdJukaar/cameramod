@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.mixins;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import net.mehvahdjukaar.vista.client.renderer.ProjectorShadowMapRenderer;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +12,7 @@ public class MinecraftMixin {
 
     @ModifyReturnValue(method = "useShaderTransparency", at = @At("RETURN"))
     private static boolean vista$noFabulousInFeeds(boolean original) {
-        return original && !VistaLevelRenderer.isRenderingLiveFeed();
+        return original && !VistaLevelRenderer.isRenderingLiveFeed() && !ProjectorShadowMapRenderer.isRenderingShadowmap();
     }
 
     //we dont support this. npe occurs if this is on

@@ -8,18 +8,25 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11C;
 
+import java.util.List;
 
-public class ProjectorShadowMap {
+
+public class ProjectorShadowMapRenderer {
 
     private static final RandomSource RANDOM = RandomSource.create();
     //must be same as shader!
@@ -32,12 +39,20 @@ public class ProjectorShadowMap {
     private static final int FRAME_BUFFER_PIXEL_SIZE = TILE_PIXELS_SIZE * GRID_LEN;
 
 
+    //MUST be our own. we cant use the world one
+    private static final MultiBufferSource.BufferSource ENTITY_BUFFERS = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
+
     private static RenderTarget frameBuff;
     //counter, this can overflow. good luck tho youd need 64 projectors.
     private static int lastTile;
+    private static boolean rendering;
 
     public static int getDepthTexture() {
         return frameBuff == null ? 0 : frameBuff.getDepthTextureId();
+    }
+
+    public static boolean isRenderingShadowmap() {
+        return rendering;
     }
 
     private static int nextTile(int tile) {
@@ -48,7 +63,7 @@ public class ProjectorShadowMap {
         return new Vec2i((tile % GRID_LEN) * TILE_PIXELS_SIZE, (tile / GRID_LEN) * TILE_PIXELS_SIZE);
     }
 
-    public static int render(PyramidGeometry vol, Level level) {
+    public static int render(PyramidGeometry vol, Level level, List<Entity> entities, float partialTick) {
         if (frameBuff == null) {
             frameBuff = new TextureTarget(FRAME_BUFFER_PIXEL_SIZE, FRAME_BUFFER_PIXEL_SIZE, true, Minecraft.ON_OSX);
         }
@@ -86,7 +101,12 @@ public class ProjectorShadowMap {
 
         //both sides so single quads cast too. acne bias is in projector.fsh, map is exact depth
         RenderSystem.disableCull();
+        rendering = true;
+
         drawBlocks(vol, level);
+        drawEntities(vol, level, entities, partialTick);
+
+        rendering = false;
 
         //restore everything, in reverse.
         RenderSystem.enableCull();
@@ -133,5 +153,18 @@ public class ProjectorShadowMap {
         if (mesh != null) {
             BufferUploader.drawWithShader(mesh);
         }
+    }
+
+    private static void drawEntities(PyramidGeometry surface, Level level, List<Entity> entities, float partialTick) {
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        dispatcher.setRenderShadow(false);
+        PoseStack poseStack = new PoseStack();
+        for (Entity e : entities) {
+            Vec3 p = e.getPosition(partialTick).subtract(surface.origin);
+            dispatcher.render(e, p.x, p.y, p.z, Mth.lerp(partialTick, e.yRotO, e.getYRot()), partialTick,
+                    poseStack, ENTITY_BUFFERS, LightTexture.FULL_BRIGHT);
+        }
+        dispatcher.setRenderShadow(true);
+        ENTITY_BUFFERS.endBatch();
     }
 }
