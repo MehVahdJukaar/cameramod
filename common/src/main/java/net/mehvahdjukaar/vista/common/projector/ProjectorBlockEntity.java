@@ -17,7 +17,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class ProjectorBlockEntity extends TVBlockEntity {
 
-    public static final float MAX_THROW = 32;
     public static final int DUST_RAYS = 8;
     public static final Vec2i SCREEN_PIXEL_SIZE = new Vec2i(60, 60);
 
@@ -75,7 +74,7 @@ public class ProjectorBlockEntity extends TVBlockEntity {
                 Vec3 lens = SableCompat.projectOutOfSubLevel(world, pos.getCenter()
                         .relative(orientation.front(), 0.51));
                 tv.projection = new PyramidGeometry(world, lens, ProjectorBlock.getLensRotation(orientation),
-                        CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW, DUST_RAYS);
+                        CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), CommonConfigs.PROJECTOR_MAX_RANGE.get(), DUST_RAYS);
             }
 
             if (tv.projection != null) {

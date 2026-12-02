@@ -52,6 +52,7 @@ public class ClientConfigs {
     public static final Supplier<ScalingMode> PICTURE_TAPE_SCALING_MODE;
     public static final Supplier<Integer> PROJECTOR_RENDER_DISTANCE;
     public static final Supplier<Double> PROJECTOR_UPDATE_DISTANCE;
+    public static final Supplier<Float> PROJECTOR_INTENSITY;
     public static final Supplier<Boolean> BILINEAR;
     public static final Supplier<EngineMode> VIDEO_ENGINE;
     public static final Supplier<AudioMode> AUDIO_MODE;
@@ -167,7 +168,10 @@ public class ClientConfigs {
         PROJECTOR_UPDATE_DISTANCE = builder
                 .comment("Distance from a projector after which the feed will update in real time")
                 .define("update_distance", 32, 1, 512d);
-        builder.pop(); // projector
+        PROJECTOR_INTENSITY = builder
+                .comment("Brightness of the projected image")
+                .define("intensity", 0.65f, 0f, 4f);
+        builder.pop();
 
         builder.icon("picture_tape").push("picture_tape");
         PICTURE_TAPE_SCALING_MODE = builder
@@ -200,12 +204,17 @@ public class ClientConfigs {
                 .define("safe_urls", List.of());
         builder.pop(); // wave_gate
 
-        builder.push("general");
-        NO_IRIS_WARN = CompatHandler.IRIS ? builder.comment("Disables the warning screen shown when Iris is installed without Iris Bonk")
-                .define("iris_warn_screen_off", false) : () -> false;
-        NO_VEIL_WARN = CompatHandler.VEIL ? builder.comment("Disables the warning screen shown when Veil is installed without Veil Bonk")
-                .define("veil_warn_screen_off", false) : () -> false;
-        builder.pop();
+        if (CompatHandler.IRIS || CompatHandler.VEIL) {
+            builder.push("general");
+            NO_IRIS_WARN = CompatHandler.IRIS ? builder.comment("Disables the warning screen shown when Iris is installed without Iris Bonk")
+                    .define("iris_warn_screen_off", false) : () -> false;
+            NO_VEIL_WARN = CompatHandler.VEIL ? builder.comment("Disables the warning screen shown when Veil is installed without Veil Bonk")
+                    .define("veil_warn_screen_off", false) : () -> false;
+            builder.pop();
+        } else {
+            NO_IRIS_WARN = () -> false;
+            NO_VEIL_WARN = () -> false;
+        }
 
         builder.onChange(() -> {
             List<String> elements = SAFE_URLS.get();

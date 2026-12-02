@@ -172,6 +172,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             shader.safeGetUniform("LensFar").set(p.maxDepth);
             shader.safeGetUniform("LensFocus").set(Math.max(1, p.getCenterDepth()));
             shader.safeGetUniform("ShadowTile").set(shadowTile);
+            shader.safeGetUniform("Intensity").set(ClientConfigs.PROJECTOR_INTENSITY.get());
 
             Vec2i screenSize = tile.getScreenPixelSize();
             ScreenFit.Bounds scrFit = tile.getVideoSource().getScreenFit()

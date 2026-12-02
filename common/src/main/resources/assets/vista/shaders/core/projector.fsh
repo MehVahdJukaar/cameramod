@@ -25,6 +25,7 @@ uniform int ShadowTile;
 uniform vec2 PictureScale;
 uniform vec2 SpriteDimensions;
 uniform float GameTime;
+uniform float Intensity;
 
 in vec2 texCoord0;
 flat in mat4 ndcToWorld;
@@ -218,5 +219,5 @@ void main() {
     float minL = 0.6;
     float maxL = 1.1;
     col *= mix(minL, maxL, smoothstep(radAtMin, 0.0, r));
-    fragColor = vec4(col, alpha);
+    fragColor = vec4(col * Intensity, alpha);
 }

@@ -1,2 +1,4 @@
-- added projector block
-- very experimental, pls report any issues or suggestions
+- entities can now also cast shadows on projectors
+- improved some projector things
+- adjusted the default fov so the projected area increase exactly 1 block at each block in depth
+- added related config

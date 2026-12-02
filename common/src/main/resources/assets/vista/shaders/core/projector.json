@@ -152,6 +152,14 @@
       ]
     },
     {
+      "name": "Intensity",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.8
+      ]
+    },
+    {
       "name": "ShadowTile",
       "type": "int",
       "count": 1,
