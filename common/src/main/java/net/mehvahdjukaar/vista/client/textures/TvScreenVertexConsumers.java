@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 public class TvScreenVertexConsumers {
+    private static final ResourceLocation WHITE_TEXTURE = VistaMod.res("textures/cassette_tape/white.png");
     private static final ResourceLocation DUMMY_TEXTURE = VistaMod.res("textures/cassette_tape/color_bars_static.png");
 
     private static final Map<Smile, ResourceLocation> SMILES = Map.of(
@@ -85,6 +86,14 @@ public class TvScreenVertexConsumers {
 
     public static VertexConsumer getNoEnergyVC(MultiBufferSource buffer, Vec2i scale, IntAnimationState switchAnim) {
         return createAnimatedStripVC(buffer, VistaModClient.NO_ENERGY_SCREEN, scale, 0, CrtOverlay.NONE, switchAnim);
+    }
+
+    public static VertexConsumer getWhiteVC(MultiBufferSource buffer, Vec2i scale) {
+        return getSingleTextureVC(buffer, WHITE_TEXTURE, CrtOverlay.NONE, scale, IntAnimationState.NO_ANIM, IntAnimationState.NO_ANIM);
+    }
+
+    public static boolean isProjecting() {
+        return projecting;
     }
 
     public static VertexConsumer getBarsVC(MultiBufferSource buffer, Vec2i scale, IntAnimationState switchAnim) {

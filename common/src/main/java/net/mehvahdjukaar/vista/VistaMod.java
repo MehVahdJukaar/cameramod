@@ -136,9 +136,9 @@ public class VistaMod {
 
     public static final Supplier<Block> PROJECTOR = RegHelper.registerBlockWithItem(res("projector"),
             () -> new ProjectorBlock(Block.Properties.of()
-                    .sound(SoundType.METAL)
-                    .mapColor(MapColor.COLOR_GRAY)
-                    .strength(1.5f)
+                    .sound(SoundType.STONE)
+                    .mapColor(MapColor.STONE)
+                    .strength(8f)
                     .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)));
 
     public static final Supplier<BlockEntityType<ProjectorBlockEntity>> PROJECTOR_TILE = RegHelper.registerBlockEntityType(

@@ -195,7 +195,7 @@ void main() {
     vec2 lensUv = lensClipToUv(lensClipPos);
     if (isOutsideUnitSquare(lensUv)) discard;
 
-    //cale buy quad scale so we keep picture correct ratio. discard points outside so no cinamatic black bars. todo: might add a config here
+    //scale so we keep picture correct ratio. discard points outside so no cinamatic black bars. todo: might add a config here
     vec2 pictureUv = (lensUv - 0.5) / PictureScale + 0.5;
     if (isOutsideUnitSquare(pictureUv)) discard;
 

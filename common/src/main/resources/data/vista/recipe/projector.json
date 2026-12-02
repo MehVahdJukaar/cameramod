@@ -1,16 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "OPO",
-    "PEC",
-    "OPO"
+    "OOO",
+    "OEC",
+    "OOO"
   ],
   "key": {
     "O": {
       "item": "minecraft:obsidian"
-    },
-    "P": {
-      "tag": "minecraft:planks"
     },
     "E": {
       "item": "minecraft:ender_pearl"
