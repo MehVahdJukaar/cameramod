@@ -3,6 +3,7 @@ package net.mehvahdjukaar.vista.common.projector;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
+import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.network.chat.Component;
@@ -15,7 +16,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class ProjectorBlockEntity extends TVBlockEntity {
 
-    public static final float FOV = 40;
     public static final float MAX_THROW = 32;
     public static final int DUST_RAYS = 8;
     public static final Vec2i SCREEN_PIXEL_SIZE = new Vec2i(60, 60);
@@ -74,7 +74,7 @@ public class ProjectorBlockEntity extends TVBlockEntity {
                 Vec3 lens = pos.getCenter()
                         .relative(orientation.front(), 0.51);
                 tv.projection = new PyramidGeometry(world, lens, ProjectorBlock.getLensRotation(orientation),
-                        FOV, SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW, DUST_RAYS);
+                        CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW, DUST_RAYS);
             }
 
             if (tv.projection != null) {
