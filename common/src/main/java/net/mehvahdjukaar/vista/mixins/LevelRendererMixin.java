@@ -11,6 +11,7 @@ import net.mehvahdjukaar.vista.client.chunk_tracking.IViewAreaExt;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorBlockEntityRenderer;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
+import net.mehvahdjukaar.vista.integration.entity_culling.EntityCullingCompat;
 import net.mehvahdjukaar.vista.integration.supernatural.SupernaturalCompat;
 import net.mehvahdjukaar.vista.integration.vampirism.VampirismCompat;
 import net.minecraft.client.Camera;
@@ -102,6 +103,9 @@ public class LevelRendererMixin implements ILevelRendererExt {
         }
 
         if (hidden) ci.cancel();
+        else if (CompatHandler.ENTITYCULLING) {
+            EntityCullingCompat.markSeen(entity);
+        }
     }
 
     @Inject(method = "setupRender", at = @At("HEAD"), cancellable = true)
