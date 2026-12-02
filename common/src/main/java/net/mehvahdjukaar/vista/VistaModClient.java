@@ -41,6 +41,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceKey;
@@ -196,6 +197,7 @@ public class VistaModClient {
     }
 
     private static void onClientSetup() {
+        ClientHelper.registerRenderType(VistaMod.PROJECTOR.get(), RenderType.cutout());
         ItemProperties.register(VistaMod.WAVE_GATE.get().asItem(),
                 VistaMod.res("creative"),
                 (stack, world, entity, s) -> CommonConfigs.isWaveGateCraftable() ? 0 : 1

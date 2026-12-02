@@ -36,7 +36,7 @@ public class ProjectorBlock extends Block implements EntityBlock {
     public static final EnumProperty<FrontAndTop> ORIENTATION = BlockStateProperties.ORIENTATION;
 
     public ProjectorBlock(Properties properties){
-        super(properties.lightLevel(s -> s.getValue(POWERED) ? 9 : 0));
+        super(properties.lightLevel(s -> s.getValue(POWERED) ? 5 : 0));
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(POWERED, false)
                 .setValue(ORIENTATION, FrontAndTop.NORTH_UP));
