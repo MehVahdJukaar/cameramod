@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "OOO",
-    "OEC",
+    "LEC",
     "OOO"
   ],
   "key": {
@@ -11,6 +11,9 @@
     },
     "E": {
       "item": "minecraft:ender_pearl"
+    },
+    "L": {
+      "tag": "vista:projector_light"
     },
     "C": {
       "item": "vista:crystalline"

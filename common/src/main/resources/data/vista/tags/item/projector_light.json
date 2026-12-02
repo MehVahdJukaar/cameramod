@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:redstone_lamp",
+    {
+      "id": "supplementaries:redstone_illuminator",
+      "required": false
+    }
+  ]
+}
