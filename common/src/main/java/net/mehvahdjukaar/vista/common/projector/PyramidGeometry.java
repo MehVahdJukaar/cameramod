@@ -3,7 +3,6 @@ package net.mehvahdjukaar.vista.common.projector;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.FrontAndTop;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -15,10 +14,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
+import org.joml.*;
 
+import java.lang.Math;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -29,7 +27,9 @@ public class PyramidGeometry {
     public static final float LENS_NEAR = 0.05f;
 
     public final Vec3 origin;
-    //rotation basis. Not switching to quaternion or matrix since we use these often
+    //has +z as forward and +y as up
+    public final Quaternionfc rotation;
+    //pre computed rotation basis for efficency
     public final Vec3 forward;
     public final Vec3 up;
     public final Vec3 right;
@@ -51,13 +51,13 @@ public class PyramidGeometry {
     private final float[] depthRays;
     private final float centerDepth;
 
-    //TODO: rethink the orientation deal . might want to take quaternion instead. same for Pos
-    public PyramidGeometry(Level level, BlockPos pos, FrontAndTop orientation, float fov,
+    public PyramidGeometry(Level level, Vec3 origin, Quaternionfc rotation, float fov,
                            float aspectRatio, float maxDepth, int depthRaysCount) {
-        this.forward = Vec3.atLowerCornerOf(orientation.front().getNormal());
-        this.up = Vec3.atLowerCornerOf(orientation.top().getNormal());
+        this.rotation = new Quaternionf(rotation);
+        this.forward = new Vec3(rotation.transform(new Vector3f(0, 0, 1)));
+        this.up = new Vec3(rotation.transform(new Vector3f(0, 1, 0)));
         this.right = forward.cross(up);
-        this.origin = pos.getCenter().add(forward.scale(0.51));
+        this.origin = origin;
         this.fov = fov;
         this.tanHalfFov = (float) Math.tan(fov * Mth.DEG_TO_RAD * 0.5f);
 
@@ -65,7 +65,7 @@ public class PyramidGeometry {
         this.maxDepth = maxDepth;
         this.lensRelativeToLensClip = calculateLensRelativeToLensClip();
         this.farCorners = calculateFarCorners();
-        gatherShadowCasters(level, orientation);
+        gatherShadowCasters(level);
         this.depthRaysCount = depthRaysCount;
         this.depthRays = castLightDepths(level, depthRaysCount);
         BlockHitResult mid = clip(level, 0, 0);
@@ -86,10 +86,10 @@ public class PyramidGeometry {
                 .mul(rotation);
     }
 
-    //here too might want to yeet orientation and use quaterion to be more genric. todo:
-    private void gatherShadowCasters(Level level, FrontAndTop orientation) {
-        Direction front = orientation.front();
-        Direction top = orientation.top();
+    //TODO: mkae it not axis aligned
+    private void gatherShadowCasters(Level level) {
+        Direction front = Direction.getNearest(forward.x, forward.y, forward.z);
+        Direction top = Direction.getNearest(up.x, up.y, up.z);
         Direction side = Direction.getNearest(right.x, right.y, right.z);
         BlockPos originPos = BlockPos.containing(origin);
 

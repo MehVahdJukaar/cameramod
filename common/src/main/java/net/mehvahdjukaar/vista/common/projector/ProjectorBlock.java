@@ -27,6 +27,9 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 public class ProjectorBlock extends Block implements EntityBlock {
 
@@ -71,6 +74,12 @@ public class ProjectorBlock extends Block implements EntityBlock {
         return this.defaultBlockState()
                 .setValue(POWERED, powered)
                 .setValue(ORIENTATION, FrontAndTop.fromFrontAndTop(front, top));
+    }
+
+    public static Quaternionf getLensRotation(FrontAndTop orientation) {
+        Vector3f z = orientation.front().step();
+        Vector3f y = orientation.top().step();
+        return new Quaternionf().setFromNormalized(new Matrix3f(y.cross(z, new Vector3f()), y, z));
     }
 
     @Override
