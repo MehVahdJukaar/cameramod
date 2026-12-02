@@ -4,6 +4,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
+import net.mehvahdjukaar.vista.integration.sable.SableCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.FrontAndTop;
 import net.minecraft.network.chat.Component;
@@ -71,8 +72,8 @@ public class ProjectorBlockEntity extends TVBlockEntity {
                 tv.projection = null;
             }else if (tv.projection == null || world.getGameTime() % 20 == 0) {
                 FrontAndTop orientation = state.getValue(ProjectorBlock.ORIENTATION);
-                Vec3 lens = pos.getCenter()
-                        .relative(orientation.front(), 0.51);
+                Vec3 lens = SableCompat.projectOutOfSubLevel(world, pos.getCenter()
+                        .relative(orientation.front(), 0.51));
                 tv.projection = new PyramidGeometry(world, lens, ProjectorBlock.getLensRotation(orientation),
                         CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW, DUST_RAYS);
             }
