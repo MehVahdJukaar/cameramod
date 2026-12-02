@@ -39,8 +39,6 @@ public class VistaForge {
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {
-        // bound to the block and not to the block entity because only the master tv of a connected
-        // setup has one. This way energy can be fed to any of the connected tvs and ends up on the master
         event.registerBlock(
                 Capabilities.EnergyStorage.BLOCK,
                 (level, pos, state, blockEntity, side) -> {
@@ -52,6 +50,10 @@ public class VistaForge {
                     return null;
                 },
                 VistaMod.TV.get());
+        event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK,
+                VistaMod.PROJECTOR_TILE.get(),
+                (projector, side) -> CommonConfigs.doesTvConsumeForgeEnergy() ? TvEnergyHandler.getOrCreate(projector) : null);
     }
 
     @SubscribeEvent
