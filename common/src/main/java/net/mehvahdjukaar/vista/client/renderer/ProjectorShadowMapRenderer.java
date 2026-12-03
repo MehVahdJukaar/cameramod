@@ -4,9 +4,12 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -19,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +30,9 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11C;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 
 public class ProjectorShadowMapRenderer {
@@ -42,8 +48,13 @@ public class ProjectorShadowMapRenderer {
     private static final int FRAME_BUFFER_PIXEL_SIZE = TILE_PIXELS_SIZE * GRID_LEN;
 
 
-    //MUST be our own. we cant use the world one
-    private static final MultiBufferSource.BufferSource ENTITY_BUFFERS = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
+    //MUST be our own. we cant use the world one. copies its fixed buffers tho, foil (and modded stuff) holds 2 buffers at once. Otherwise entities with those would crash
+    private static final MultiBufferSource.BufferSource ENTITY_BUFFERS = MultiBufferSource.immediateWithBuffers(
+            Util.make(new Object2ObjectLinkedOpenHashMap<>(), map ->
+                    Minecraft.getInstance().renderBuffers().bufferSource().fixedBuffers.keySet()
+                            .forEach(t -> map.put(t, new ByteBufferBuilder(t.bufferSize())))),
+            new ByteBufferBuilder(1536));
+    private static final Set<EntityType<?>> BROKEN_ENTITIES = new HashSet<>();
 
     private static RenderTarget frameBuff;
     //counter, this can overflow. good luck tho youd need 64 projectors.
@@ -163,9 +174,17 @@ public class ProjectorShadowMapRenderer {
         dispatcher.setRenderShadow(false);
         PoseStack poseStack = new PoseStack();
         for (Entity e : entities) {
+            if (BROKEN_ENTITIES.contains(e.getType())) continue;
             Vec3 p = e.getPosition(partialTick).subtract(surface.origin);
-            dispatcher.render(e, p.x, p.y, p.z, Mth.lerp(partialTick, e.yRotO, e.getYRot()), partialTick,
-                    poseStack, ENTITY_BUFFERS, LightTexture.FULL_BRIGHT);
+            try {
+                dispatcher.render(e, p.x, p.y, p.z, Mth.lerp(partialTick, e.yRotO, e.getYRot()), partialTick,
+                        poseStack, ENTITY_BUFFERS, LightTexture.FULL_BRIGHT);
+            } catch (Exception ex) {
+                //some mod renderer doesnt like our buffers. not worth a crash for a shadow
+                BROKEN_ENTITIES.add(e.getType());
+                poseStack = new PoseStack();
+                VistaMod.LOGGER.error("Failed to render {} in projector shadow map, skipping it from now on", e.getType(), ex);
+            }
         }
         dispatcher.setRenderShadow(true);
 
