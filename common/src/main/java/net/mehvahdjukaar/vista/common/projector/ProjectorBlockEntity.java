@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
 public class ProjectorBlockEntity extends TVBlockEntity {
 
@@ -73,7 +74,8 @@ public class ProjectorBlockEntity extends TVBlockEntity {
                 FrontAndTop orientation = state.getValue(ProjectorBlock.ORIENTATION);
                 Vec3 lens = SableCompat.projectOutOfSubLevel(world, pos.getCenter()
                         .relative(orientation.front(), 0.51));
-                tv.projection = new PyramidGeometry(world, lens, ProjectorBlock.getLensRotation(orientation),
+                Quaternionf rot = SableCompat.rotateOutOfSubLevel(world, pos, ProjectorBlock.getLensRotation(orientation));
+                tv.projection = new PyramidGeometry(world, lens, rot,
                         CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), CommonConfigs.PROJECTOR_MAX_RANGE.get(), DUST_RAYS);
             }
 
