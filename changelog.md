@@ -1,1 +1,2 @@
-fixed a bunch of old github issues
+- added projector block
+- very experimental, pls report any issues or suggestions

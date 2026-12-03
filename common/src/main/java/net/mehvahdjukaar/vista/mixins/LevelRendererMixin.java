@@ -8,8 +8,10 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ILevelRendererExt;
 import net.mehvahdjukaar.vista.client.chunk_tracking.IViewAreaExt;
+import net.mehvahdjukaar.vista.client.renderer.ProjectorBlockEntityRenderer;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
+import net.mehvahdjukaar.vista.integration.entity_culling.EntityCullingCompat;
 import net.mehvahdjukaar.vista.integration.supernatural.SupernaturalCompat;
 import net.mehvahdjukaar.vista.integration.vampirism.VampirismCompat;
 import net.minecraft.client.Camera;
@@ -27,6 +29,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -100,6 +103,9 @@ public class LevelRendererMixin implements ILevelRendererExt {
         }
 
         if (hidden) ci.cancel();
+        else if (CompatHandler.ENTITYCULLING) {
+            EntityCullingCompat.markSeen(entity);
+        }
     }
 
     @Inject(method = "setupRender", at = @At("HEAD"), cancellable = true)
@@ -142,5 +148,25 @@ public class LevelRendererMixin implements ILevelRendererExt {
     @Inject(method = "allChanged", at = @At("TAIL"))
     public void vista$onAllChanged(CallbackInfo ci) {
         VistaLevelRenderer.onLevelRendererAllChanged();
+    }
+
+    // neo and fabric have events for this but not on every loader, and cancelled event would break push pop pairing
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void vista$startProjectorPass(CallbackInfo ci) {
+        //if (VistaLevelRenderer.isRenderingLiveFeed()) return;
+        ProjectorBlockEntityRenderer.onLevelRenderStart();
+    }
+
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+            args = "ldc=translucent"))
+    private void vista$renderProjectorImages(CallbackInfo ci, @Local(argsOnly = true) Camera camera,
+                                             @Local(argsOnly = true, ordinal = 0) Matrix4f frustumMatrix) {
+        ProjectorBlockEntityRenderer.renderQueued(camera.getPosition(), frustumMatrix);
+    }
+
+    @Inject(method = "renderLevel", at = @At("RETURN"))
+    private void vista$endProjectorPass(CallbackInfo ci) {
+        // if (VistaLevelRenderer.isRenderingLiveFeed()) return;
+        ProjectorBlockEntityRenderer.endLevelPass();
     }
 }

@@ -50,6 +50,8 @@ public class ClientConfigs {
     public static final Supplier<Integer> WEB_RESOLUTION_SCALE;
     public static final Supplier<ScalingMode> SCALING_MODE;
     public static final Supplier<ScalingMode> PICTURE_TAPE_SCALING_MODE;
+    public static final Supplier<Integer> PROJECTOR_RENDER_DISTANCE;
+    public static final Supplier<Double> PROJECTOR_UPDATE_DISTANCE;
     public static final Supplier<Boolean> BILINEAR;
     public static final Supplier<EngineMode> VIDEO_ENGINE;
     public static final Supplier<AudioMode> AUDIO_MODE;
@@ -157,6 +159,15 @@ public class ClientConfigs {
 
         builder.pop(); // live_feed
         builder.pop(); // television
+
+        builder.icon("projector").push("projector");
+        PROJECTOR_RENDER_DISTANCE = builder
+                .comment("Block entity render distance for projectors")
+                .define("render_distance", 96, 1, 2048);
+        PROJECTOR_UPDATE_DISTANCE = builder
+                .comment("Distance from a projector after which the feed will update in real time")
+                .define("update_distance", 32, 1, 512d);
+        builder.pop(); // projector
 
         builder.icon("picture_tape").push("picture_tape");
         PICTURE_TAPE_SCALING_MODE = builder

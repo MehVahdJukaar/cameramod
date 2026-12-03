@@ -36,6 +36,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -70,7 +71,11 @@ public class TVBlockEntity extends ItemDisplayTile {
     public Object energyCap = null;
 
     public TVBlockEntity(BlockPos pos, BlockState state) {
-        super(VistaMod.TV_TILE.get(), pos, state);
+        this(VistaMod.TV_TILE.get(), pos, state);
+    }
+
+    protected TVBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Override
@@ -132,8 +137,12 @@ public class TVBlockEntity extends ItemDisplayTile {
         this.wasPlayingMusic = playingMusic;
     }
 
+    public boolean isPowered() {
+        return getBlockState().getValue(TVBlock.POWER_STATE).isOn();
+    }
+
     public boolean isPlaying() {
-        return getBlockState().getValue(TVBlock.POWER_STATE).isOn() && !paused && hasEnergy();
+        return isPowered() && !paused && hasEnergy();
     }
 
     @Override
@@ -183,7 +192,7 @@ public class TVBlockEntity extends ItemDisplayTile {
 
     public ItemInteractionResult interactWithPlayerItem(Player player, InteractionHand handIn, ItemStack stack, int slot, BlockHitResult hit) {
 
-        boolean powered = this.getBlockState().getValue(TVBlock.POWER_STATE).isOn();
+        boolean powered = isPowered();
         ItemStack current = this.getDisplayedItem();
         boolean isEmpty = current.isEmpty();
 
@@ -319,7 +328,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     }
 
     public static void onTick(Level world, BlockPos pos, BlockState state, TVBlockEntity tv) {
-        boolean powered = state.getValue(TVBlock.POWER_STATE).isOn();
+        boolean powered = tv.isPowered();
         //both sides
 
         // energy lives on the server only, the client just reads the synced powered flag
@@ -395,7 +404,7 @@ public class TVBlockEntity extends ItemDisplayTile {
 
     @Nullable
     public UUID getViewingFeedId() {
-        if (this.isPaused() || !this.getBlockState().getValue(TVBlock.POWER_STATE).isOn()) {
+        if (this.isPaused() || !isPowered()) {
             return null;
         }
         if (level != null && level.isClientSide) {

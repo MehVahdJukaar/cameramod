@@ -10,6 +10,7 @@ import net.mehvahdjukaar.moonlight.api.platform.ClientHelper;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
+import net.mehvahdjukaar.vista.client.SuspendedDustParticle;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.VistaDynamicResources;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ClientPinnedChunksManager;
@@ -40,6 +41,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceKey;
@@ -62,6 +64,7 @@ public class VistaModClient {
 
     public static final CoreShaderContainer POSTERIZE_SHADER = new CoreShaderContainer(GameRenderer::getPositionTexColorShader);
     public static final CoreShaderContainer CAMERA_VIEW_SHADER = new CoreShaderContainer(GameRenderer::getRendertypeEntitySolidShader);
+    public static final CoreShaderContainer PROJECTOR_SHADER = new CoreShaderContainer(GameRenderer::getRendertypeEntityTranslucentEmissiveShader);
     public static final CoreShaderContainer MIRROR_MATERIAL_SHADER = new CoreShaderContainer(GameRenderer::getRendertypeEntitySolidShader);
     public static final CoreShaderContainer STATIC_SHADER = new CoreShaderContainer(GameRenderer::getPositionColorShader);
     //for iris
@@ -183,6 +186,7 @@ public class VistaModClient {
         ClientHelper.addItemColorsRegistration(VistaModClient::registerItemColors);
         ClientHelper.addItemRenderersRegistration(VistaModClient::registerItemRenderers);
         ClientHelper.addMenuScreensRegistration(VistaModClient::registerMenuScreens);
+        ClientHelper.addParticleRegistration(VistaModClient::registerParticles);
 
         ClientHelper.addClientReloadListener(() -> CassetteTexturesManager.INSTANCE, VistaMod.res("gif_manager"));
 
@@ -193,6 +197,7 @@ public class VistaModClient {
     }
 
     private static void onClientSetup() {
+        ClientHelper.registerRenderType(VistaMod.PROJECTOR.get(), RenderType.cutout());
         ItemProperties.register(VistaMod.WAVE_GATE.get().asItem(),
                 VistaMod.res("creative"),
                 (stack, world, entity, s) -> CommonConfigs.isWaveGateCraftable() ? 0 : 1
@@ -248,13 +253,19 @@ public class VistaModClient {
         event.register(VistaMod.VIEWFINDER_TILE.get(), ViewFinderBlockEntityRenderer::new);
         event.register(VistaMod.WAVE_GATE_TILE.get(), WaveGateBlockEntityRenderer::new);
         event.register(VistaMod.MIRROR_TILE.get(), MirrorBlockEntityRenderer::new);
+        event.register(VistaMod.PROJECTOR_TILE.get(), ProjectorBlockEntityRenderer::new);
     }
 
     private static void registerShaders(ClientHelper.ShaderEvent event) {
         event.register(VistaMod.res("static_noise"), DefaultVertexFormat.NEW_ENTITY, STATIC_SHADER::assign);
         event.register(VistaMod.res("camera_view"), DefaultVertexFormat.NEW_ENTITY, CAMERA_VIEW_SHADER::assign);
+        event.register(VistaMod.res("projector"), DefaultVertexFormat.NEW_ENTITY, PROJECTOR_SHADER::assign);
         event.register(VistaMod.res("mirror_material"), DefaultVertexFormat.NEW_ENTITY, MIRROR_MATERIAL_SHADER::assign);
         event.register(VistaMod.res("wave_gate"), DefaultVertexFormat.NEW_ENTITY, WAVE_GATE_SHADER::assign);
+    }
+
+    private static void registerParticles(ClientHelper.ParticleEvent event) {
+        event.register(VistaMod.SUSPENDED_DUST.get(), SuspendedDustParticle.Factory::new);
     }
 
     private static void registerModelLayers(ClientHelper.ModelLayerEvent event) {

@@ -7,6 +7,7 @@ import net.mehvahdjukaar.moonlight.api.platform.configs.ModConfigHolder;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 
 import java.util.function.Supplier;
 
@@ -34,6 +35,7 @@ public class CommonConfigs {
     public static final Supplier<Boolean> TV_USE_FURNITURE_ELECTRICITY;
     public static final Supplier<Boolean> PICTURE_TAPE_ENABLED;
     public static final Supplier<Integer> PICTURE_TAPE_MAX_ENTRIES;
+    public static final Supplier<Float> PROJECTOR_FOV;
 
     static {
         ConfigBuilder builder = ConfigBuilder.create(VistaMod.MOD_ID, ConfigType.COMMON_SYNCED);
@@ -115,6 +117,13 @@ public class CommonConfigs {
                 .comment("Server loads chunks that are near a far away view finder linked to a tv that's close to at least 1 player. Will increase server strain")
                 .define("load_viewed_chunks", false);
         builder.pop(); // view_finder
+
+        builder.icon("projector").push("projector");
+        float trig = (float) (2 * Math.atan(0.5)) * Mth.RAD_TO_DEG;
+        PROJECTOR_FOV = builder
+                .comment("In degrees. Default increases 1 block in size per depth")
+                .define("fov", trig, 1f, 90f);
+        builder.pop();
 
         builder.icon("cassette").push("drops");
         CREEPER_DROP = builder

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OOO",
+    "LEC",
+    "OOO"
+  ],
+  "key": {
+    "O": {
+      "item": "minecraft:obsidian"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "L": {
+      "tag": "vista:projector_light"
+    },
+    "C": {
+      "item": "vista:crystalline"
+    }
+  },
+  "result": {
+    "id": "vista:projector",
+    "count": 1
+  }
+}

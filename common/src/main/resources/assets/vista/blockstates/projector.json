@@ -1,0 +1,110 @@
+{
+  "variants": {
+    "orientation=north_up,powered=false": {
+      "model": "vista:block/projector"
+    },
+    "orientation=east_up,powered=false": {
+      "model": "vista:block/projector",
+      "y": 90
+    },
+    "orientation=south_up,powered=false": {
+      "model": "vista:block/projector",
+      "y": 180
+    },
+    "orientation=west_up,powered=false": {
+      "model": "vista:block/projector",
+      "y": 270
+    },
+    "orientation=down_north,powered=false": {
+      "model": "vista:block/projector",
+      "x": 90
+    },
+    "orientation=down_east,powered=false": {
+      "model": "vista:block/projector",
+      "x": 90,
+      "y": 90
+    },
+    "orientation=down_south,powered=false": {
+      "model": "vista:block/projector",
+      "x": 90,
+      "y": 180
+    },
+    "orientation=down_west,powered=false": {
+      "model": "vista:block/projector",
+      "x": 90,
+      "y": 270
+    },
+    "orientation=up_south,powered=false": {
+      "model": "vista:block/projector",
+      "x": 270
+    },
+    "orientation=up_west,powered=false": {
+      "model": "vista:block/projector",
+      "x": 270,
+      "y": 90
+    },
+    "orientation=up_north,powered=false": {
+      "model": "vista:block/projector",
+      "x": 270,
+      "y": 180
+    },
+    "orientation=up_east,powered=false": {
+      "model": "vista:block/projector",
+      "x": 270,
+      "y": 270
+    },
+    "orientation=north_up,powered=true": {
+      "model": "vista:block/projector_on"
+    },
+    "orientation=east_up,powered=true": {
+      "model": "vista:block/projector_on",
+      "y": 90
+    },
+    "orientation=south_up,powered=true": {
+      "model": "vista:block/projector_on",
+      "y": 180
+    },
+    "orientation=west_up,powered=true": {
+      "model": "vista:block/projector_on",
+      "y": 270
+    },
+    "orientation=down_north,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 90
+    },
+    "orientation=down_east,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 90,
+      "y": 90
+    },
+    "orientation=down_south,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 90,
+      "y": 180
+    },
+    "orientation=down_west,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 90,
+      "y": 270
+    },
+    "orientation=up_south,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 270
+    },
+    "orientation=up_west,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 270,
+      "y": 90
+    },
+    "orientation=up_north,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 270,
+      "y": 180
+    },
+    "orientation=up_east,powered=true": {
+      "model": "vista:block/projector_on",
+      "x": 270,
+      "y": 270
+    }
+  }
+}

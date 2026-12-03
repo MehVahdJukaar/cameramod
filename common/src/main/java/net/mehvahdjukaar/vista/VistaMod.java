@@ -23,6 +23,8 @@ import net.mehvahdjukaar.vista.common.mob_gaze.EndermanFreezeWhenLookedAtThrough
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeItem;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeMenu;
+import net.mehvahdjukaar.vista.common.projector.ProjectorBlock;
+import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.common.tv.TVItem;
@@ -41,6 +43,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.RegistryFixedCodec;
@@ -131,6 +134,16 @@ public class VistaMod {
     public static final Supplier<MenuType<ViewFinderMenu>> VIEWFINDER_MENU = RegHelper.registerMenuType(
             res("viewfinder"), ViewFinderMenu::create);
 
+    public static final Supplier<Block> PROJECTOR = RegHelper.registerBlockWithItem(res("projector"),
+            () -> new ProjectorBlock(Block.Properties.of()
+                    .sound(SoundType.STONE)
+                    .mapColor(MapColor.STONE)
+                    .strength(8f)
+                    .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)));
+
+    public static final Supplier<BlockEntityType<ProjectorBlockEntity>> PROJECTOR_TILE = RegHelper.registerBlockEntityType(
+            res("projector"), ProjectorBlockEntity::new, PROJECTOR);
+
     public static final Supplier<Block> MIRROR = RegHelper.registerBlockWithItem(res("mirror"),
             () -> new MirrorBlock(Block.Properties.of()
                     .sound(SoundType.GLASS)
@@ -208,6 +221,8 @@ public class VistaMod {
     public static final RegSupplier<SoundEvent> TV_TURN_OFF_SOUND = RegHelper.registerSound(res("block.television.turn_off"));
     public static final RegSupplier<SoundEvent> SOJOURN_DISC_SOUND = RegHelper.registerSound(res("music_disc.sojourn"));
     public static final RegSupplier<SoundEvent> TV_SPEAKER_SOUND = RegHelper.registerSound(res("block.television.speaker"));
+    public static final Supplier<SimpleParticleType> SUSPENDED_DUST = RegHelper.registerParticle(res("suspended_dust"));
+
     public static final HolderRef<JukeboxSong> SOJOURN_DISC_SONG = HolderRef.of(
             res("sojourn"), Registries.JUKEBOX_SONG);
     public static final int STATIC_SOUND_DURATION = 4 * 20; //4 seconds
@@ -298,6 +313,8 @@ public class VistaMod {
     private static void addItemsToTabs(RegHelper.ItemToTabEvent event) {
         event.add(CreativeModeTabs.REDSTONE_BLOCKS, VIEWFINDER.get());
         event.add(CreativeModeTabs.REDSTONE_BLOCKS, TV.get());
+        //event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, PROJECTOR.get());
+        event.add(CreativeModeTabs.REDSTONE_BLOCKS, PROJECTOR.get());
         if (CommonConfigs.isMirrorEnabled()) {
             event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, MIRROR.get());
             event.addAfter(CreativeModeTabs.INGREDIENTS, (i) -> i.is(Items.NAUTILUS_SHELL), CRYSTALLINE.get());

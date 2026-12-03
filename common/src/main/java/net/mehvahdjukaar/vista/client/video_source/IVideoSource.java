@@ -78,6 +78,9 @@ public interface IVideoSource {
             int videoAnimationTick, boolean paused,
             IntAnimationState switchAnim, IntAnimationState staticAnim, boolean showsTime) {
 
+            if (TvScreenVertexConsumers.isProjecting()) {
+                return TvScreenVertexConsumers.getWhiteVC(buffer, pixelEffectRes);
+            }
             if (VistaModClient.isFFmpegDownloading()) {
                 int progress = VistaModClient.getFFmpegDownloadProgress();
                 if (progress >= 0) {

@@ -1,0 +1,94 @@
+package net.mehvahdjukaar.vista.common.projector;
+
+import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
+import net.mehvahdjukaar.vista.configs.CommonConfigs;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.FrontAndTop;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+public class ProjectorBlockEntity extends TVBlockEntity {
+
+    public static final float MAX_THROW = 32;
+    public static final int DUST_RAYS = 8;
+    public static final Vec2i SCREEN_PIXEL_SIZE = new Vec2i(60, 60);
+
+
+    @Nullable
+    private PyramidGeometry projection;
+
+    public ProjectorBlockEntity(BlockPos pos, BlockState state) {
+        super(VistaMod.PROJECTOR_TILE.get(), pos, state);
+    }
+
+    @Nullable
+    public PyramidGeometry getProjection() {
+        return projection;
+    }
+
+    @Override
+    public boolean isPowered() {
+        return getBlockState().getValue(ProjectorBlock.POWERED);
+    }
+
+    @Override
+    protected Component getDefaultName() {
+        return Component.translatable("block.vista.projector");
+    }
+
+    @Override
+    public AABB getScreenBlocksBox() {
+        return new AABB(worldPosition);
+    }
+
+    @Override
+    public BlockPos getNearestScreenTile(Vec3 pos) {
+        return worldPosition;
+    }
+
+    @Override
+    public Vec2i getScreenPixelSize() {
+        return SCREEN_PIXEL_SIZE;
+    }
+
+    @Override
+    public Vec3 getSpeakerSourcePos() {
+        return worldPosition.getCenter();
+    }
+
+    public static void onTick(Level world, BlockPos pos, BlockState state, ProjectorBlockEntity tv) {
+        TVBlockEntity.onTick(world, pos, state, tv);
+
+        if (world.isClientSide) {
+            if (!state.getValue(ProjectorBlock.POWERED)) {
+                tv.projection = null;
+            }else if (tv.projection == null || world.getGameTime() % 20 == 0) {
+                FrontAndTop orientation = state.getValue(ProjectorBlock.ORIENTATION);
+                Vec3 lens = pos.getCenter()
+                        .relative(orientation.front(), 0.51);
+                tv.projection = new PyramidGeometry(world, lens, ProjectorBlock.getLensRotation(orientation),
+                        CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), MAX_THROW, DUST_RAYS);
+            }
+
+            if (tv.projection != null) {
+                RandomSource r = world.random;
+                for (int i = r.nextInt(20); i > 0; i--) {
+                    Vec3 p = tv.projection.getRandomPointInside(r);
+                    if (p == null) continue;
+                    world.addParticle(VistaMod.SUSPENDED_DUST.get(), p.x, p.y, p.z,
+                            r.nextGaussian() * 0.002,
+                            r.nextGaussian() * 0.002,
+                            r.nextGaussian() * 0.002);
+                }
+            }
+        }
+    }
+
+}

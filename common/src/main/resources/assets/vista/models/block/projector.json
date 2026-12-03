@@ -1,0 +1,25 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "particle": "vista:block/projector/side",
+    "front": "vista:block/projector/front",
+    "top": "vista:block/projector/top",
+    "side": "vista:block/projector/side",
+    "back": "vista:block/projector/back",
+    "bottom": "vista:block/projector/bottom"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {"texture": "#front", "cullface": "north"},
+        "south": {"texture": "#back", "cullface": "south"},
+        "west": {"texture": "#side", "cullface": "west"},
+        "east": {"uv": [16, 0, 0, 16], "texture": "#side", "cullface": "east"},
+        "up": {"texture": "#top", "cullface": "up"},
+        "down": {"texture": "#bottom", "cullface": "down"}
+      }
+    }
+  ]
+}
