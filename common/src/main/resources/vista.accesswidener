@@ -21,6 +21,7 @@ accessible class net/minecraft/client/renderer/SectionOcclusionGraph$Node
 accessible method net/minecraft/client/renderer/SectionOcclusionGraph$Node <init> (Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher$RenderSection;Lnet/minecraft/core/Direction;I)V
 
 accessible field net/minecraft/client/renderer/MultiBufferSource$BufferSource fixedBuffers Ljava/util/SequencedMap;
+accessible field net/minecraft/client/renderer/RenderBuffers bufferSource Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;
 
 accessible field net/minecraft/client/renderer/texture/DynamicTexture pixels Lcom/mojang/blaze3d/platform/NativeImage;
 #Render system state

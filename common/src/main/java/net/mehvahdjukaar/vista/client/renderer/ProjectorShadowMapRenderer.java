@@ -48,10 +48,11 @@ public class ProjectorShadowMapRenderer {
     private static final int FRAME_BUFFER_PIXEL_SIZE = TILE_PIXELS_SIZE * GRID_LEN;
 
 
-    //MUST be our own. we cant use the world one. copies its fixed buffers tho, foil (and modded stuff) holds 2 buffers at once. Otherwise entities with those would crash
+    //MUST be our own. we cant use the world one. copies its fixed buffers tho, foil (and modded stuff) holds 2 buffers at once. field not getter, iris swaps that. Otherwise entities with those would crash
     private static final MultiBufferSource.BufferSource ENTITY_BUFFERS = MultiBufferSource.immediateWithBuffers(
             Util.make(new Object2ObjectLinkedOpenHashMap<>(), map ->
-                    Minecraft.getInstance().renderBuffers().bufferSource().fixedBuffers.keySet()
+                    //keep accessor here because iris for some goddarn reason swaps these for empty even when shaderpack is on
+                    Minecraft.getInstance().renderBuffers().bufferSource.fixedBuffers.keySet()
                             .forEach(t -> map.put(t, new ByteBufferBuilder(t.bufferSize())))),
             new ByteBufferBuilder(1536));
     private static final Set<EntityType<?>> BROKEN_ENTITIES = new HashSet<>();
