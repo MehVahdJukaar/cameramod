@@ -36,6 +36,7 @@ public class CommonConfigs {
     public static final Supplier<Boolean> PICTURE_TAPE_ENABLED;
     public static final Supplier<Integer> PICTURE_TAPE_MAX_ENTRIES;
     public static final Supplier<Float> PROJECTOR_FOV;
+    public static final Supplier<Integer> PROJECTOR_MAX_RANGE;
 
     static {
         ConfigBuilder builder = ConfigBuilder.create(VistaMod.MOD_ID, ConfigType.COMMON_SYNCED);
@@ -53,10 +54,9 @@ public class CommonConfigs {
         TV_SNEAK_TO_EJECT = builder
                 .comment("Swaps TV clicks: right click pauses the cassette and sneak right click ejects it")
                 .define("sneak_to_eject", false);
-        // NeoForge only: skip defining on Fabric so the option never appears there
         TV_CONSUME_ENERGY = fabric ? () -> false : builder
                 .icon("television")
-                .comment("Whether TVs should consume Forge energy (NeoForge only).")
+                .comment("Whether TVs and projectors should consume Forge energy")
                 .define("consume_energy", false);
         TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
                 .comment("Energy consumption rate per tick when TV is powered and has a cassette.")
@@ -123,6 +123,9 @@ public class CommonConfigs {
         PROJECTOR_FOV = builder
                 .comment("In degrees. Default increases 1 block in size per depth")
                 .define("fov", trig, 1f, 90f);
+        PROJECTOR_MAX_RANGE = builder
+                .comment("Image projecting range, in blocks")
+                .define("max_range", 28, 1, 64);
         builder.pop();
 
         builder.icon("cassette").push("drops");

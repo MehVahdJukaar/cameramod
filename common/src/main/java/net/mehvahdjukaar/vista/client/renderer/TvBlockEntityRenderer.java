@@ -70,6 +70,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
     @Override
     public void render(TVBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
         if (CompatHandler.IRIS && IrisCompat.isRenderingShadowPass()) return;
+        if (ProjectorShadowMapRenderer.isRenderingShadowmap()) return;
 
         // node and wires show regardless of the screen being on
         if (CommonConfigs.isTvElectricityEnabled()) {

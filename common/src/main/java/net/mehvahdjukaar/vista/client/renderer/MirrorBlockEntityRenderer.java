@@ -68,6 +68,7 @@ public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBloc
     public void render(MirrorBlockEntity blockEntity, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int light, int overlay) {
         if (CompatHandler.IRIS && IrisCompat.isRenderingShadowPass()) return;
+        if (ProjectorShadowMapRenderer.isRenderingShadowmap()) return;
 
         Direction dir = blockEntity.getBlockState().getValue(MirrorBlock.FACING);
         double recession = MirrorBlock.surfaceRecession(blockEntity.getBlockState());

@@ -5,12 +5,14 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
@@ -18,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -104,7 +107,7 @@ public class ProjectorShadowMapRenderer {
         rendering = true;
 
         drawBlocks(vol, level);
-        drawEntities(vol, level, entities, partialTick);
+        drawEntitiesAndBE(vol, level, entities, partialTick);
 
         rendering = false;
 
@@ -155,7 +158,7 @@ public class ProjectorShadowMapRenderer {
         }
     }
 
-    private static void drawEntities(PyramidGeometry surface, Level level, List<Entity> entities, float partialTick) {
+    private static void drawEntitiesAndBE(PyramidGeometry surface, Level level, List<Entity> entities, float partialTick) {
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);
         PoseStack poseStack = new PoseStack();
@@ -165,6 +168,17 @@ public class ProjectorShadowMapRenderer {
                     poseStack, ENTITY_BUFFERS, LightTexture.FULL_BRIGHT);
         }
         dispatcher.setRenderShadow(true);
+
+        BlockEntityRenderDispatcher disp = Minecraft.getInstance().getBlockEntityRenderDispatcher();
+        for (BlockPos pos : surface.getShadowCasters()) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be == null || be instanceof ProjectorBlockEntity) continue;
+            Vec3 p = Vec3.atLowerCornerOf(pos).subtract(surface.origin);
+            poseStack.pushPose();
+            poseStack.translate(p.x, p.y, p.z);
+            disp.render(be, partialTick, poseStack, ENTITY_BUFFERS);
+            poseStack.popPose();
+        }
         ENTITY_BUFFERS.endBatch();
     }
 }

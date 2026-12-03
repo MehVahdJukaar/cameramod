@@ -204,10 +204,15 @@ public class TVBlockEntity extends ItemDisplayTile {
 
         //toggle pause
         boolean pauseClick = player.isSecondaryUseActive() != CommonConfigs.TV_SNEAK_TO_EJECT.get();
-        if (!isEmpty && powered && pauseClick) {
-            this.paused = !this.paused;
-            this.setChanged();
-            return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
+        if (!isEmpty && pauseClick) {
+            if (powered) {
+                this.paused = !this.paused;
+                this.setChanged();
+                return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
+            }
+            if (CommonConfigs.TV_SNEAK_TO_EJECT.get()) {
+                return ItemInteractionResult.CONSUME;
+            }
         }
 
         if (!isEmpty && (canPlaceItem(0, stack) || stack.isEmpty())) {
