@@ -246,11 +246,11 @@ void main() {
     float defocus = getDefocus(distFromLens);
     float alpha = getEdgeFade(pictureUv, defocus);
     vec3 col = samplePictureDefocused(pictureUv + getWobble(), defocus);
-   // col *= getDistanceFalloff(distFromLens);
+    col *= getDistanceFalloff(distFromLens);
     //grazing angle dim
-    //col *= mix(0.01, 1.0, surfaceDot);
+    col *= mix(0.01, 1.0, surfaceDot);
     //hot spot in midlde
-   // col *= getHotspot(pictureUv);
+    col *= getHotspot(pictureUv);
     col *= getWallAlbedo(lensUv);
     fragColor = vec4(col * Intensity * 2, alpha);
 }
