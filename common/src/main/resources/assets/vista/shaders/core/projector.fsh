@@ -8,6 +8,8 @@ uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
 //crop of main framebuffer section we see
 uniform sampler2D Sampler5;
+//unlit albedo color of the material. sampled bilinear since its low rez
+uniform sampler2D Sampler6;
 
 
 //distance from player camera eye to projector own lens
@@ -122,11 +124,14 @@ ivec2 getTilePixelCoord(int tile, int tilePixelsSize) {
     return ivec2(tile % GRID_LEN, tile / GRID_LEN) * tilePixelsSize;
 }
 
-float sampleShadowDepth(vec2 lensUv, int tilePixelsSize) {
+ivec2 getShadowAtlasTexel(vec2 lensUv, int tilePixelsSize) {
     //scale uv to tile pixel size. from 0..1 to 0..256
     ivec2 pixelInTile = ivec2(clamp(lensUv * float(tilePixelsSize), 0.0, float(tilePixelsSize - 1)));
-    ivec2 atlasTexel = getTilePixelCoord(ShadowTile, tilePixelsSize) + pixelInTile;
-    float storedDepth = texelFetch(Sampler3, atlasTexel, 0).r;
+    return getTilePixelCoord(ShadowTile, tilePixelsSize) + pixelInTile;
+}
+
+float sampleShadowDepth(vec2 lensUv, int tilePixelsSize) {
+    float storedDepth = texelFetch(Sampler3, getShadowAtlasTexel(lensUv, tilePixelsSize), 0).r;
     //texture stores depth from 0 to 1. ndc goes from -1 at near plane and 1 at far plane
     return (storedDepth * 2.0) - 1.0;
 }
@@ -151,16 +156,14 @@ bool isInShadow(vec2 lensUv, float distFromLens, float cosA) {
     return distFromLens > (occluderDist + hypot);
 }
 
-//how much of our light the wall sends back. Just a guess sinwe we only have final color
-vec3 getWallReflectivenessExtimate() {
-    //white wall reflect all
-    vec3 wall = texelFetch(Sampler5, ivec2(gl_FragCoord.xy), 0).rgb;
-    float brightest = max(wall.r, max(wall.g, wall.b));
-    //60% reduction for blacks. god that sounds wrong
-    float str = mix(0.6, 1.0, brightest);
-    //undoftunately wall color comes with world lighting baked in. keep its tint and only a bit of how dark it is
-    float normalization =  max(brightest, 0.25);
-    return (wall * str) / normalization;
+
+vec3 getWallAlbedo(vec2 lensUv) {
+    vec2 atlasSize = vec2(textureSize(Sampler6, 0));
+    float tilePixelsSize = atlasSize.x / float(GRID_LEN);
+    //half texel in so bilinear doesnt pick up the next tile
+    vec2 pixelInTile = clamp(lensUv * tilePixelsSize, 0.5, tilePixelsSize - 0.5);
+    vec2 tileOrigin = vec2(getTilePixelCoord(ShadowTile, int(tilePixelsSize)));
+    return texture(Sampler6, (tileOrigin + pixelInTile) / atlasSize).rgb;
 }
 
 vec3 getCameraRelativeWorldPos(float sceneDepth) {
@@ -192,6 +195,14 @@ vec3 getSurfaceNormal(vec3 cameraRelativeWorldPos) {
 
 vec2 lensUvToPictureUv(vec2 lensUv) {
     return (lensUv - 0.5) /PictureScale + 0.5;
+}
+
+float getHotspot(vec2 pictureUv){
+    float r = length(pictureUv - 0.5);
+    float radAtMin = 0.75;
+    float minL = 0.6;
+    float maxL = 1.1;
+    return mix(minL, maxL, smoothstep(radAtMin, 0.0, r));
 }
 
 void main() {
@@ -233,15 +244,11 @@ void main() {
     float defocus = getDefocus(distFromLens);
     float alpha = getEdgeFade(pictureUv, defocus);
     vec3 col = samplePictureDefocused(pictureUv + getWobble(), defocus);
-    col *= getDistanceFalloff(distFromLens);
+   // col *= getDistanceFalloff(distFromLens);
     //grazing angle dim
-    col *= mix(0.01, 1.0, surfaceDot);
+    //col *= mix(0.01, 1.0, surfaceDot);
     //hot spot in midlde
-    float r = length(pictureUv - 0.5);
-    float radAtMin = 0.75;
-    float minL = 0.6;
-    float maxL = 1.1;
-    col *= mix(minL, maxL, smoothstep(radAtMin, 0.0, r));
-    col *= getWallReflectivenessExtimate();
+   // col *= getHotspot(pictureUv);
+    col *= getWallAlbedo(lensUv);
     fragColor = vec4(col * Intensity, alpha);
 }

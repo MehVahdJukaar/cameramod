@@ -186,6 +186,7 @@ public class VistaRenderTypes extends RenderType {
                             RenderSystem.setShaderTexture(3, ProjectorShadowMapRenderer.getDepthTexture());
                             RenderSystem.setShaderTexture(4, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId());
                             RenderSystem.setShaderTexture(5, ProjectorBlockEntityRenderer.getBackgroundColor());
+                            RenderSystem.setShaderTexture(6, ProjectorShadowMapRenderer.getAlbedoTexture());
                             setFloat2(VistaModClient.PROJECTOR_SHADER.get(), "SpriteDimensions", k.frameW, k.frameH);
                         },
                         () -> {

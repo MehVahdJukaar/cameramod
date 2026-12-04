@@ -11,6 +11,7 @@ import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -66,6 +67,11 @@ public class ProjectorShadowMapRenderer {
         return frameBuff == null ? 0 : frameBuff.getDepthTextureId();
     }
 
+    //unlit color of whatever the lens sees first. what the wall is made of basically
+    public static int getAlbedoTexture() {
+        return frameBuff == null ? 0 : frameBuff.getColorTextureId();
+    }
+
     public static boolean isRenderingShadowmap() {
         return rendering;
     }
@@ -81,6 +87,7 @@ public class ProjectorShadowMapRenderer {
     public static int render(PyramidGeometry vol, Level level, List<Entity> entities, float partialTick) {
         if (frameBuff == null) {
             frameBuff = new TextureTarget(FRAME_BUFFER_PIXEL_SIZE, FRAME_BUFFER_PIXEL_SIZE, true, Minecraft.ON_OSX);
+            frameBuff.setFilterMode(GL11C.GL_LINEAR);
         }
         lastTile = nextTile(lastTile);
         Vec2i pos = getTilePixelCoord(lastTile);
@@ -111,7 +118,8 @@ public class ProjectorShadowMapRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.depthFunc(GL11C.GL_LEQUAL);
-        RenderSystem.colorMask(false, false, false, false);
+        float oldFogStart = RenderSystem.getShaderFogStart();
+        FogRenderer.setupNoFog();
 
 
         //both sides so single quads cast too. acne bias is in projector.fsh, map is exact depth
@@ -125,7 +133,7 @@ public class ProjectorShadowMapRenderer {
 
         //restore everything, in reverse.
         RenderSystem.enableCull();
-        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.setShaderFogStart(oldFogStart);
         modelView.popMatrix();
 
         RenderSystem.applyModelViewMatrix();
@@ -140,20 +148,21 @@ public class ProjectorShadowMapRenderer {
     private static void clearTile(int x, int y) {
         //hack. clear would clear entire atlas. we just want to clear our tile
         RenderSystem.enableScissor(x, y, TILE_PIXELS_SIZE, TILE_PIXELS_SIZE);
-        RenderSystem.clear(GL11C.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.clearColor(1, 1, 1, 1);
+        RenderSystem.clear(GL11C.GL_DEPTH_BUFFER_BIT | GL11C.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
         RenderSystem.disableScissor();
     }
 
     private static void drawBlocks(PyramidGeometry surface, Level level) {
         //teturing is needed for cutout stuff so we its transparent areas dont contribute
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
         RenderSystem.setShaderColor(1, 1, 1, 1);
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
 
 
         Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
         PoseStack poseStack = new PoseStack();
         for (BlockPos pos : surface.getShadowCasters()) {
