@@ -163,6 +163,7 @@ public class ProjectorShadowMapRenderer {
 
         Tesselator tesselator = Tesselator.getInstance();
         BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        VertexConsumer wrapped = new UnshadedVertexConsumer(builder);
 
         PoseStack poseStack = new PoseStack();
         for (BlockPos pos : surface.getShadowCasters()) {
@@ -170,7 +171,7 @@ public class ProjectorShadowMapRenderer {
             Vec3 offset = Vec3.atLowerCornerOf(pos).subtract(surface.origin);
             poseStack.pushPose();
             poseStack.translate(offset.x, offset.y, offset.z);
-            dispatcher.renderBatched(level.getBlockState(pos), pos, level, poseStack, builder, true, RANDOM);
+            dispatcher.renderBatched(level.getBlockState(pos), pos, level, poseStack, wrapped, true, RANDOM);
             poseStack.popPose();
         }
         MeshData mesh = builder.build();

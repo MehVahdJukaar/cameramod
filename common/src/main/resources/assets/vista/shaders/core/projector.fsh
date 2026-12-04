@@ -205,8 +205,10 @@ float getHotspot(vec2 pictureUv){
     return mix(minL, maxL, smoothstep(radAtMin, 0.0, r));
 }
 
+
 void main() {
     float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
+    //if (drawAlbedoDebug(sceneDepth)) return;
     if (sceneDepth >= 1.0) discard;
 
     vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
@@ -250,5 +252,5 @@ void main() {
     //hot spot in midlde
    // col *= getHotspot(pictureUv);
     col *= getWallAlbedo(lensUv);
-    fragColor = vec4(col * Intensity, alpha);
+    fragColor = vec4(col * Intensity * 2, alpha);
 }
