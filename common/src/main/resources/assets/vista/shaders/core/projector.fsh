@@ -152,16 +152,18 @@ bool isInShadow(vec2 lensUv, float distFromLens, float cosA) {
 }
 
 //how much of our light the wall sends back. Just a guess sinwe we only have final color
-vec3 getWallReflectiveness() {
-    //TODO: get a better extimate
+vec3 getWallReflectivenessExtimate() {
     //white wall reflect all
-    return texelFetch(Sampler5, ivec2(gl_FragCoord.xy), 0).rgb;
+    vec3 wall = texelFetch(Sampler5, ivec2(gl_FragCoord.xy), 0).rgb;
+    float brightest = max(wall.r, max(wall.g, wall.b));
+    //60% reduction for blacks. god that sounds wrong
+    float str = mix(0.6, 1.0, brightest);
+    //undoftunately wall color comes with world lighting baked in. keep its tint and only a bit of how dark it is
+    float normalization =  max(brightest, 0.25);
+    return (wall * str) / normalization;
 }
 
-void main() {
-    float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
-    if (sceneDepth >= 1.0) discard;
-
+vec3 getCameraRelativeWorldPos(float sceneDepth) {
     vec2 mainFramebufferSize = vec2(textureSize(Sampler4, 0));
     vec2 screenUv = gl_FragCoord.xy / mainFramebufferSize;
 
@@ -172,13 +174,10 @@ void main() {
 
     vec4 homogeneousWorldCoord = ndcToWorld * ndcCoord;
     //remove homogeneous to get location in world relative to player camera
-    vec3 cameraRelativeWorldPos = homogeneousWorldCoord.xyz / homogeneousWorldCoord.w;
-    //this above is the position of our screen pixel in camera space
+    return homogeneousWorldCoord.xyz / homogeneousWorldCoord.w;
+}
 
-
-    vec3 lensRelativeWorldPos = cameraRelativeWorldPos - CameraToProjectorLens;
-    //and this is again positon in world space but relative to the projector lens
-
+vec3 getSurfaceNormal(vec3 cameraRelativeWorldPos) {
     //standard trick to get normal of the surface this pixel belongs to (aka the normal of the wall we have hit and are painting on)
     //how much pixel x and pixel y change to probe geometry underneat
     vec3 cameraWpDx = dFdx(cameraRelativeWorldPos);
@@ -188,6 +187,21 @@ void main() {
     if (dot(normal, cameraRelativeWorldPos) > 0.0){
         normal = -normal;
     }
+    return normal;
+}
+
+vec2 lensUvToPictureUv(vec2 lensUv) {
+    return (lensUv - 0.5) /PictureScale + 0.5;
+}
+
+void main() {
+    float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
+    if (sceneDepth >= 1.0) discard;
+
+    vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
+    vec3 normal = getSurfaceNormal(cameraRelativeWorldPos);
+    vec3 lensRelativeWorldPos = cameraRelativeWorldPos - CameraToProjectorLens;
+    //and this is again positon in world space but relative to the projector lens
 
     //if normal points AWAY from our lens ray it means lens isnt't actually hitting it and we are instead hitting the back of some geometry somehow
     if (dot(normal, lensRelativeWorldPos) >= 0.0) discard;
@@ -206,7 +220,7 @@ void main() {
     if (isOutsideUnitSquare(lensUv)) discard;
 
     //scale so we keep picture correct ratio. discard points outside so no cinamatic black bars. todo: might add a config here
-    vec2 pictureUv = (lensUv - 0.5) / PictureScale + 0.5;
+    vec2 pictureUv = lensUvToPictureUv(lensUv);
     if (isOutsideUnitSquare(pictureUv)) discard;
 
     vec3 lensToHit = normalize(lensRelativeWorldPos);
@@ -228,6 +242,6 @@ void main() {
     float minL = 0.6;
     float maxL = 1.1;
     col *= mix(minL, maxL, smoothstep(radAtMin, 0.0, r));
-    col *= getWallReflectiveness();
+    col *= getWallReflectivenessExtimate();
     fragColor = vec4(col * Intensity, alpha);
 }
