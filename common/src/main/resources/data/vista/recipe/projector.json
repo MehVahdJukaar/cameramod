@@ -1,4 +1,16 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "vista:flag",
+      "flag": "projector"
+    }
+  ],
+  "neoforge:conditions": [
+    {
+      "type": "vista:flag",
+      "flag": "projector"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "OOO",

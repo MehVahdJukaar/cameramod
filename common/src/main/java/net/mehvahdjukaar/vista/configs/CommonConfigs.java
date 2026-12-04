@@ -16,6 +16,7 @@ public class CommonConfigs {
 
     public static final ModConfigHolder SPEC;
 
+    public static final Supplier<Boolean> TV_ENABLED;
     public static final Supplier<Integer> TV_MAX_CONNECTED_TV_SIZE;
     public static final Supplier<Boolean> TV_SQUARE_ASPECT_RATIO;
     public static final Supplier<Boolean> TV_SNEAK_TO_EJECT;
@@ -23,10 +24,12 @@ public class CommonConfigs {
     public static final Supplier<Boolean> MIRROR_SQUARE_ASPECT_RATIO;
     public static final Supplier<MirrorPlacement> MIRROR_PLACEMENT;
     public static final Supplier<Boolean> MIRROR_ENABLED;
+    public static final Supplier<Boolean> CASSETTE_ENABLED;
     public static final Supplier<Boolean> CREEPER_DROP;
     public static final Supplier<Boolean> CHEST_DROP;
     public static final Supplier<Boolean> WAVE_GATE_ENABLED;
     public static final Supplier<Boolean> WAVE_GATE_CRAFTABLE;
+    public static final Supplier<Boolean> VIEW_FINDER_ENABLED;
     public static final Supplier<Integer> SEND_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<Boolean> LOAD_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<ViewFinderInteraction> VIEW_FINDER_INTERACTION;
@@ -35,6 +38,7 @@ public class CommonConfigs {
     public static final Supplier<Boolean> TV_USE_FURNITURE_ELECTRICITY;
     public static final Supplier<Boolean> PICTURE_TAPE_ENABLED;
     public static final Supplier<Integer> PICTURE_TAPE_MAX_ENTRIES;
+    public static final Supplier<Boolean> PROJECTOR_ENABLED;
     public static final Supplier<Float> PROJECTOR_FOV;
     public static final Supplier<Integer> PROJECTOR_MAX_RANGE;
 
@@ -44,6 +48,9 @@ public class CommonConfigs {
         boolean fabric = PlatHelper.getPlatform().isFabric();
 
         builder.icon("television").push("television");
+        builder.affectsDynamicPacks()
+                .worldReload();
+        TV_ENABLED = builder.mainFeature();
         TV_MAX_CONNECTED_TV_SIZE = builder
                 .worldReload()
                 .comment("Maximum size of connected TVs (in blocks). Set to 1 to disable multi-block TVs.")
@@ -68,8 +75,7 @@ public class CommonConfigs {
 
         builder.icon("picture_tape").push("picture_tape");
         builder.affectsDynamicPacks()
-                .worldReload()
-                .comment("Whether the picture tape (and its recipe) is enabled. Disabling hides it from the creative tab and disables its recipe.");
+                .worldReload();
         PICTURE_TAPE_ENABLED = builder.mainFeature();
         PICTURE_TAPE_MAX_ENTRIES = builder
                 .comment("Maximum number of pictures (filled maps) a single picture tape can hold.")
@@ -78,8 +84,7 @@ public class CommonConfigs {
 
         builder.icon("mirror").push("mirror");
         builder.affectsDynamicPacks()
-                .worldReload()
-                .comment("Whether mirrors (and the crystalline item used to craft them) are enabled. Disabling hides them from creative tabs, disables the mirror recipe, and stops crystalline from dropping from elder guardians.");
+                .worldReload();
         MIRROR_ENABLED = builder.mainFeature();
         MAX_CONNECTED_MIRROR_SIZE = builder
                 .worldReload()
@@ -106,6 +111,9 @@ public class CommonConfigs {
         builder.pop(); // wave_gate
 
         builder.icon("viewfinder").push("view_finder");
+        builder.affectsDynamicPacks()
+                .worldReload();
+        VIEW_FINDER_ENABLED = builder.mainFeature();
         VIEW_FINDER_INTERACTION = builder
                 .comment("How right-clicking a view finder behaves. GUI: opens a screen with the lens slot, pitch/yaw angle controls and a 'view' button (sneak to jump straight into viewing). LEGACY: no screen at all - click to look through it directly, and use items on it to insert/remove the lens.")
                 .define("interaction", ViewFinderInteraction.GUI);
@@ -119,6 +127,9 @@ public class CommonConfigs {
         builder.pop(); // view_finder
 
         builder.icon("projector").push("projector");
+        builder.affectsDynamicPacks()
+                .worldReload();
+        PROJECTOR_ENABLED = builder.mainFeature();
         float trig = (float) (2 * Math.atan(0.5)) * Mth.RAD_TO_DEG;
         PROJECTOR_FOV = builder
                 .comment("In degrees. Default increases 1 block in size per depth")
@@ -128,7 +139,10 @@ public class CommonConfigs {
                 .define("max_range", 28, 1, 64);
         builder.pop();
 
-        builder.icon("cassette").push("drops");
+        builder.icon("cassette").push("cassettes");
+        builder.affectsDynamicPacks()
+                .worldReload();
+        CASSETTE_ENABLED = builder.mainFeature();
         CREEPER_DROP = builder
                 .icon("minecraft:creeper_spawn_egg")
                 .comment("Whether creepers should drop tapes when killed by the pillagers.")
@@ -137,7 +151,7 @@ public class CommonConfigs {
                 .icon("minecraft:chest")
                 .comment("Whether loot chests could contain cassette tapes.")
                 .feature("chest_drop", true);
-        builder.pop(); // drops
+        builder.pop(); // cassettes
 
         SPEC = builder.build();
         SPEC.forceLoad();
@@ -161,6 +175,27 @@ public class CommonConfigs {
 
     public static boolean isMirrorEnabled() {
         return MIRROR_ENABLED.get();
+    }
+
+    public static boolean isProjectorEnabled() {
+        return PROJECTOR_ENABLED.get();
+    }
+
+    public static boolean isCrystallineEnabled() {
+        return isMirrorEnabled() || isProjectorEnabled();
+    }
+
+    public static boolean isTvEnabled() {
+        return TV_ENABLED.get();
+    }
+
+
+    public static boolean isViewFinderEnabled() {
+        return VIEW_FINDER_ENABLED.get();
+    }
+
+    public static boolean isCassetteEnabled() {
+        return CASSETTE_ENABLED.get();
     }
 
     public static boolean isViewFinderGuiEnabled() {

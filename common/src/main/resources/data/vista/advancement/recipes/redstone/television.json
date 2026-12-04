@@ -1,4 +1,16 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "vista:flag",
+      "flag": "television"
+    }
+  ],
+  "neoforge:conditions": [
+    {
+      "type": "vista:flag",
+      "flag": "television"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_diamond": {

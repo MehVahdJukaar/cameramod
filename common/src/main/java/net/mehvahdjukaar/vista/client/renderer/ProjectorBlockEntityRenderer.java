@@ -1,5 +1,8 @@
 package net.mehvahdjukaar.vista.client.renderer;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -31,6 +34,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.lwjgl.opengl.GL30C;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -41,6 +45,9 @@ import java.util.List;
 public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<ProjectorBlockEntity> {
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new ByteBufferBuilder(1536));
     private static final Deque<List<ProjectorBlockEntity>> QUEUES = new ArrayDeque<>();
+
+
+    private static RenderTarget wallColorCopy;
 
     public ProjectorBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -145,6 +152,9 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             return;
         }
 
+        //taken before any projector draws, so they dont see each other light
+        copyBackgroundColor();
+
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         modelView.pushMatrix();
         modelView.set(cameraRotation);
@@ -211,6 +221,27 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
         queue.clear();
         modelView.popMatrix();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    public static int getBackgroundColor() {
+        return (wallColorCopy == null) ? 0 : wallColorCopy.getColorTextureId();
+    }
+
+    private static void copyBackgroundColor() {
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        int w = main.width;
+        int h = main.height;
+        if (wallColorCopy == null) {
+            wallColorCopy = new TextureTarget(w, h, false, Minecraft.ON_OSX);
+        } else if (wallColorCopy.width < w || wallColorCopy.height < h) {
+            //this only grows. since we suppord many sizes, resizing back and forth each frame would suck
+            wallColorCopy.resize(Math.max(w, wallColorCopy.width), Math.max(h, wallColorCopy.height), Minecraft.ON_OSX);
+        }
+
+        GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, wallColorCopy.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL30C.GL_COLOR_BUFFER_BIT, GL30C.GL_NEAREST);
+        main.bindWrite(false);
     }
 
     private static void setVec3(ShaderInstance shader, String name, Vec3 v) {

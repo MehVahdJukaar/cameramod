@@ -69,7 +69,6 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -281,9 +280,8 @@ public class VistaMod {
         //player holding hands like when using explosure cameera and cannons
         //new cassettes
         //view distance scales with zoom
-        //cannon maoeuvering sound
-        //view finder maneuvering sound
-        //exposure compat
+        //redstone analog powered dependat FOV for projector
+
         CommonConfigs.init();
 
         ModNetwork.init();
@@ -292,12 +290,7 @@ public class VistaMod {
 
         RegHelper.addItemsToTabsRegistration(VistaMod::addItemsToTabs);
         RegHelper.registerSimpleRecipeCondition(VistaMod.res("flag"),
-                s -> {
-                    if (Objects.equals(s, "wave_gate")) return CommonConfigs.isWaveGateCraftable();
-                    if (Objects.equals(s, "mirror")) return CommonConfigs.isMirrorEnabled();
-                    if (Objects.equals(s, "picture_tape")) return CommonConfigs.isPictureTapeEnabled();
-                    return true;
-                });
+                s -> s.equals("wave_gate") ? CommonConfigs.isWaveGateCraftable() : CommonConfigs.SPEC.isFeatureEnabled(s));
 
         if (PlatHelper.getPhysicalSide().isClient()) {
             VistaModClient.init();
@@ -311,22 +304,32 @@ public class VistaMod {
             "c", "music_discs"));
 
     private static void addItemsToTabs(RegHelper.ItemToTabEvent event) {
-        event.add(CreativeModeTabs.REDSTONE_BLOCKS, VIEWFINDER.get());
-        event.add(CreativeModeTabs.REDSTONE_BLOCKS, TV.get());
+        if (CommonConfigs.isViewFinderEnabled()) {
+            event.add(CreativeModeTabs.REDSTONE_BLOCKS, VIEWFINDER.get());
+        }
+        if (CommonConfigs.isTvEnabled()) {
+            event.add(CreativeModeTabs.REDSTONE_BLOCKS, TV.get());
+        }
         //event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, PROJECTOR.get());
-        event.add(CreativeModeTabs.REDSTONE_BLOCKS, PROJECTOR.get());
+        if (CommonConfigs.isProjectorEnabled()) {
+            event.add(CreativeModeTabs.REDSTONE_BLOCKS, PROJECTOR.get());
+        }
         if (CommonConfigs.isMirrorEnabled()) {
             event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, MIRROR.get());
+        }
+        if (CommonConfigs.isCrystallineEnabled()) {
             event.addAfter(CreativeModeTabs.INGREDIENTS, (i) -> i.is(Items.NAUTILUS_SHELL), CRYSTALLINE.get());
         }
-        CreativeModeTab.ItemDisplayParameters parameters = event.getParameters();
-        for (var v : parameters.holders().lookupOrThrow(CASSETTE_TAPE_REGISTRY_KEY).listElements().toList()) {
-            if (v.is(SUPPORTER_TAPES_TAG)) continue;
-            ItemStack stack = CASSETTE.get().getDefaultInstance();
-            stack.set(CASSETTE_TAPE_COMPONENT.get(), v);
-            event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, stack);
+        if (CommonConfigs.isCassetteEnabled()) {
+            CreativeModeTab.ItemDisplayParameters parameters = event.getParameters();
+            for (var v : parameters.holders().lookupOrThrow(CASSETTE_TAPE_REGISTRY_KEY).listElements().toList()) {
+                if (v.is(SUPPORTER_TAPES_TAG)) continue;
+                ItemStack stack = CASSETTE.get().getDefaultInstance();
+                stack.set(CASSETTE_TAPE_COMPONENT.get(), v);
+                event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, stack);
+            }
+            event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, HOLLOW_CASSETTE.get());
         }
-        event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, HOLLOW_CASSETTE.get());
         if (CommonConfigs.isPictureTapeEnabled()) {
             event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, PICTURE_TAPE.get());
         }

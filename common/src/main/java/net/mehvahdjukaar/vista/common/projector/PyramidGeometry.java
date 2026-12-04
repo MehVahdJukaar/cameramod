@@ -17,9 +17,8 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.*;
 
 import java.lang.Math;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Predicate;
 
 //basically the geometry of the light cone (its a pyramid in reality)
 //used by both renderer ans shadowmap
@@ -41,6 +40,8 @@ public class PyramidGeometry {
     //width / height
     public final float aspectRatio;
     public final float maxDepth;
+    //4 slanted planes delimiting the cone
+    private final Plane[] sides;
     //lens relative world to lens clip space
     private final Matrix4fc lensRelativeToLensClip;
     //blocks intersecting in the cone that affect shadows
@@ -63,6 +64,7 @@ public class PyramidGeometry {
 
         this.aspectRatio = aspectRatio;
         this.maxDepth = maxDepth;
+        this.sides = calculateSides();
         this.lensRelativeToLensClip = calculateLensRelativeToLensClip();
         this.farCorners = calculateFarCorners();
         gatherShadowCasters(level);
@@ -86,41 +88,20 @@ public class PyramidGeometry {
                 .mul(rotation);
     }
 
-    //TODO: mkae it not axis aligned
     private void gatherShadowCasters(Level level) {
-        Direction front = Direction.getNearest(forward.x, forward.y, forward.z);
-        Direction top = Direction.getNearest(up.x, up.y, up.z);
-        Direction side = Direction.getNearest(right.x, right.y, right.z);
-        BlockPos originPos = BlockPos.containing(origin);
-
-        for (int depth = 0; depth < maxDepth; depth++) {
-            //go in slices each getting larger
-            BlockPos center = originPos.relative(front, depth);
-            //usng next slice depth as thats wider. also  +0.5 of buffer to be sure
-            int nextDepth = depth+1;
-            int halfW = Mth.floor((tanHalfFov * aspectRatio *nextDepth) + 0.5);
-            int halfH = Mth.floor((tanHalfFov * nextDepth) + 0.5);
-
-            BlockPos min = center.relative(side, -halfW).relative(top, -halfH);
-            BlockPos max = center.relative(side, halfW).relative(top, halfH);
-            boolean blocksAllLight = scanSlice(level, min, max);
-            if (blocksAllLight) break;
-        }
-    }
-
-    //true if iteration should stop as all were light blocking
-    private boolean scanSlice(Level level, BlockPos min, BlockPos max) {
-        boolean allFull = true;
-        for (BlockPos p : BlockPos.betweenClosed(min, max)) {
-            BlockState state = level.getBlockState(p);
-            if (!state.isAir()) {
-                shadowCasters.put(p.immutable(), state);
+        forEachSlice(slice -> {
+            boolean blocksAllLight = true;
+            for (BlockPos pos : slice) {
+                BlockState state = level.getBlockState(pos);
+                if (!state.isAir()) {
+                    shadowCasters.put(pos, state);
+                }
+                if (blocksAllLight && !state.isCollisionShapeFullBlock(level, pos)) {
+                    blocksAllLight = false;
+                }
             }
-            if (!state.isCollisionShapeFullBlock(level, p)) {
-                allFull = false;
-            }
-        }
-        return allFull;
+            return !blocksAllLight;
+        });
     }
 
     public Set<BlockPos> getShadowCasters() {
@@ -150,6 +131,17 @@ public class PyramidGeometry {
         Vec3 x = right.scale(tanHalfFov * aspectRatio * maxDepth);
         Vec3 y = up.scale(tanHalfFov * maxDepth);
         return new Vec3[]{far.subtract(x).subtract(y), far.add(x).subtract(y), far.add(x).add(y), far.subtract(x).add(y)};
+    }
+
+    private Plane[] calculateSides() {
+        Vec3 diagW = forward.scale(tanHalfFov * aspectRatio);
+        Vec3 diagH = forward.scale(tanHalfFov);
+        return new Plane[]{
+                Plane.of(right.subtract(diagW)),
+                Plane.of(right.reverse().subtract(diagW)),
+                Plane.of(up.subtract(diagH)),
+                Plane.of(up.reverse().subtract(diagH))
+        };
     }
 
     //pls do  NOT modify this array. todo. do better
@@ -199,8 +191,96 @@ public class PyramidGeometry {
     }
 
     public AABB getContainingBoundingBox() {
-        return new AABB(origin, farCorners[0]).minmax(new AABB(origin, farCorners[2]));
+        return crossSectionAt(maxDepth).minmax(new AABB(origin, origin));
+    }
+
+    //visits blocks in this cone in 1 block thick slices along forward dir
+    public void forEachSlice(Predicate<List<BlockPos>> visitor) {
+        //closest forward axis
+        Direction forwardDir = Direction.getNearest(this.forward);
+        Direction.Axis forwardAxis = forwardDir.getAxis();
+
+        //same vectors with the forward axis swapped into z, so columns can always run along z
+        Vec3 columnForward = swapZWith(forwardAxis, forward);
+        Vec3 columnOrigin = swapZWith(forwardAxis, origin);
+
+        List<BlockPos> blocks = new ArrayList<>();
+        for (int slice = 0; slice <= maxDepth + 1; slice++) {
+            double sliceNear = slice - 0.5;
+            double sliceFar = slice + 0.5;
+            AABB bounds = crossSectionAt(Math.max(0, sliceNear))
+                    .minmax(crossSectionAt(sliceFar))
+                    .inflate(1.5);
+            Vec3 min = swapZWith(forwardAxis, bounds.getMinPosition());
+            Vec3 max = swapZWith(forwardAxis, bounds.getMaxPosition());
+
+            blocks.clear();
+            //aaa math incoming
+            for (int u = Mth.floor(min.x); u <= Mth.floor(max.x); u++) {
+                for (int v = Mth.floor(min.y); v <= Mth.floor(max.y); v++) {
+                    Vec3 baseCenter = new Vec3(u + 0.5, v + 0.5, 0.5);
+                    double baseDepth = baseCenter.subtract(columnOrigin).dot(columnForward);
+                    double wAtNear = (sliceNear - baseDepth) / columnForward.z;
+                    double wAtFar = (sliceFar - baseDepth) / columnForward.z;
+
+                    int minW = Mth.ceil(Math.min(wAtNear, wAtFar));
+                    int maxW = Mth.floor(Math.max(wAtNear, wAtFar));
+                    for (int w = minW; w <= maxW; w++) {
+                        BlockPos pos = swapZWith(forwardAxis, new BlockPos(u, v, w));
+                        if (contains(pos)) {
+                            blocks.add(pos);
+                        }
+                    }
+                }
+            }
+            if (!blocks.isEmpty() && !visitor.test(blocks)) break;
+        }
     }
 
 
+    public boolean contains(BlockPos pos) {
+        Vec3 p = pos.getCenter().subtract(origin);
+        for (Plane s : sides) {
+            if (s.isOutside(p)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private AABB crossSectionAt(double depth) {
+        double halfW = tanHalfFov * aspectRatio * depth;
+        double halfH = tanHalfFov * depth;
+        return AABB.ofSize(origin.add(forward.scale(depth)),
+                2 * (Math.abs(right.x) * halfW + Math.abs(up.x) * halfH),
+                2 * (Math.abs(right.y) * halfW + Math.abs(up.y) * halfH),
+                2 * (Math.abs(right.z) * halfW + Math.abs(up.z) * halfH));
+    }
+
+    private static Vec3 swapZWith(Direction.Axis axis, Vec3 v) {
+        return switch (axis) {
+            case X -> new Vec3(v.z, v.y, v.x);
+            case Y -> new Vec3(v.x, v.z, v.y);
+            case Z -> v;
+        };
+    }
+
+    private static BlockPos swapZWith(Direction.Axis axis, BlockPos p) {
+        return BlockPos.containing(swapZWith(axis, p.getCenter()));
+    }
+
+    private record Plane(double nx, double ny, double nz) {
+        private static Plane of(Vec3 normal) {
+            Vec3 n = normal.normalize();
+            return new Plane(n.x, n.y, n.z);
+        }
+
+        private boolean isOutside(double x, double y, double z) {
+            return x * nx + y * ny + z * nz > 1; //some wiggle room
+        }
+
+        private boolean isOutside(Vec3 v) {
+            return isOutside(v.x, v.y, v.z);
+        }
+    }
 }

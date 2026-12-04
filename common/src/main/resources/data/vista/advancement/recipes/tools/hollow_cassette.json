@@ -1,4 +1,16 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "vista:flag",
+      "flag": "cassettes"
+    }
+  ],
+  "neoforge:conditions": [
+    {
+      "type": "vista:flag",
+      "flag": "cassettes"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_echo_shard": {

@@ -6,6 +6,8 @@ uniform sampler2D Sampler0;
 uniform sampler2D Sampler3;
 //player view framebuffer. main framebuffer
 uniform sampler2D Sampler4;
+//crop of main framebuffer section we see
+uniform sampler2D Sampler5;
 
 
 //distance from player camera eye to projector own lens
@@ -149,6 +151,13 @@ bool isInShadow(vec2 lensUv, float distFromLens, float cosA) {
     return distFromLens > (occluderDist + hypot);
 }
 
+//how much of our light the wall sends back. Just a guess sinwe we only have final color
+vec3 getWallReflectiveness() {
+    //TODO: get a better extimate
+    //white wall reflect all
+    return texelFetch(Sampler5, ivec2(gl_FragCoord.xy), 0).rgb;
+}
+
 void main() {
     float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
     if (sceneDepth >= 1.0) discard;
@@ -219,5 +228,6 @@ void main() {
     float minL = 0.6;
     float maxL = 1.1;
     col *= mix(minL, maxL, smoothstep(radAtMin, 0.0, r));
+    col *= getWallReflectiveness();
     fragColor = vec4(col * Intensity, alpha);
 }

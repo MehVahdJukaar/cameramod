@@ -1,4 +1,16 @@
 {
+  "fabric:load_conditions": [
+    {
+      "condition": "vista:flag",
+      "flag": "view_finder"
+    }
+  ],
+  "neoforge:conditions": [
+    {
+      "type": "vista:flag",
+      "flag": "view_finder"
+    }
+  ],
   "parent": "minecraft:recipes/root",
   "criteria": {
     "has_spyglass": {

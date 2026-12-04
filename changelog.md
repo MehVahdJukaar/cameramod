@@ -1,4 +1,5 @@
-- entities can now also cast shadows on projectors
-- improved some projector things
-- adjusted the default fov so the projected area increase exactly 1 block at each block in depth
-- added related config
+- more sable compat
+- fixed a crash with entities that have enchant glints infront of projectors
+- also fixed an issue wth iris that SOMEHOW manages to make bufferSource() return empty even when shaderpacks are off
+- added configs to disable projectors, tvs, view finders and cassettes
+- renamed the drops config category to cassettes
