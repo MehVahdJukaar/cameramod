@@ -104,37 +104,30 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
 
     private static void renderBeamFrustum(PyramidGeometry p, BlockPos pos, PoseStack poseStack, MultiBufferSource buffer) {
         Vec3 blockOrigin = Vec3.atLowerCornerOf(pos);
-        Vec3 lens = p.origin.subtract(blockOrigin);
-
-        float beamH = 0.375f / 2f;
-        Vec3 x = p.right.scale(beamH);
-        Vec3 y = p.up.scale(beamH);
-        Vec3[] near = {lens.subtract(x).subtract(y), lens.add(x).subtract(y), lens.add(x).add(y), lens.subtract(x).add(y)};
+        Vec3[] near = p.cornersAround(p.origin.subtract(blockOrigin), 0.1875, 0.1875);
         Vec3[] far = p.getFarCorners();
-        float dist = Math.min(3.75f, p.getCenterDepth() * 0.25f);
-        int color = 0xFFF3DD;
-        int startAlpha = 13;
-        int endAlpha = 0;
-
-        float t = Math.min(1, dist / p.maxDepth);
+        float t = Math.min(1, Math.min(3.75f, p.getCenterDepth() * 0.25f) / p.maxDepth);
         Vec3[] end = new Vec3[4];
         for (int i = 0; i < 4; i++) {
             end[i] = near[i].lerp(far[i].subtract(blockOrigin), t);
         }
-
+        int color = 0xFFF3DD;
+        int startColor = FastColor.ARGB32.color(13, color));
+        int endColor = FastColor.ARGB32.color(0, color));
         VertexConsumer vc = buffer.getBuffer(VistaRenderTypes.PROJECTOR_BEAM);
         Matrix4f mat = poseStack.last().pose();
         for (int i = 0; i < 4; i++) {
             int j = (i + 1) % 4;
-            beamVertex(vc, mat, near[i], color, startAlpha);
-            beamVertex(vc, mat, near[j], color, startAlpha);
-            beamVertex(vc, mat, end[j], color, endAlpha);
-            beamVertex(vc, mat, end[i], color, endAlpha);
+            beamVertex(vc, mat, near[i], startColor);
+            beamVertex(vc, mat, near[j], startColor);
+            beamVertex(vc, mat, end[j], endColor);
+            beamVertex(vc, mat, end[i], endColor);
         }
     }
 
-    private static void beamVertex(VertexConsumer vc, Matrix4f mat, Vec3 v, int color, int alpha) {
-        vc.addVertex(mat, (float) v.x, (float) v.y, (float) v.z).setColor(FastColor.ARGB32.color(alpha, color));
+    private static void beamVertex(VertexConsumer vc, Matrix4f mat, Vec3 v, int color) {
+        vc.addVertex(mat, (float) v.x, (float) v.y, (float) v.z)
+                .setColor(color);
     }
 
     public static void onLevelRenderStart() {

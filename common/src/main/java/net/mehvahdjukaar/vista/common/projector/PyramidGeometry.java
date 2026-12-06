@@ -126,11 +126,18 @@ public class PyramidGeometry {
     }
 
     private Vec3[] calculateFarCorners() {
-        Vec3 far = origin.add(forward.scale(maxDepth));
+        return cornersAround(origin.add(forward.scale(maxDepth)), tanHalfFov * aspectRatio * maxDepth, tanHalfFov * maxDepth);
+    }
 
-        Vec3 x = right.scale(tanHalfFov * aspectRatio * maxDepth);
-        Vec3 y = up.scale(tanHalfFov * maxDepth);
-        return new Vec3[]{far.subtract(x).subtract(y), far.add(x).subtract(y), far.add(x).add(y), far.subtract(x).add(y)};
+    //counter clockwise from bottom left
+    public Vec3[] cornersAround(Vec3 center, double halfW, double halfH) {
+        Vec3 x = right.scale(halfW);
+        Vec3 y = up.scale(halfH);
+        return new Vec3[]{
+                center.subtract(x).subtract(y),
+                center.add(x).subtract(y),
+                center.add(x).add(y),
+                center.subtract(x).add(y)};
     }
 
     private Plane[] calculateSides() {
