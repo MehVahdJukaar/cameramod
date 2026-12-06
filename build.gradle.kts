@@ -110,7 +110,11 @@ subprojects {
     }
 
     tasks.withType<JavaCompile> {
-        options.compilerArgs.addAll(listOf("-Xmaxerrs", "4000"))
+        options.compilerArgs.addAll(listOf("-Xmaxerrs", "4000", "-Xlint:-missing-explicit-ctor", "-Xdoclint:-missing"))
+    }
+
+    tasks.withType<Javadoc> {
+        (options as StandardJavadocDocletOptions).addStringOption("Xdoclint:none", "-quiet")
     }
 
 
