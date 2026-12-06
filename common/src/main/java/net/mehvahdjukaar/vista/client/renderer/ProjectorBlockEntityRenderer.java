@@ -160,7 +160,9 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
         modelView.set(cameraRotation);
         RenderSystem.applyModelViewMatrix();
 
-        for (ProjectorBlockEntity tile : queue) {
+        //watch out for reentrancy here. Only interate on a copy of a list as more could be added within
+        var finalList = new ArrayList<>(queue);
+        for (ProjectorBlockEntity tile : finalList) {
             PyramidGeometry p = tile.getProjection();
             if (p == null) {
                 continue;

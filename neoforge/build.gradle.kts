@@ -83,6 +83,8 @@ dependencies {
     modRuntimeOnly("maven.modrinth:sable:fg9dTRz9") // 2.0.6
     modRuntimeOnly("maven.modrinth:create-aeronautics:demX2roU") // 1.3.3
     modRuntimeOnly("maven.modrinth:veil:IpGnlNgK") // 4.5.2
+    modRuntimeOnly("maven.modrinth:suit-yourself:VnArf2UD") // 0.1.0
+    modRuntimeOnly("maven.modrinth:pym:TSTQQVIV") // 0.8.0
 
     api("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")

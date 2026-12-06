@@ -38,6 +38,7 @@ dependencies {
     modCompileOnly("curse.maven:exposure-871755:8223556")
     modImplementation("maven.modrinth:joy-of-painting:1.21.1-2.0.1")
     modImplementation("maven.modrinth:freeze-frame:2.2-1.21")
+    modRuntimeOnly("maven.modrinth:executive:ClNUR2iQ") // 0.3.6.5
     modCompileOnly("curse.maven:distant-horizons-508933:8908517")
     modCompileOnly("maven.modrinth:sodium:mc1.21.1-0.8.14-beta.2-fabric")
     modCompileOnly("curse.maven:cc-tweaked-282001:5714511")
