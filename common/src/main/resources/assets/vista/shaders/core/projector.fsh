@@ -206,10 +206,8 @@ float getHotspot(vec2 pictureUv){
 }
 
 
-void main() {
-    float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
-    //if (drawAlbedoDebug(sceneDepth)) return;
-    if (sceneDepth >= 1.0) discard;
+vec4 paintWall(float sceneDepth) {
+    if (sceneDepth >= 1.0) return vec4(0.0);
 
     vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
     vec3 normal = getSurfaceNormal(cameraRelativeWorldPos);
@@ -217,28 +215,28 @@ void main() {
     //and this is again positon in world space but relative to the projector lens
 
     //if normal points AWAY from our lens ray it means lens isnt't actually hitting it and we are instead hitting the back of some geometry somehow
-    if (dot(normal, lensRelativeWorldPos) >= 0.0) discard;
+    if (dot(normal, lensRelativeWorldPos) >= 0.0) return vec4(0.0);
 
 
     //express the point on the wall interms of the lens basis
     vec4 lensClipPos = toLensProjectorClipSpace(cameraRelativeWorldPos);
     //now projector ray depth is simply the z since we are in our own basis
     float distFromLens = lensClipPos.w;
-    if (distFromLens <= 0.0 || distFromLens > LensFar) discard;
+    if (distFromLens <= 0.0 || distFromLens > LensFar) return vec4(0.0);
 
 
     //given a point in lens space project onto flat uv space by dividing w
     //this is essentially the position inside the beam as seen frm the projector. uv space so from 0 to 1
     vec2 lensUv = lensClipToUv(lensClipPos);
-    if (isOutsideUnitSquare(lensUv)) discard;
+    if (isOutsideUnitSquare(lensUv)) return vec4(0.0);
 
     //scale so we keep picture correct ratio. discard points outside so no cinamatic black bars. todo: might add a config here
     vec2 pictureUv = lensUvToPictureUv(lensUv);
-    if (isOutsideUnitSquare(pictureUv)) discard;
+    if (isOutsideUnitSquare(pictureUv)) return vec4(0.0);
 
     vec3 lensToHit = normalize(lensRelativeWorldPos);
     float surfaceDot = -dot(normal,lensToHit );
-    if (isInShadow(lensUv, distFromLens, surfaceDot)) discard;
+    if (isInShadow(lensUv, distFromLens, surfaceDot)) return vec4(0.0);
 
     //finally picks the color.
 
@@ -252,5 +250,11 @@ void main() {
     //hot spot in midlde
     col *= getHotspot(pictureUv);
     col *= getWallAlbedo(lensUv);
-    fragColor = vec4(col * Intensity * 2, alpha);
+    return vec4(col, alpha);
+}
+
+void main() {
+    float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
+    vec4 wall = paintWall(sceneDepth);
+    fragColor = vec4(wall.rgb * Intensity * 2, wall.a);
 }
