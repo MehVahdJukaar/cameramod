@@ -112,8 +112,8 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             end[i] = near[i].lerp(far[i].subtract(blockOrigin), t);
         }
         int color = 0xFFF3DD;
-        int startColor = FastColor.ARGB32.color(13, color));
-        int endColor = FastColor.ARGB32.color(0, color));
+        int startColor = FastColor.ARGB32.color(13, color);
+        int endColor = FastColor.ARGB32.color(0, color);
         VertexConsumer vc = buffer.getBuffer(VistaRenderTypes.PROJECTOR_BEAM);
         Matrix4f mat = poseStack.last().pose();
         for (int i = 0; i < 4; i++) {

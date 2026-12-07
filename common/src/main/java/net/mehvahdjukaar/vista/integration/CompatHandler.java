@@ -9,6 +9,7 @@ import net.mehvahdjukaar.vista.integration.computer_craft.CCCompat;
 import net.mehvahdjukaar.vista.integration.entity_culling.EntityCullingCompat;
 import net.mehvahdjukaar.vista.integration.exposure.ExposureCompat;
 import net.mehvahdjukaar.vista.integration.flashback.FlashbackCompat;
+import net.mehvahdjukaar.vista.integration.haunted_harvest.HauntedHarvestCompat;
 import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.mehvahdjukaar.vista.integration.joy_of_painting.JoyOfPaintingCompat;
 import net.mehvahdjukaar.vista.integration.supplementaries.SuppCompat;
@@ -34,6 +35,7 @@ public class CompatHandler {
     public static final boolean SUPERNATURAL = PlatHelper.isModLoaded("supernatural");
     public static final boolean CREATE = PlatHelper.isModLoaded("create");
     public static final boolean JOY_OF_PAINTING = PlatHelper.isModLoaded("xercapaint");
+    public static final boolean HAUNTED_HARVEST = PlatHelper.isModLoaded("hauntedharvest");
     public static final boolean REFURBISHED_FURNITURE = PlatHelper.isModLoaded("refurbished_furniture");
     public static final boolean CAMERA_MOD = PlatHelper.isModLoaded("camera");
     public static final boolean WATERMEDIA = isWatermediaCompatible();
@@ -60,6 +62,7 @@ public class CompatHandler {
         if (SUPPLEMENTARIES) SuppCompat.init();
         if (COMPUTER_CRAFT) CCCompat.init();
         if (JOY_OF_PAINTING) JoyOfPaintingCompat.init();
+        if (HAUNTED_HARVEST) HauntedHarvestCompat.init();
         PlatHelper.addCommonSetup(() -> {
             if (COMPUTER_CRAFT) CCCompat.setup();
             setupPlat();

@@ -1,6 +1,8 @@
 package net.mehvahdjukaar.vista.common.picture_tape;
 
+import net.mehvahdjukaar.vista.VistaMod;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.DecoratedPotPatterns;
@@ -19,6 +21,7 @@ public class PictureTapeEntries {
         //also catches other mods maps
         register(stack -> stack.has(DataComponents.MAP_ID));
         register(stack -> stack.is(Items.PAINTING));
+        register(stack -> stack.getItem() instanceof BannerItem);
         register(stack -> DecoratedPotPatterns.getPatternFromItem(stack.getItem()) != null);
     }
 
@@ -35,7 +38,7 @@ public class PictureTapeEntries {
     }
 
     public static boolean isValid(ItemStack stack) {
-        if (stack.isEmpty()) return false;
+        if (stack.isEmpty() || stack.is(VistaMod.PICTURE_TAPE_BLACKLIST_TAG)) return false;
         for (Predicate<ItemStack> validator : VALIDATORS) {
             if (validator.test(stack)) return true;
         }

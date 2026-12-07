@@ -46,6 +46,7 @@ dependencies {
     modCompileOnly("curse.maven:distant-horizons-508933:8908517")
     modCompileOnly("maven.modrinth:iris:1.8.14-beta.1+1.21.1-neoforge")
     modCompileOnly("maven.modrinth:joy-of-painting:73U02HbA")
+    modCompileOnly("curse.maven:haunted-harvest-541753:8332283")
 
     modCompileOnly("curse.maven:geckolib-388172:7707149")
     modCompileOnly("maven.modrinth:watermedia:3.0.0")

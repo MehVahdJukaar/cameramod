@@ -16,6 +16,7 @@ public class PictureTapeRenderers {
         register(new MapTapeEntryRenderer());
         register(new PaintingTapeEntryRenderer());
         register(new SherdTapeEntryRenderer());
+        register(new BannerTapeEntryRenderer());
     }
 
     public static void register(TapeEntryRenderer renderer) {
