@@ -253,10 +253,13 @@ vec4 paintWall(float sceneDepth) {
     return vec4(col, alpha);
 }
 
-bool isInsideLensFrustum(vec3 cameraRelativePos) {
+bool isInsideBeam(vec3 cameraRelativePos) {
     vec4 lensClipPos = toLensProjectorClipSpace(cameraRelativePos);
     //behind the lens w flips the sign of uv. must  check it first
-    return lensClipPos.w > 0.0 && !isOutsideUnitSquare(lensClipToUv(lensClipPos));
+    if (lensClipPos.w <= 0.0) return false;
+
+    vec2 lensUv = lensClipToUv(lensClipPos);
+    return !isOutsideUnitSquare(lensUv) && !isInShadow(lensUv, lensClipPos.w, 1.0); //cosA not really true here
 }
 
 vec4 paintBeam(float sceneDepth) {
@@ -269,10 +272,11 @@ vec4 paintBeam(float sceneDepth) {
     int insideCount = 0;
     for (int i = 0; i < steps; i++) {
         float t = (float(i) + 0.5) / float(steps);
-        if (isInsideLensFrustum(cameraRelativeWorldPos * t)) insideCount++;
+        if (isInsideBeam(cameraRelativeWorldPos * t)) insideCount++;
     }
 
-    return vec4(0.0, 0.0, float(insideCount) / float(steps), 0.3);
+    float insideLength = float(insideCount) * length(cameraRelativeWorldPos) / float(steps);
+    return vec4(insideLength,insideLength, insideLength , 0.3);
 }
 
 void main() {
