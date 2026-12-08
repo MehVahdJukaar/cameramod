@@ -84,6 +84,7 @@ dependencies {
     modRuntimeOnly("maven.modrinth:sable:fg9dTRz9") // 2.0.6
     modRuntimeOnly("maven.modrinth:create-aeronautics:demX2roU") // 1.3.3
     modRuntimeOnly("maven.modrinth:veil:IpGnlNgK") // 4.5.2
+    modRuntimeOnly("net.mehvahdjukaar:veil_bonk-neoforge:1.21.1-0.3.2") { isTransitive = false }
     modRuntimeOnly("maven.modrinth:suit-yourself:VnArf2UD") // 0.1.0
     modRuntimeOnly("maven.modrinth:pym:TSTQQVIV") // 0.8.0
 

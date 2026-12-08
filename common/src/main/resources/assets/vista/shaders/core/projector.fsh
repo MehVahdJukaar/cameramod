@@ -253,8 +253,31 @@ vec4 paintWall(float sceneDepth) {
     return vec4(col, alpha);
 }
 
+bool isInsideLensFrustum(vec3 cameraRelativePos) {
+    vec4 lensClipPos = toLensProjectorClipSpace(cameraRelativePos);
+    //behind the lens w flips the sign of uv. must  check it first
+    return lensClipPos.w > 0.0 && !isOutsideUnitSquare(lensClipToUv(lensClipPos));
+}
+
+vec4 paintBeam(float sceneDepth) {
+    if (sceneDepth >= 1.0) return vec4(0.0);
+
+    //position of the pixel hit in worldspace relative toplayer cam
+    vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
+
+    const int steps = 22;
+    int insideCount = 0;
+    for (int i = 0; i < steps; i++) {
+        float t = (float(i) + 0.5) / float(steps);
+        if (isInsideLensFrustum(cameraRelativeWorldPos * t)) insideCount++;
+    }
+
+    return vec4(0.0, 0.0, float(insideCount) / float(steps), 0.3);
+}
+
 void main() {
     float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
     vec4 wall = paintWall(sceneDepth);
-    fragColor = vec4(wall.rgb * Intensity * 2, wall.a);
+    vec4 beam = paintBeam(sceneDepth);
+    fragColor = vec4(beam.rgb, 1.0);
 }
