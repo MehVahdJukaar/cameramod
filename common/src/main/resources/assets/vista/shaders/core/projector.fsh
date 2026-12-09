@@ -49,6 +49,10 @@ vec2 lensClipToUv(vec4 lensClip) {
     return ndc.xy * 0.5 + 0.5;
 }
 
+float getPixelJitter() {
+    return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+}
+
 float hash(float x) {
     return fract(sin(x * 127.1) * 43758.5453);
 }
@@ -177,7 +181,12 @@ vec3 getCameraRelativeWorldPos(float sceneDepth) {
 
     vec4 homogeneousWorldCoord = ndcToWorld * ndcCoord;
     //remove homogeneous to get location in world relative to player camera
-    return homogeneousWorldCoord.xyz / homogeneousWorldCoord.w;
+    vec3 pos = homogeneousWorldCoord.xyz / homogeneousWorldCoord.w;
+    //sky has no hit. setting pos on a radius of the max distance that they can be, at the the beam far plane instead of the camera own far plane where it would normally be
+    if (sceneDepth >= 1.0) {
+        pos = normalize(pos) * (length(CameraToProjectorLens) + LensFar);
+    }
+    return pos;
 }
 
 vec3 getSurfaceNormal(vec3 cameraRelativeWorldPos) {
@@ -263,15 +272,14 @@ bool isInsideBeam(vec3 cameraRelativePos) {
 }
 
 vec4 paintBeam(float sceneDepth) {
-    if (sceneDepth >= 1.0) return vec4(0.0);
-
     //position of the pixel hit in worldspace relative toplayer cam
     vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
 
     const int steps = 22;
     int insideCount = 0;
+    float jitter = getPixelJitter();
     for (int i = 0; i < steps; i++) {
-        float t = (float(i) + 0.5) / float(steps);
+        float t = (float(i)+jitter ) / float(steps);
         if (isInsideBeam(cameraRelativeWorldPos * t)) insideCount++;
     }
 
