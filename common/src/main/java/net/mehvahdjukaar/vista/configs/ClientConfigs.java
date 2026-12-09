@@ -53,6 +53,8 @@ public class ClientConfigs {
     public static final Supplier<Integer> PROJECTOR_RENDER_DISTANCE;
     public static final Supplier<Double> PROJECTOR_UPDATE_DISTANCE;
     public static final Supplier<Float> PROJECTOR_INTENSITY;
+    public static final Supplier<Boolean> PROJECTOR_FANCY_BEAM;
+    public static final Supplier<Float> PROJECTOR_BEAM_STRENGTH;
     public static final Supplier<Boolean> BILINEAR;
     public static final Supplier<EngineMode> VIDEO_ENGINE;
     public static final Supplier<AudioMode> AUDIO_MODE;
@@ -171,6 +173,12 @@ public class ClientConfigs {
         PROJECTOR_INTENSITY = builder
                 .comment("Brightness of the projected image")
                 .define("intensity", 0.65f, 0f, 4f);
+        PROJECTOR_FANCY_BEAM = builder
+                .comment("Shader driven beam")
+                .define("fancy_beam", true);
+        PROJECTOR_BEAM_STRENGTH = builder
+                .comment("Brightness of the beam")
+                .define("beam_strength", 0.15f, 0f, 1f);
         builder.pop();
 
         builder.icon("picture_tape").push("picture_tape");

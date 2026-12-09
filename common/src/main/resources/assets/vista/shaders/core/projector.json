@@ -158,6 +158,14 @@
       ]
     },
     {
+      "name": "BeamStrength",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.15
+      ]
+    },
+    {
       "name": "Intensity",
       "type": "float",
       "count": 1,

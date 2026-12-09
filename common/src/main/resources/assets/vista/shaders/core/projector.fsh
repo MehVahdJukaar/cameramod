@@ -30,6 +30,7 @@ uniform vec2 PictureScale;
 uniform vec2 SpriteDimensions;
 uniform float GameTime;
 uniform float Intensity;
+uniform float BeamStrength;
 
 in vec2 texCoord0;
 flat in mat4 ndcToWorld;
@@ -290,7 +291,7 @@ vec4 paintBeam(float sceneDepth) {
         sum += sampleBeam(cameraRelativeWorldPos * t);
     }
 
-    vec3 col = sum * length(cameraRelativeWorldPos) / float(steps) * 0.15;
+    vec3 col = sum * length(cameraRelativeWorldPos) / float(steps) * BeamStrength;
     return vec4(col, 0.3);
 }
 

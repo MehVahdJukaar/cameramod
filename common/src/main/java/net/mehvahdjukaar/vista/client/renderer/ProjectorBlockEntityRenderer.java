@@ -97,7 +97,9 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             if (!QUEUES.isEmpty()) {
                 QUEUES.peek().add(tile);
             }
-            renderBeamFrustum(p, tile.getBlockPos(), poseStack, buffer);
+            if (!ClientConfigs.PROJECTOR_FANCY_BEAM.get()) {
+                renderBeamFrustum(p, tile.getBlockPos(), poseStack, buffer);
+            }
         }
     }
 
@@ -111,7 +113,8 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             end[i] = near[i].lerp(far[i].subtract(blockOrigin), t);
         }
         int color = 0xFFF3DD;
-        int startColor = FastColor.ARGB32.color(13, color);
+        int startAlpha = (int) (ClientConfigs.PROJECTOR_BEAM_STRENGTH.get() * 255);
+        int startColor = FastColor.ARGB32.color(startAlpha, color);
         int endColor = FastColor.ARGB32.color(0, color);
         VertexConsumer vc = buffer.getBuffer(VistaRenderTypes.PROJECTOR_BEAM);
         Matrix4f mat = poseStack.last().pose();
@@ -177,6 +180,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             shader.safeGetUniform("LensFocus").set(Math.max(1, p.getCenterDepth()));
             shader.safeGetUniform("ShadowTile").set(shadowTile);
             shader.safeGetUniform("Intensity").set(ClientConfigs.PROJECTOR_INTENSITY.get());
+            shader.safeGetUniform("BeamStrength").set(ClientConfigs.PROJECTOR_FANCY_BEAM.get() ? ClientConfigs.PROJECTOR_BEAM_STRENGTH.get() : 0f);
 
             Vec2i screenSize = tile.getScreenPixelSize();
             ScreenFit.Bounds scrFit = tile.getVideoSource().getScreenFit()
