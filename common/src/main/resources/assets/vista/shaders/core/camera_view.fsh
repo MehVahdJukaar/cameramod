@@ -168,44 +168,31 @@ vec3 accumulateTriadResponse(
     vec2 gBase = jittered + vec2(lr, 0.0);
     vec2 bBase = jittered + vec2(-lr, 0.0);
 
-    vec3 sum = vec3(0.0);
+    vec2 uvR = clampToSpriteTexelCenters(triadToUV(rBase, frameOriginUV, invTpp), frameOriginUV);
+    vec2 uvG = clampToSpriteTexelCenters(triadToUV(gBase, frameOriginUV, invTpp), frameOriginUV);
+    vec2 uvB = clampToSpriteTexelCenters(triadToUV(bBase, frameOriginUV, invTpp), frameOriginUV);
+
+    vec3 sR = fastGamma(sampleImage(uvR, frameOriginUV, tpp)) * 1.08;
+    vec3 sG = fastGamma(sampleImage(uvG, frameOriginUV, tpp)) * 1.08;
+    vec3 sB = fastGamma(sampleImage(uvB, frameOriginUV, tpp)) * 1.08;
+
     float wr = 0.0;
     float wg = 0.0;
     float wb = 0.0;
 
-    int dynRadius = max(TriadKernelRadius, int(ceil(2.5 * Smear)));
+    int dynRadius = max(TriadKernelRadius, int(ceil(1.5 * Smear)));
 
     for (int dy_i = -dynRadius; dy_i <= dynRadius; ++dy_i) {
         for (int dx_i = -dynRadius; dx_i <= dynRadius; ++dx_i) {
-
             vec2 cellCenter = triadCell + vec2(dx_i, dy_i);
 
-            float wR = beamFalloff(triadDistance(cellCenter, rBase));
-            float wG = beamFalloff(triadDistance(cellCenter, gBase));
-            float wB = beamFalloff(triadDistance(cellCenter, bBase));
-
-            vec2 uvR = clampToSpriteTexelCenters(
-                triadToUV(rBase, frameOriginUV, invTpp),
-                frameOriginUV
-            );
-            vec2 uvG = clampToSpriteTexelCenters(
-                triadToUV(gBase, frameOriginUV, invTpp),
-                frameOriginUV
-            );
-            vec2 uvB = clampToSpriteTexelCenters(
-                triadToUV(bBase, frameOriginUV, invTpp),
-                frameOriginUV
-            );
-
-            vec3 sR = fastGamma(sampleImage(uvR, frameOriginUV, tpp)) * 1.08;
-            vec3 sG = fastGamma(sampleImage(uvG, frameOriginUV, tpp)) * 1.08;
-            vec3 sB = fastGamma(sampleImage(uvB, frameOriginUV, tpp)) * 1.08;
-
-            sum.r += sR.r * wR; wr += wR;
-            sum.g += sG.g * wG; wg += wG;
-            sum.b += sB.b * wB; wb += wB;
+            wr += beamFalloff(triadDistance(cellCenter, rBase));
+            wg += beamFalloff(triadDistance(cellCenter, gBase));
+            wb += beamFalloff(triadDistance(cellCenter, bBase));
         }
     }
+
+    vec3 sum = vec3(sR.r * wr, sG.g * wg, sB.b * wb) * 1.03;
 
     if (EnableEnergyNormalize > 0.5) {
         sum.r /= max(wr, 1e-6);
@@ -218,6 +205,8 @@ vec3 accumulateTriadResponse(
     // Low-frequency fallback (no triad) using the sprite-local UV
     // compute frame-local UVs for fallback
     vec2 fallbackUV = frameOriginUV + localUV * SpriteDimensions;
+
+    if (contrast >= 1.0) return triadOut;
 
     vec3 fallback = sampleImage(fallbackUV, frameOriginUV, tpp);
 
@@ -250,7 +239,7 @@ void main() {
 
     /* ---- Noise ---- */
 
-    if (NoiseIntensity >= 0.0) {
+    if (NoiseIntensity > 0.0) {
         vec4 noise = crt_noise(texCoord0, GameTime);
         color.rgb =
         color.rgb * (1.0 - NoiseIntensity)
