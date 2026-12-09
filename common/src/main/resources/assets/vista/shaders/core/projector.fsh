@@ -262,13 +262,19 @@ vec4 paintWall(float sceneDepth) {
     return vec4(col, alpha);
 }
 
-bool isInsideBeam(vec3 cameraRelativePos) {
+//picture color of the beam at this point
+vec3 sampleBeam(vec3 cameraRelativePos) {
     vec4 lensClipPos = toLensProjectorClipSpace(cameraRelativePos);
     //behind the lens w flips the sign of uv. must  check it first
-    if (lensClipPos.w <= 0.0) return false;
+    if (lensClipPos.w <= 0.0) return vec3(0.0);
 
     vec2 lensUv = lensClipToUv(lensClipPos);
-    return !isOutsideUnitSquare(lensUv) && !isInShadow(lensUv, lensClipPos.w, 1.0); //cosA not really true here
+    if (isOutsideUnitSquare(lensUv) || isInShadow(lensUv, lensClipPos.w, 1.0)) return vec3(0.0); //cosA not really true here
+    vec2 pictureUv = lensUvToPictureUv(lensUv);
+    if (isOutsideUnitSquare(pictureUv)) return vec3(0.0);
+    float  picStrength = 0.8;
+    float baseStrength = 1- picStrength;
+    return baseStrength + picStrength * samplePicture(pictureUv);
 }
 
 vec4 paintBeam(float sceneDepth) {
@@ -276,20 +282,21 @@ vec4 paintBeam(float sceneDepth) {
     vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
 
     const int steps = 22;
-    int insideCount = 0;
+    vec3 sum = vec3(0.0);
     float jitter = getPixelJitter();
     for (int i = 0; i < steps; i++) {
         float t = (float(i)+jitter ) / float(steps);
-        if (isInsideBeam(cameraRelativeWorldPos * t)) insideCount++;
+        sum += sampleBeam(cameraRelativeWorldPos * t);
     }
 
-    float insideLength = float(insideCount) * length(cameraRelativeWorldPos) / float(steps);
-    return vec4(insideLength,insideLength, insideLength , 0.3);
+    vec3 col = sum * length(cameraRelativeWorldPos) / float(steps) * 0.15;
+    return vec4(col, 0.3);
 }
 
 void main() {
     float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
     vec4 wall = paintWall(sceneDepth);
     vec4 beam = paintBeam(sceneDepth);
-    fragColor = vec4(beam.rgb, 1.0);
+    vec3 wallCol = wall.rgb * wall.a * Intensity * 2.0;
+    fragColor = vec4(wallCol + beam.rgb, 1.0);
 }
