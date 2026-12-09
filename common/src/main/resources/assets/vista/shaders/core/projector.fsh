@@ -274,7 +274,8 @@ vec3 sampleBeam(vec3 cameraRelativePos) {
     if (isOutsideUnitSquare(pictureUv)) return vec3(0.0);
     float  picStrength = 0.8;
     float baseStrength = 1- picStrength;
-    return baseStrength + picStrength * samplePicture(pictureUv);
+    float falloff = getDistanceFalloff(lensClipPos.w)*0.9;
+    return (baseStrength + picStrength * samplePicture(pictureUv)) * falloff;
 }
 
 vec4 paintBeam(float sceneDepth) {
