@@ -87,6 +87,8 @@ dependencies {
     modRuntimeOnly("net.mehvahdjukaar:veil_bonk-neoforge:1.21.1-0.3.2") { isTransitive = false }
     modRuntimeOnly("maven.modrinth:suit-yourself:VnArf2UD") // 0.1.0
     modRuntimeOnly("maven.modrinth:pym:TSTQQVIV") // 0.8.0
+    modRuntimeOnly("maven.modrinth:creature-feature:WSnoKdtT") // 1.3.0
+    modRuntimeOnly("maven.modrinth:blueprint:4uSapKaS") // 8.2.2
 
     api("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")

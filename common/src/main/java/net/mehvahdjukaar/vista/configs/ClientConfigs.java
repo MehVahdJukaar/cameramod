@@ -11,6 +11,7 @@ import net.mehvahdjukaar.vista.client.textures.perspective.MirrorTextureManager;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 
 import java.util.List;
+import java.util.Random;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -175,7 +176,7 @@ public class ClientConfigs {
                 .define("intensity", 0.65f, 0f, 4f);
         PROJECTOR_FANCY_BEAM = builder
                 .comment("Shader driven beam")
-                .define("fancy_beam", true);
+                .define("fancy_beam", new Random().nextBoolean()); //let's AB test
         PROJECTOR_BEAM_STRENGTH = builder
                 .comment("Brightness of the beam")
                 .define("beam_strength", 0.15f, 0f, 1f);

@@ -166,6 +166,22 @@
       ]
     },
     {
+      "name": "FogStart",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "FogEnd",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1.0
+      ]
+    },
+    {
       "name": "Intensity",
       "type": "float",
       "count": 1,

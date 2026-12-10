@@ -1,5 +1,7 @@
 #version 150
 
+#moj_import <fog.glsl>
+
 uniform sampler2D Sampler0;
 //not using 1 and 2 as they are from vanilla
 //projector view shadowmap
@@ -31,6 +33,8 @@ uniform vec2 SpriteDimensions;
 uniform float GameTime;
 uniform float Intensity;
 uniform float BeamStrength;
+uniform float FogStart;
+uniform float FogEnd;
 
 in vec2 texCoord0;
 flat in mat4 ndcToWorld;
@@ -216,10 +220,9 @@ float getHotspot(vec2 pictureUv){
 }
 
 
-vec4 paintWall(float sceneDepth) {
+vec4 paintWall(float sceneDepth, vec3 cameraRelativeWorldPos) {
     if (sceneDepth >= 1.0) return vec4(0.0);
 
-    vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
     vec3 normal = getSurfaceNormal(cameraRelativeWorldPos);
     vec3 lensRelativeWorldPos = cameraRelativeWorldPos - CameraToProjectorLens;
     //and this is again positon in world space but relative to the projector lens
@@ -273,15 +276,18 @@ vec3 sampleBeam(vec3 cameraRelativePos) {
     if (isOutsideUnitSquare(lensUv) || isInShadow(lensUv, lensClipPos.w, 1.0)) return vec3(0.0); //cosA not really true here
     vec2 pictureUv = lensUvToPictureUv(lensUv);
     if (isOutsideUnitSquare(pictureUv)) return vec3(0.0);
-    float  picStrength = 0.8;
+    float picStrength = 0.8;
     float baseStrength = 1- picStrength;
     float falloff = getDistanceFalloff(lensClipPos.w)*0.9;
-    return (baseStrength + picStrength * samplePicture(pictureUv)) * falloff;
+    //gaussian spread, inverse square
+    float spread = 1.0 / (1.0 + 0.05 * lensClipPos.w * lensClipPos.w);
+    //has stostay here sinceit depends on sample point
+    float fog = linear_fog_fade(length(cameraRelativePos), FogStart, FogEnd);
+    return (baseStrength + picStrength * samplePicture(pictureUv)) * falloff * spread * fog;
 }
 
-vec4 paintBeam(float sceneDepth) {
-    //position of the pixel hit in worldspace relative toplayer cam
-    vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
+vec4 paintBeam(vec3 cameraRelativeWorldPos) {
+    if (BeamStrength <= 0.0) return vec4(0.0);
 
     const int steps = 22;
     vec3 sum = vec3(0.0);
@@ -297,8 +303,10 @@ vec4 paintBeam(float sceneDepth) {
 
 void main() {
     float sceneDepth = texelFetch(Sampler4, ivec2(gl_FragCoord.xy), 0).r;
-    vec4 wall = paintWall(sceneDepth);
-    vec4 beam = paintBeam(sceneDepth);
-    vec3 wallCol = wall.rgb * wall.a * Intensity * 2.0;
+    vec3 cameraRelativeWorldPos = getCameraRelativeWorldPos(sceneDepth);
+    vec4 wall = paintWall(sceneDepth, cameraRelativeWorldPos);
+    vec4 beam = paintBeam(cameraRelativeWorldPos);
+    float wallFog = linear_fog_fade(length(cameraRelativeWorldPos), FogStart, FogEnd);
+    vec3 wallCol = wall.rgb * wall.a * Intensity * 2.0 * wallFog;
     fragColor = vec4(wallCol + beam.rgb, 1.0);
 }
