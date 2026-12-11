@@ -173,13 +173,13 @@ public class ClientConfigs {
                 .define("update_distance", 32, 1, 512d);
         PROJECTOR_INTENSITY = builder
                 .comment("Brightness of the projected image")
-                .define("intensity", 0.65f, 0f, 4f);
+                .define("intensity", 0.6f, 0f, 4f);
         PROJECTOR_FANCY_BEAM = builder
                 .comment("Shader driven beam")
                 .define("fancy_beam", new Random().nextBoolean()); //let's AB test
         PROJECTOR_BEAM_STRENGTH = builder
                 .comment("Brightness of the beam")
-                .define("beam_strength", 0.15f, 0f, 1f);
+                .define("beam_strength", 0.08f, 0f, 1f);
         builder.pop();
 
         builder.icon("picture_tape").push("picture_tape");
