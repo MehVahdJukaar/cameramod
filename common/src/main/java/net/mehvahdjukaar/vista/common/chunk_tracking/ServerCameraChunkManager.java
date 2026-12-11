@@ -5,6 +5,7 @@ import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation;
+import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.sable.SableCompat;
@@ -131,13 +132,8 @@ public class ServerCameraChunkManager {
             if (tvChunk == null || !isChunkInArea.test(tvChunk.x, tvChunk.z)) continue;
             visitedTvs.add(tv);
 
-            GlobalPos viewFinder = findViewFinderShownBy(tv, broadcasts, level.getServer());
+            GlobalPos viewFinder = findViewFinderToSend(tv, broadcasts, level, isChunkInArea);
             if (viewFinder == null) continue;
-            if (viewFinder.dimension().equals(level.dimension())) {
-                ChunkPos viewFinderChunk = new ChunkPos(viewFinder.pos());
-                boolean alreadyBeingSent = isChunkInArea.test(viewFinderChunk.x, viewFinderChunk.z);
-                if (alreadyBeingSent) continue;
-            }
             if (found.add(viewFinder)) foundAtThisDepth.add(viewFinder);
         }
 
@@ -150,7 +146,8 @@ public class ServerCameraChunkManager {
     }
 
     @Nullable
-    private static GlobalPos findViewFinderShownBy(TVBlockEntity tv, BroadcastManager broadcasts, MinecraftServer server) {
+    private static GlobalPos findViewFinderToSend(TVBlockEntity tv, BroadcastManager broadcasts, ServerLevel tvLevel,
+                                                  BiPredicate<Integer, Integer> isChunkInArea) {
         UUID feedId = tv.getViewingFeedId();
         if (feedId == null) return null;
         IBroadcastLocation feedLocation = broadcasts.getFeedLocationById(feedId);
@@ -159,10 +156,16 @@ public class ServerCameraChunkManager {
         if (viewFinder == null) return null;
 
         //project against the ViewFinder's OWN level (it may be cross-dimension).
-        ServerLevel viewFinderLevel = server.getLevel(viewFinder.dimension());
+        ServerLevel viewFinderLevel = tvLevel.getServer().getLevel(viewFinder.dimension());
         if (viewFinderLevel == null) return viewFinder;
         ChunkPos chunk = SableCompat.projectChunkOutOfSubLevel(viewFinderLevel, viewFinder.pos());
         if (chunk == null) return null;
+
+        //sable syncs sublevels by 3d distance. one in view distance can still be too high up
+        boolean onSubLevel = feedLocation instanceof LevelBEBroadcastLocation be
+                && SableCompat.isOnSubLevel(viewFinderLevel, be.globalPos().pos());
+        boolean alreadyBeingSent = !onSubLevel && viewFinderLevel == tvLevel && isChunkInArea.test(chunk.x, chunk.z);
+        if (alreadyBeingSent) return null;
         return GlobalPos.of(viewFinder.dimension(), chunk.getWorldPosition());
     }
 
