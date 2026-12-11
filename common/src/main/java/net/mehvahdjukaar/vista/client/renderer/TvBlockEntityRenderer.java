@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity> {
@@ -86,7 +87,10 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         Vec2 screenCenter = blockEntity.getScreenBlockCenter();
         int max = Math.max(screenSize.x(), screenSize.y());
 
-        if (lod.isPlaneCulled(dir, 0.5f, max / 16f * 1.5f, 0f)) return;
+        boolean seenFromBehind = lod.isPlaneCulled(dir, 0.5f, max / 16f * 1.5f, 0f);
+        float glow = ClientConfigs.TV_GLOW_STRENGTH.get();
+        //glow sticks out past the edges so it can be seen from the back too
+        if (seenFromBehind && glow == 0) return;
         float length = blockEntity.getConnectedCount().lengthSquared();
 
         if (length <= 1 && !lod.isMedium()) {
@@ -113,16 +117,6 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         boolean showsTime = blockEntity.showsTime();
 
         IVideoSource videoSource = blockEntity.getVideoSource();
-        VertexConsumer vc = videoSource
-                .getVideoFrameBuilder(blockEntity, paused ? 1 : partialTick, buffer,
-                        shouldUpdate, screenSize, pixelEffectRes,
-                        videoTicks, paused, switchAnim, staticAnim, showsTime);
-
-        //technically not correct as tv could be multiple block. just matters for transition so it's probably ok
-        Level level = blockEntity.getLevel();
-        int skyBrightness = level.getBrightness(LightLayer.SKY, blockEntity.getBlockPos().relative(dir));
-        light = LightTexture.pack(15, skyBrightness);
-
         float quadW = screenSize.x() / 32f;
         float quadH = screenSize.y() / 32f;
 
@@ -133,9 +127,24 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         quadW *= fit.quadScaleX();
         quadH *= fit.quadScaleY();
 
-        addQuad(vc, poseStack, -quadW, -quadH, quadW, quadH,
-                uInset, vInset, 1 - uInset, 1 - vInset, light);
+        if (!seenFromBehind) {
+            VertexConsumer vc = videoSource
+                    .getVideoFrameBuilder(blockEntity, paused ? 1 : partialTick, buffer,
+                            shouldUpdate, screenSize, pixelEffectRes,
+                            videoTicks, paused, switchAnim, staticAnim, showsTime);
 
+            //technically not correct as tv could be multiple block. just matters for transition so it's probably ok
+            Level level = blockEntity.getLevel();
+            int skyBrightness = level.getBrightness(LightLayer.SKY, blockEntity.getBlockPos().relative(dir));
+            light = LightTexture.pack(15, skyBrightness);
+
+            addQuad(vc, poseStack, -quadW, -quadH, quadW, quadH,
+                    uInset, vInset, 1 - uInset, 1 - vInset, light);
+        }
+
+        if (glow > 0) {
+            renderScreenGlow(quadW, quadH, glow, poseStack, buffer);
+        }
 
         if (ClientConfigs.rendersDebug() && videoSource instanceof BroadcastVideoSource broadcast) {
             float endermanAnim = blockEntity.endermanLook.animation.getValue(partialTick);
@@ -144,6 +153,20 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         }
 
         poseStack.popPose();
+    }
+
+    private static void renderScreenGlow(float w, float h, float strength, PoseStack poseStack, MultiBufferSource buffer) {
+        float depth = 0.25f;
+        float spread = 0.4f;
+        Vec3[] near = {
+                new Vec3(-w, -h, 0), new Vec3(w, -h, 0),
+                new Vec3(w, h, 0), new Vec3(-w, h, 0)
+        };
+        Vec3[] end = {
+                new Vec3(-w - spread, -h - spread, -depth), new Vec3(w + spread, -h - spread, -depth),
+                new Vec3(w + spread, h + spread, -depth), new Vec3(-w - spread, h + spread, -depth)
+        };
+        ProjectorBlockEntityRenderer.renderLightFrustum(near, end, 0xEEF3FF, strength, poseStack, buffer);
     }
 
     public static void addQuad(VertexConsumer builder, PoseStack poseStack,

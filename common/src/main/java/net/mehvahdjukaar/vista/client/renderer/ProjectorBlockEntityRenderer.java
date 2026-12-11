@@ -112,9 +112,13 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
         for (int i = 0; i < 4; i++) {
             end[i] = near[i].lerp(far[i].subtract(blockOrigin), t);
         }
-        int color = 0xFFF3DD;
-        int startAlpha = (int) (ClientConfigs.PROJECTOR_BEAM_STRENGTH.get() * 255);
-        int startColor = FastColor.ARGB32.color(startAlpha, color);
+        renderLightFrustum(near, end, 0xFFF3DD, ClientConfigs.PROJECTOR_BEAM_STRENGTH.get(), poseStack, buffer);
+    }
+
+    public static void renderLightFrustum(Vec3[] near, Vec3[] end, int color, float strength,
+                                          PoseStack poseStack, MultiBufferSource buffer) {
+        int s = (int) (strength * 255);
+        int startColor = FastColor.ARGB32.color(s, color);
         int endColor = FastColor.ARGB32.color(0, color);
         VertexConsumer vc = buffer.getBuffer(VistaRenderTypes.PROJECTOR_BEAM);
         Matrix4f mat = poseStack.last().pose();

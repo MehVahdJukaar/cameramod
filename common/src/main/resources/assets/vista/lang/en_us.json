@@ -117,6 +117,8 @@
   "vista.configuration.recursion.distance_divider.description": "Per-level render-distance divider for RECURSIVE recursion mode. Render distance at depth D = base / divider^D. 2.0 means each nesting halves render distance.",
   "vista.configuration.television.render_distance": "Render Distance",
   "vista.configuration.television.render_distance.description": "Render distance that television will use when rendering the live feed. Decreasing this will improve the performance of TVs, possibly by a lot",
+  "vista.configuration.television.glow_strength": "Glow Strength",
+  "vista.configuration.television.glow_strength.description": "Brightness of the light glow coming out of the screen. 0 to disable",
   "vista.configuration.screen_effects": "Screen Effects",
   "vista.configuration.screen_effects.pixel_density": "Pixel Density",
   "vista.configuration.screen_effects.pixel_density.description": "Pixel density of televisions, in pixels per block side",

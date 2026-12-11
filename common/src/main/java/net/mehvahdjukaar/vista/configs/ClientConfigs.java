@@ -23,6 +23,7 @@ public class ClientConfigs {
     public static final ModConfigHolder SPEC;
 
     public static final Supplier<Integer> RENDER_DISTANCE;
+    public static final Supplier<Float> TV_GLOW_STRENGTH;
     public static final Supplier<Integer> MIRROR_RENDER_DISTANCE;
     public static final Supplier<Integer> MIRROR_RESOLUTION_SCALE;
     public static final Supplier<MirrorUpdateMode> MIRROR_UPDATE_MODE;
@@ -115,6 +116,9 @@ public class ClientConfigs {
         RENDER_DISTANCE = builder
                 .comment("Render distance that television will use when rendering the live feed. Decreasing this will improve the performance of TVs, possibly by a lot")
                 .define("render_distance", 64, 1, 2048);
+        TV_GLOW_STRENGTH = builder
+                .comment("Brightness of the light glow coming out of the screen. 0 to disable")
+                .defineSlider("glow_strength", 0f, 0f, 1f);
 
         builder.comment("Turns off all the tv screen effects and draws it as a simple texture. Disabling can make the render slightly faster. All below options will be ignored if this is disabled");
         SCREEN_EFFECTS = builder.pushFeature("screen_effects");
