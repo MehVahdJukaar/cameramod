@@ -182,7 +182,7 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
         if (heldItem.is(VistaMod.HOLLOW_CASSETTE.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (level.getBlockEntity(pos) instanceof ViewFinderBlockEntity tile) {
             if (CommonConfigs.isViewFinderGuiEnabled()) {
-                openGuiOrView(tile, level, pos, player, stack, hitResult);
+                openGuiOrView(tile, level, pos, player, hand, stack, hitResult);
                 return ItemInteractionResult.sidedSuccess(level.isClientSide());
             }
             // LEGACY behavior: item-based lens insertion + direct look-through, no GUI
@@ -208,15 +208,16 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         // only the GUI path handles empty-hand clicks; legacy mode keeps its item-driven interaction
         if (CommonConfigs.isViewFinderGuiEnabled() && level.getBlockEntity(pos) instanceof ViewFinderBlockEntity tile) {
-            openGuiOrView(tile, level, pos, player, ItemStack.EMPTY, hitResult);
+            openGuiOrView(tile, level, pos, player, InteractionHand.MAIN_HAND, ItemStack.EMPTY, hitResult);
             return InteractionResult.sidedSuccess(level.isClientSide());
         }
         return InteractionResult.PASS;
     }
 
-    // GUI path: a normal click looks straight through the view finder; sneaking opens the screen to
-    // manage the lens and set angles. Adventure view-only always jumps straight into viewing.
-    private void openGuiOrView(ViewFinderBlockEntity tile, Level level, BlockPos pos, Player player, ItemStack stack, BlockHitResult hitResult) {
+    // GUI path: a normal click equips a held lens if there's none, otherwise looks straight through the view finder.
+    // Sneaking opens the screen to manage the lens and set angles. Adventure view-only always jumps straight into viewing.
+    private void openGuiOrView(ViewFinderBlockEntity tile, Level level, BlockPos pos, Player player,
+                               InteractionHand hand, ItemStack stack, BlockHitResult hitResult) {
         if (!(player instanceof ServerPlayer sp)) return;
         if (isAdventureNoInteraction(sp, tile)) return;
         boolean viewOnly = sp.gameMode.getGameModeForPlayer() == GameType.ADVENTURE &&
@@ -224,7 +225,9 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
         if (player.isSecondaryUseActive() && !viewOnly) {
             Utils.openGuiIfPossible(tile, sp, stack, hitResult.getDirection(), hitResult.getLocation());
         } else {
-            startViewing(tile, pos, sp);
+            boolean equippedLens = !viewOnly && tile.isEmpty() &&
+                    tile.interactWithPlayerItem(player, hand, stack).consumesAction();
+            if (!equippedLens) startViewing(tile, pos, sp);
         }
     }
 
