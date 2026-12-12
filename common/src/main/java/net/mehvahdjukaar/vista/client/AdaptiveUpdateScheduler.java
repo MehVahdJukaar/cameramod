@@ -151,7 +151,7 @@ public class AdaptiveUpdateScheduler<ID> {
 
         double wantedBudgetThrottle = (averageUpdateMsPerFrame <= 0.0)
                 ? 1.0
-                : Mth.clamp(budgetMsPerFrame / averageUpdateMsPerFrame, 0.0, 1.0);
+                : Mth.clamp(Math.max(budgetThrottle, 0.01) * budgetMsPerFrame / averageUpdateMsPerFrame, 0.01, 1.0);
 
         double budgetThrottleAlpha = 1.0 - Math.exp(-lastFrameMs / budgetThrottleSmoothingMs);
         double smoothedBudgetThrottle = (1.0 - budgetThrottleAlpha) * budgetThrottle + budgetThrottleAlpha * wantedBudgetThrottle;
