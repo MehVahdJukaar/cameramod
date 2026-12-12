@@ -21,6 +21,7 @@
     "ClientChunkCacheStorageMixin",
     "ClientLevelMixin",
     "DebugRendererMixin",
+    "FogRendererMixin",
     "FrustumMixin",
     "GameRendererAccessor",
     "GameRendererMixin",

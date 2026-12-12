@@ -71,6 +71,19 @@ public class VistaLevelRenderer {
         return top != null && !top.isMirror();
     }
 
+
+    //a mirror seen from the player camera
+    public static boolean isRenderingMirrorOfMainView() {
+        if (RENDER_STACK.isEmpty()) return false;
+        for (RenderFrame f : RENDER_STACK) {
+            if (!f.isMirror()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+
     public static boolean needsManualSurfaceOffset() {
         if (isRenderingLiveFeed()) return true;
         return Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
