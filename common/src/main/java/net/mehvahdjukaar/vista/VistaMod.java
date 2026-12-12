@@ -283,6 +283,7 @@ public class VistaMod {
         //new cassettes
         //view distance scales with zoom
         //redstone analog powered dependat FOV for projector
+        //TODO: make fat away tvs and mirrors that are about to be culled fade to either sky color or black for tvs or just the background color isntead
 
         CommonConfigs.init();
 

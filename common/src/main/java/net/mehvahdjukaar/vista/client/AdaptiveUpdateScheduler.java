@@ -3,11 +3,7 @@ package net.mehvahdjukaar.vista.client;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Spreads a set of expensive per-object updates over frames, keeping their total cost near a ms
@@ -91,31 +87,20 @@ public class AdaptiveUpdateScheduler<ID> {
     private long frameCount = 0L;
     private double updatesPerSecondThisFrame;
 
-    public AdaptiveUpdateScheduler(
-            double maxUpdatesPerSecond,
-            double minUpdatesPerSecond,
-            double budgetMsPerFrame,
-            double averageUpdateMsSmoothingMs,
-            double budgetThrottleSmoothingMs,
-            double budgetThrottleMaxChangePerFrame,
-            boolean fpsGuardEnabled,
-            double fpsGuardFrameMs,
-            double fpsGuardSmoothingMs,
-            double fpsGuardMinScale,
-            double evictUnseenAfterMs
+    private AdaptiveUpdateScheduler(Builder builder
     ) {
-        this.maxUpdatesPerSecond = maxUpdatesPerSecond;
+        this.maxUpdatesPerSecond = builder.maxUpdatesPerSecond;
 
-        this.minUpdatesPerSecond = minUpdatesPerSecond;
-        this.budgetMsPerFrame = budgetMsPerFrame;
-        this.averageUpdateMsSmoothingMs = averageUpdateMsSmoothingMs;
-        this.budgetThrottleSmoothingMs = budgetThrottleSmoothingMs;
-        this.budgetThrottleMaxChangePerFrame = budgetThrottleMaxChangePerFrame;
-        this.fpsGuardEnabled = fpsGuardEnabled;
-        this.fpsGuardFrameMs = fpsGuardEnabled ? fpsGuardFrameMs : 16.667;
-        this.fpsGuardSmoothingMs = fpsGuardSmoothingMs;
-        this.fpsGuardMinScale = fpsGuardMinScale;
-        this.evictUnseenAfterMs = evictUnseenAfterMs;
+        this.minUpdatesPerSecond = builder.minUpdatesPerSecond;
+        this.budgetMsPerFrame = builder.budgetMsPerFrame;
+        this.averageUpdateMsSmoothingMs = builder.averageUpdateMsSmoothingMs;
+        this.budgetThrottleSmoothingMs = builder.budgetThrottleSmoothingMs;
+        this.budgetThrottleMaxChangePerFrame = builder.budgetThrottleMaxChangePerFrame;
+        this.fpsGuardEnabled = builder.fpsGuardEnabled;
+        this.fpsGuardFrameMs = fpsGuardEnabled ? builder.fpsGuardFrameMs : 16.667;
+        this.fpsGuardSmoothingMs = builder.fpsGuardSmoothingMs;
+        this.fpsGuardMinScale = builder.fpsGuardMinScale;
+        this.evictUnseenAfterMs = builder.evictUnseenAfterMs;
 
         this.fpsGuardAverageFrameMs = this.fpsGuardFrameMs;
         this.updatesPerSecondThisFrame = maxUpdatesPerSecond;
@@ -246,6 +231,9 @@ public class AdaptiveUpdateScheduler<ID> {
         return (Mth.murmurHash3Mixer(id.hashCode()) >>> 1) / (double) (1L << 31);
     }
 
+    public static Builder builder() {
+        return new Builder();
+    }
 
     public static class Builder {
         private double maxUpdatesPerSecond;
@@ -324,20 +312,8 @@ public class AdaptiveUpdateScheduler<ID> {
         }
 
         public <T> AdaptiveUpdateScheduler<T> build() {
-            return new AdaptiveUpdateScheduler<>(
-                    maxUpdatesPerSecond, minUpdatesPerSecond,
-                    budgetMsPerFrame,
-                    averageUpdateMsSmoothingMs,
-                    budgetThrottleSmoothingMs,
-                    budgetThrottleMaxChangePerFrame,
-                    fpsGuardEnabled, fpsGuardFrameMs, fpsGuardSmoothingMs, fpsGuardMinScale,
-                    evictUnseenAfterMs
-            );
+            return new AdaptiveUpdateScheduler<>(this);
         }
     }
 
-
-    public static Builder builder() {
-        return new Builder();
-    }
 }
