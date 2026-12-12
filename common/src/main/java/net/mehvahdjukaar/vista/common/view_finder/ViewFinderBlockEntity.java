@@ -260,7 +260,8 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
 
     @Override
     public boolean canPlaceItem(int index, ItemStack stack) {
-        return this.isEmpty() && (stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof StainedGlassPaneBlock) ||
+        return this.isEmpty() && (stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof StainedGlassPaneBlock ||
+                stack.getItem() instanceof LensItem) ||
                 (CompatHandler.SUPPLEMENTARIES && stack.is(ItemTags.SKULLS));
     }
 

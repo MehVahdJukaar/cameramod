@@ -10,6 +10,7 @@ import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexturesManager;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
+import net.mehvahdjukaar.vista.common.view_finder.LensItem;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.supplementaries.SuppCompat;
@@ -40,7 +41,9 @@ public class LiveFeedVideoSource implements IVideoSource {
         }
         Item item = filterItem.getItem();
         DyeColor color = BlocksColorAPI.getColor(item);
-        if (color != null) {
+        if (item instanceof LensItem lens) {
+            this.postShader = lens.getPostShader();
+        } else if (color != null) {
             this.postShader = VistaRenderTypes.getColoredShader(color);
         } else if (CompatHandler.SUPPLEMENTARIES) {
             this.postShader = SuppCompat.getShaderForItem(filterItem.getItem());
