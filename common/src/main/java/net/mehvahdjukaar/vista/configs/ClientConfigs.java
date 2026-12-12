@@ -26,7 +26,6 @@ public class ClientConfigs {
     public static final Supplier<Float> TV_GLOW_STRENGTH;
     public static final Supplier<Integer> MIRROR_RENDER_DISTANCE;
     public static final Supplier<Integer> MIRROR_RESOLUTION_SCALE;
-    public static final Supplier<MirrorUpdateMode> MIRROR_UPDATE_MODE;
     public static final Supplier<Double> MIRROR_MAX_UPDATE_FPS;
     public static final Supplier<Double> MIRROR_MIN_UPDATE_FPS;
     public static final Supplier<Double> MIRROR_IDLE_UPDATE_FPS;
@@ -77,9 +76,6 @@ public class ClientConfigs {
         MIRROR_RESOLUTION_SCALE = builder
                 .comment("Scale factor for mirror reflection resolution. Each mirror block is 16 virtual pixels wide; this multiplies that area. Higher values are sharper but more expensive.")
                 .define("resolution_scale", 8, 1, 32);
-        MIRROR_UPDATE_MODE = builder
-                .comment("How mirror reflections are dispatched. RENDER_TICK_END (default): mirrors are queued and flushed from a top level frame hook, which is guaranteed to run outside any level render and stays safe when other mods render the level recursively. TEXTURE_REFRESH: rides along with the live feed texture refresh instead, one render per visible mirror at the end of the frame. Try TEXTURE_REFRESH if you suspect a timing related rendering glitch.")
-                .define("update_mode", MirrorUpdateMode.RENDER_TICK_END);
         MIRROR_MAX_UPDATE_FPS = builder
                 .comment("How many times per second a mirror re-renders its reflection at most. Throttling and the idle rate below can only lower it. Lowering this will improve performance but make the reflection choppier")
                 .define("max_update_fps", 60.0, 1, 240);
@@ -288,11 +284,6 @@ public class ClientConfigs {
         public boolean isOn(boolean hasSpeaker) {
             return this == ON || (this == REQUIRE_SPEAKER && hasSpeaker);
         }
-    }
-
-    public enum MirrorUpdateMode {
-        TEXTURE_REFRESH,
-        RENDER_TICK_END
     }
 
     public enum MirrorRecursionMode {

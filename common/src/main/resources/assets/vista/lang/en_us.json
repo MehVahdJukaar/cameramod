@@ -102,8 +102,6 @@
   "vista.configuration.mirror.render_distance.description": "Block entity render distance for mirrors. Mirrors beyond this distance will not render their reflection.",
   "vista.configuration.mirror.resolution_scale": "Resolution Scale",
   "vista.configuration.mirror.resolution_scale.description": "Scale factor for mirror reflection resolution. Each mirror block is 16 virtual pixels wide; this multiplies that area. Higher values are sharper but more expensive.",
-  "vista.configuration.mirror.update_mode": "Update Mode",
-  "vista.configuration.mirror.update_mode.description": "How mirror reflections are dispatched. RENDER_TICK_END (default): mirrors are queued and flushed from a top level frame hook, which is guaranteed to run outside any level render and stays safe when other mods render the level recursively. TEXTURE_REFRESH: rides along with the live feed texture refresh instead, one render per visible mirror at the end of the frame. Try TEXTURE_REFRESH if you suspect a timing related rendering glitch.",
   "vista.configuration.mirror.smooth_reflection": "Smooth Reflection",
   "vista.configuration.mirror.smooth_reflection.description": "Smooth the mirror reflection with bilinear texture filtering. Enabled gives a softer, less pixelated reflection; disabled keeps it crisp and pixelated.",
   "vista.configuration.recursion": "Recursion",

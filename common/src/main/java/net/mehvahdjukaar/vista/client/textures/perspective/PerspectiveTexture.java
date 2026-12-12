@@ -9,18 +9,16 @@ import java.util.function.Consumer;
 
 public abstract class PerspectiveTexture extends RenderableDynamicTexture {
 
-    private static final Consumer<RenderableDynamicTexture> REFRESH_DISPATCH =
-            t -> ((PerspectiveTexture) t).refresh();
-
     private final UUID associatedUUID;
     private final LevelRendererFrustumState rendererState = new LevelRendererFrustumState();
 
     protected PerspectiveTexture(ResourceLocation res, int width, int height, UUID id) {
-        super(res, width, height, REFRESH_DISPATCH);
+        super(res, width, height, t -> {
+        });
+        //always draw ourselves by the sheduler instead of by the texture tick. rip ugly lambda
+        this.setUpdateNextTick(false);
         this.associatedUUID = id;
     }
-
-    protected abstract void refresh();
 
     public void applyPostChain() {
     }

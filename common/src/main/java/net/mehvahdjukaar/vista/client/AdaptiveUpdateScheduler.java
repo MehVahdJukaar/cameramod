@@ -1,8 +1,12 @@
 package net.mehvahdjukaar.vista.client;
 
 import net.minecraft.util.Mth;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -15,16 +19,43 @@ public class AdaptiveUpdateScheduler<ID> {
 
     private final class Entry {
         //0..1, the update fires when this wraps past 1
+        //actually stay above 1 while it waits in the queue
         double phase;
         double lastRequestedMs;
+        @Nullable
+        Runnable dueUpdate;
+        boolean queued;
 
         private Entry(ID id, double nowMs) {
             this.phase = stablePhaseFromId(id);
             lastRequestedMs = nowMs;
         }
+
+        private void run() {
+            Runnable update = dueUpdate;
+            dueUpdate = null;
+            queued = false;
+            phase -= Math.floor(phase);
+            long startNanos = System.nanoTime();
+            try {
+                update.run();
+            } finally {
+                updateNanosThisFrame += (System.nanoTime() - startNanos);
+            }
+        }
+
+        private void requeue() {
+            due.add(this);
+        }
     }
 
+    //stastic so mirrors and tvs are handled together. ugly.
+    private static final List<AdaptiveUpdateScheduler<?>.Entry> DUE_THIS_FRAME = new ArrayList<>();
+    private static final double FRAME_BUDGET_OVER_AVERAGE = 1.5;
+    private static final double MIN_FRAME_BUDGET_MS = 2;
+
     private final Map<ID, Entry> entries = new HashMap<>();
+    private final List<Entry> due = new ArrayList<>();
 
     private final double maxUpdatesPerSecond;
     private final double minUpdatesPerSecond;
@@ -94,12 +125,13 @@ public class AdaptiveUpdateScheduler<ID> {
         return this.averageUpdateMsPerFrame;
     }
 
-    public void runIfShouldUpdate(ID id, Runnable update) {
-        runIfShouldUpdate(id, Double.MAX_VALUE, update);
+
+    public void requestUpdate(ID id, Runnable update) {
+        requestUpdate(id, Double.MAX_VALUE, update);
     }
 
     //maxUpdatesPerSecondForThis caps just this entry below the shared rate. it cant go above it
-    public void runIfShouldUpdate(ID id, double maxUpdatesPerSecondForThis, Runnable update) {
+    public void requestUpdate(ID id, double maxUpdatesPerSecondForThis, Runnable update) {
         //not using computeIfAbsent since its a hot path
         Entry e = entries.get(id);
         if (e == null) {
@@ -111,29 +143,39 @@ public class AdaptiveUpdateScheduler<ID> {
         e.lastRequestedMs = elapsedMs;
 
         double updatesPerSecond = Math.min(updatesPerSecondThisFrame, maxUpdatesPerSecondForThis);
-        double step = Mth.clamp(updatesPerSecond * sinceLastRequestMs / 1000.0, 0.0, 1.0);
-        if (advancePhaseAndCheckIfDue(e, step)) {
-            long t0 = System.nanoTime();
-            try {
-                update.run();
-            } finally {
-                updateNanosThisFrame += (System.nanoTime() - t0);
+        e.phase += Mth.clamp(updatesPerSecond * sinceLastRequestMs / 1000.0, 0.0, 1.0);
+        if (e.phase >= 1.0) {
+            //latest one wins since it has the newest eye
+            e.dueUpdate = update;
+            if (!e.queued) {
+                e.queued = true;
+                due.add(e);
             }
         }
     }
 
-
-    private boolean advancePhaseAndCheckIfDue(Entry e, double step) {
-        double newPhase = e.phase + step;
-
-        if (newPhase >= 1.0) {
-            //wrap
-            e.phase = newPhase - 1.0;
-            return true;
+    public static void runDueUpdates(AdaptiveUpdateScheduler<?>... schedulers) {
+        double averageMs = 0;
+        for (var s : schedulers) {
+            DUE_THIS_FRAME.addAll(s.due);
+            s.due.clear();
+            averageMs += s.averageUpdateMsPerFrame;
         }
+        if (DUE_THIS_FRAME.isEmpty()) return;
+        DUE_THIS_FRAME.sort(Comparator.comparingDouble(e -> -e.phase));
 
-        e.phase = newPhase;
-        return false;
+        long frameCapNanos = (long) (Math.max(MIN_FRAME_BUDGET_MS, averageMs * FRAME_BUDGET_OVER_AVERAGE) * 1000000);
+        long start = System.nanoTime();
+        int i = 0;
+        //must always be at least one so nothing can starve
+        do {
+            DUE_THIS_FRAME.get(i++).run();
+        } while (i < DUE_THIS_FRAME.size() && System.nanoTime() - start < frameCapNanos);
+
+        for (; i < DUE_THIS_FRAME.size(); i++) {
+            DUE_THIS_FRAME.get(i).requeue();
+        }
+        DUE_THIS_FRAME.clear();
     }
 
     public void onEndOfFrame() {
@@ -196,21 +238,12 @@ public class AdaptiveUpdateScheduler<ID> {
             entries.put(id, e);
         }
         e.lastRequestedMs = elapsedMs;
-        e.phase = 1.0;
+        double offsetInCycle = e.phase % 1.0;
+        e.phase = 2.0 + offsetInCycle;
     }
 
     private static double stablePhaseFromId(Object id) {
-        int x = (id == null) ? 0 : id.hashCode();
-        long z = mix64(x);
-        return (z >>> 11) * (1.0 / (1L << 53));
-    }
-
-    //TODO: move in math helpers
-    private static long mix64(int x) {
-        long z = (x * 0x9E3779B9L) ^ 0xBF58476D1CE4E5B9L;
-        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
-        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
-        return z ^ (z >>> 31);
+        return (Mth.murmurHash3Mixer(id.hashCode()) >>> 1) / (double) (1L << 31);
     }
 
 

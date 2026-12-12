@@ -74,7 +74,7 @@ public class LiveFeedTexturesManager {
             }
             texture.setShowsTime(showsTime);
             if (requiresUpdate) {
-                texture.setUpdateNextTick(true);
+                texture.requestUpdate();
             }
             return texture;
         }
@@ -101,6 +101,7 @@ public class LiveFeedTexturesManager {
     @SuppressWarnings("ConstantConditions")
     public static void clear() {
         ScreenDebugText.clear();
+        resetScheduler();
         //TODO: change just invalidate our own
         DynamicTextureRenderer.clearCache();
     }

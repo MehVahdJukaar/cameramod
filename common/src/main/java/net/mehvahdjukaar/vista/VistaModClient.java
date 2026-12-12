@@ -10,6 +10,7 @@ import net.mehvahdjukaar.moonlight.api.platform.ClientHelper;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
+import net.mehvahdjukaar.vista.client.AdaptiveUpdateScheduler;
 import net.mehvahdjukaar.vista.client.SuspendedDustParticle;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.VistaDynamicResources;
@@ -299,6 +300,9 @@ public class VistaModClient {
     private static boolean soundsPausedByUs = false;
 
     public static void onRenderTickEnd(Minecraft minecraft) {
+        if (minecraft.level != null) {
+            AdaptiveUpdateScheduler.runDueUpdates(LiveFeedTexturesManager.SCHEDULER.get(), MirrorTextureManager.SCHEDULER.get());
+        }
         LiveFeedTexturesManager.onRenderTickEnd();
         MirrorTextureManager.onRenderTickEnd();
         syncSoundPause(minecraft);

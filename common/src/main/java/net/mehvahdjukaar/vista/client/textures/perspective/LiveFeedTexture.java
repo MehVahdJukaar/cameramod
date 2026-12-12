@@ -68,41 +68,42 @@ public class LiveFeedTexture extends PerspectiveTexture {
         this.recomputePostChain();
     }
 
-    @Override
-    protected void refresh() {
+    public void requestUpdate() {
+        LiveFeedTexturesManager.SCHEDULER.get().requestUpdate(getTextureLocation(), this::renderFeed);
+    }
+
+    private void renderFeed() {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (!mc.isGameLoadFinished() || level == null) return;
+        if (!mc.isGameLoadFinished() || level == null || isClosed()) return;
         if (mc.isPaused()) return;
 
-        Runnable runTask = () -> {
-            ScreenDebugText.recordUpdate(getAssociatedUUID());
-            BroadcastManager manager = BroadcastManager.getInstance(level);
-            IBroadcastSource provider = manager.getBroadcast(getAssociatedUUID(), true); //touch the feed to make sure it's still valid and linked
-            if (!(provider instanceof ViewFinderBlockEntity vf)) {
-                if (!disconnected) {
-                    setDisconnected(true);
-                }
-                return;
+        ScreenDebugText.recordUpdate(getAssociatedUUID());
+        BroadcastManager m = BroadcastManager.getInstance(level);
+        IBroadcastSource provider = m.getBroadcast(getAssociatedUUID(), true); //touch the feed to make sure it's still valid and linked
+        if (!(provider instanceof ViewFinderBlockEntity vf)) {
+            if (!disconnected) {
+                setDisconnected(true);
             }
-            setDisconnected(false);
+            return;
+        }
 
-            VistaLevelRenderer.render(this, vf);
-            hasRendered = true;
+        setDisconnected(false);
 
-            if (showsTime() || VistaMod.isFunny()) {
-                LocalDateTime now = LocalDateTime.now();
-                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd HH:mm:ss");
-                String cctvTimestamp = now.format(formatter);
-                drawText(this, cctvTimestamp, 2, 4, false, true);
-            }
+        VistaLevelRenderer.render(this, vf);
+        hasRendered = true;
 
-            if (VistaMod.isFunny()) {
-                drawOverlay(this, VistaModClient.LL_OVERLAY);
-            }
-        };
+        if (showsTime() || VistaMod.isFunny()) {
+            LocalDateTime now = LocalDateTime.now();
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd HH:mm:ss");
+            String cctvTimestamp = now.format(formatter);
+            drawText(this, cctvTimestamp, 2, 4, false, true);
+        }
 
-        LiveFeedTexturesManager.SCHEDULER.get().runIfShouldUpdate(getTextureLocation(), runTask);
+        if (VistaMod.isFunny()) {
+            drawOverlay(this, VistaModClient.LL_OVERLAY);
+        }
+        swapBackToFront();
     }
 
     public void markReferenced(boolean requiresUpdate) {

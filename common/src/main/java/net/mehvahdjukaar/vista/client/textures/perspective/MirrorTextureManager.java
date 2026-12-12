@@ -20,8 +20,6 @@ import java.util.function.Supplier;
 
 public class MirrorTextureManager {
 
-    private static final Map<String, Pending> PENDING = new HashMap<>();
-
     @Nullable
     private static AdaptiveUpdateScheduler<ResourceLocation> scheduler;
 
@@ -40,10 +38,6 @@ public class MirrorTextureManager {
 
     public static void resetScheduler() {
         scheduler = null;
-    }
-
-    private record Pending(MirrorBlockEntity mirror, Vec2i screenSize, Vec3 eye,
-                           int depth, List<UUID> parentChain, int lod) {
     }
 
     private static int scaledResolution(int baseSize, int depth, int lod) {
@@ -113,12 +107,8 @@ public class MirrorTextureManager {
     public static MirrorReflectionTexture getMirrorTexture(MirrorBlockEntity mirror, Vec2i screenSize, Vec3 eye, int lod) {
         MirrorReflectionTexture texture = getMirrorTexture(mirror.getId(), screenSize, lod);
         if (texture == null) return null;
-        if (ClientConfigs.MIRROR_UPDATE_MODE.get() != ClientConfigs.MirrorUpdateMode.TEXTURE_REFRESH) {
-            requestUpdate(mirror, screenSize, eye, 0, List.of(), lod);
-        } else {
-            texture.setPending(mirror, eye);
-            texture.setUpdateNextTick(true);
-        }
+        texture.requestReflection(mirror, eye);
+
         return texture.hasRenderedOnce() ? texture : null;
     }
 
@@ -127,42 +117,15 @@ public class MirrorTextureManager {
                                                                     Vec3 eye, int depth, List<UUID> parentChain) {
         MirrorReflectionTexture texture = getMirrorTextureForChain(mirror.getId(), screenSize, depth, parentChain);
         if (texture == null) return null;
-        requestUpdate(mirror, screenSize, eye, depth, parentChain, 0);
+        texture.requestReflection(mirror, eye);
         return texture.hasRenderedOnce() ? texture : null;
     }
 
-    private static void requestUpdate(MirrorBlockEntity mirror, Vec2i screenSize, Vec3 eye,
-                                      int depth, List<UUID> parentChain, int lod) {
-        String key = "d" + depth + "/" + chainKey(mirror.getId(), parentChain);
-        PENDING.put(key, new Pending(mirror, screenSize, eye, depth, parentChain, lod));
-    }
-
     public static void onRenderTickEnd() {
-        processPending();
-
         SCHEDULER.get().onEndOfFrame();
     }
 
-    private static void processPending() {
-        if (PENDING.isEmpty()) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            PENDING.clear();
-            return;
-        }
-        List<Pending> snapshot = new ArrayList<>(PENDING.values());
-        PENDING.clear();
-        for (Pending p : snapshot) {
-            MirrorReflectionTexture text = p.depth == 0
-                    ? getMirrorTexture(p.mirror.getId(), p.screenSize, p.lod)
-                    : getMirrorTextureForChain(p.mirror.getId(), p.screenSize, p.depth, p.parentChain);
-            if (text != null) {
-                text.maybeRenderReflection(p.mirror, p.eye);
-            }
-        }
-    }
-
     public static void clear() {
-        PENDING.clear();
+        resetScheduler();
     }
 }

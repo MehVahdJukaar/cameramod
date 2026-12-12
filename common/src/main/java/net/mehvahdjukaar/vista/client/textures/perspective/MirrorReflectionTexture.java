@@ -9,6 +9,7 @@ import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -28,11 +29,6 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
     private static final float MIN_NEAR = 0.05f;
     private static final double FRAME_BLOCKS = 2.0 / 16.0;
     private static final long FADE_DURATION_NANOS = 300_000_000L;
-
-    @Nullable
-    private MirrorBlockEntity pendingMirror;
-    @Nullable
-    private Vec3 pendingEye;
 
     private boolean hasRenderedOnce = false;
     private long firstRenderNanos = -1L;
@@ -72,35 +68,23 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
         return (float) ((double) elapsed / (double) FADE_DURATION_NANOS);
     }
 
-    public void setPending(MirrorBlockEntity mirror, Vec3 eye) {
-        this.pendingMirror = mirror;
-        this.pendingEye = eye;
-    }
-
-    @Override
-    protected void refresh() {
-        MirrorBlockEntity mirror = pendingMirror;
-        Vec3 eye = pendingEye;
-        pendingMirror = null;
-        pendingEye = null;
-        if (mirror == null || eye == null) return;
-        maybeRenderReflection(mirror, eye);
-    }
-
-    public void maybeRenderReflection(MirrorBlockEntity mirror, Vec3 eye) {
+    public void requestReflection(MirrorBlockEntity mirror, Vec3 eye) {
         var scheduler = MirrorTextureManager.SCHEDULER.get();
         if (!hasRenderedOnce) {
             scheduler.forceUpdateNextFrame(getTextureLocation());
         }
 
         //the reflection only depends from where the eye is, not where it look. so if it didnt move slow down
-        Runnable render = () -> renderReflection(mirror, eye);
+        Runnable render = () -> {
+            if (isClosed() || mirror.getLevel() != Minecraft.getInstance().level) return;
+            renderReflection(mirror, eye);
+        };
         boolean eyeStandingStill = lastRenderedEye != null && lastRenderedEye.distanceToSqr(eye) < 1.0E-6;
 
         if (eyeStandingStill) {
-            scheduler.runIfShouldUpdate(getTextureLocation(), ClientConfigs.MIRROR_IDLE_UPDATE_FPS.get(), render);
+            scheduler.requestUpdate(getTextureLocation(), ClientConfigs.MIRROR_IDLE_UPDATE_FPS.get(), render);
         } else {
-            scheduler.runIfShouldUpdate(getTextureLocation(), render);
+            scheduler.requestUpdate(getTextureLocation(), render);
         }
     }
 
