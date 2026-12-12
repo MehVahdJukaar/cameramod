@@ -8,12 +8,12 @@ public class LensItem extends Item {
 
     @Nullable
     private final ResourceLocation postShader;
-    private final ResourceLocation model;
+    private final ResourceLocation texture;
 
-    public LensItem(Properties properties, @Nullable ResourceLocation postShader, ResourceLocation model) {
+    public LensItem(Properties properties, @Nullable ResourceLocation postShader, ResourceLocation texture) {
         super(properties);
         this.postShader = postShader;
-        this.model = model;
+        this.texture = texture;
     }
 
     @Nullable
@@ -21,8 +21,8 @@ public class LensItem extends Item {
         return postShader;
     }
 
-    public ResourceLocation getModel() {
-        return model;
+    public ResourceLocation getTexture() {
+        return texture;
     }
 
 }

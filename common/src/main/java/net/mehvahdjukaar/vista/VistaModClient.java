@@ -29,6 +29,7 @@ import net.mehvahdjukaar.vista.client.web.audio.TvSpeakerSoundInstance;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpeg;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpegManager;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ExtraChunkViewData;
+import net.mehvahdjukaar.vista.common.view_finder.LensItem;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
@@ -100,6 +101,7 @@ public class VistaModClient {
             VistaMod.res("entity/view_finder/viewfinder"));
 
     public static final Function<Item, ResourceLocation> VIEW_FINDER_LENS_TEXTURES = Util.memoize(item -> {
+        if (item instanceof LensItem lens) return lens.getTexture();
         ResourceLocation id = Utils.getID(item);
         return VistaMod.res("textures/entity/view_finder/lenses/" + id.getPath() + ".png");
     });
