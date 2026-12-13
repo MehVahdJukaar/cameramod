@@ -176,5 +176,8 @@
   "vista.configuration.projector.max_range": "Max Range",
   "vista.configuration.projector.max_range.description": "Image projecting range, in blocks",
   "vista.configuration.projector.intensity": "Intensity",
-  "vista.configuration.projector.intensity.description": "Brightness of the projected image"
+  "vista.configuration.projector.intensity.description": "Brightness of the projected image",
+  "vista.configuration.performance": "Performance",
+  "vista.configuration.performance.skip_particles": "Skip Particles",
+  "vista.configuration.performance.skip_particles.description": "Don't render particles in mirrors and live feeds"
 }

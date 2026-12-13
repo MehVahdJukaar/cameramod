@@ -63,6 +63,7 @@ public class ClientConfigs {
     public static final Supplier<List<String>> SAFE_URLS;
     public static final Supplier<Boolean> NO_IRIS_WARN;
     public static final Supplier<Boolean> NO_VEIL_WARN;
+    public static final Supplier<Boolean> SKIP_PARTICLES;
     public static Pattern safeRegex;
 
 
@@ -212,6 +213,12 @@ public class ClientConfigs {
         SAFE_URLS = builder.worldReload().comment("A list of regex which will filter out valid URLs. At least one of these must match for a URL video to work")
                 .define("safe_urls", List.of());
         builder.pop(); // wave_gate
+
+        builder.push("performance");
+        SKIP_PARTICLES = builder
+                .comment("Skip particles in mirrors and live feeds")
+                .define("skip_particles", false);
+        builder.pop();
 
         if (CompatHandler.IRIS || CompatHandler.VEIL) {
             builder.push("general");

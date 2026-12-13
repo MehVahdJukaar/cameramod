@@ -72,6 +72,11 @@ public class VistaLevelRenderer {
     }
 
 
+    public static boolean skipsParticles() {
+        return isRenderingLiveFeed() && ClientConfigs.SKIP_PARTICLES.get() ;
+    }
+
+
     //a mirror seen from the player camera
     public static boolean isRenderingMirrorOfMainView() {
         if (RENDER_STACK.isEmpty()) return false;

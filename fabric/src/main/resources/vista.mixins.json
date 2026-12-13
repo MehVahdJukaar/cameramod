@@ -15,6 +15,7 @@
     "MinecraftMixin",
     "ModelManagerMixin",
     "MouseScrollMixin",
+    "ParticleEngineMixin",
     "SpriteSourcesAccessor"
   ],
   "injectors": {

@@ -7,6 +7,7 @@
     "compat.EnderWatcherBlockEntityMixin"
   ],
   "client": [
+    "ParticleEngineMixin"
   ],
   "injectors": {
     "defaultRequire": 1
