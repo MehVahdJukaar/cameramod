@@ -50,6 +50,10 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
 
     @VirtualOverride("neoforge")
     public AABB getRenderBoundingBox(TVBlockEntity tile) {
+        return getTvBounds(tile);
+    }
+
+    public static AABB getTvBounds(TVBlockEntity tile) {
         AABB aabb = new AABB(tile.getBlockPos());
         Direction dir = tile.getBlockState().getValue(TVBlock.FACING);
         Vec2i connection = tile.getConnectedCount();
@@ -111,6 +115,12 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
 
         boolean paused = blockEntity.isPaused();
         boolean shouldUpdate = !paused && lod.within(ClientConfigs.UPDATE_DISTANCE.get());
+
+        if (shouldUpdate && !VistaLevelRenderer.isRenderingLiveFeed()) {
+            AABB box = getTvBounds(blockEntity);
+            shouldUpdate = !OcclusionChecker.isOccluded(blockEntity, box, dir, partialTick);
+        }
+
         IntAnimationState switchAnim = blockEntity.fadeAnimation;
         IntAnimationState staticAnim = blockEntity.endermanLook.animation;
         int videoTicks = blockEntity.getPlaybackTicks();

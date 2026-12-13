@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 public class SableCompatClient {
 
@@ -38,14 +39,16 @@ public class SableCompatClient {
         return sa == null ? localPos : sa.renderPose(partialTicks).transformPosition(localPos);
     }
 
-    public static List<ClientSubLevelAccess> getSubLevelsIn(Level level, AABB area) {
-        List<ClientSubLevelAccess> ships = new ArrayList<>();
+    //nonsense so we dont have sable imports here
+    public static List<UnaryOperator<Vec3>> getSubLevelSpacesIn(Level level, AABB area, float partialTicks) {
+        List<UnaryOperator<Vec3>> spaces = new ArrayList<>();
         var bounds = new BoundingBox3d(area.minX, area.minY, area.minZ, area.maxX, area.maxY, area.maxZ);
         for (var s : SableCompanion.INSTANCE.getAllIntersecting(level, bounds)) {
             if (s instanceof ClientSubLevelAccess c) {
-                ships.add(c);
+                var pose = c.renderPose(partialTicks);
+                spaces.add(pose::transformPositionInverse);
             }
         }
-        return ships;
+        return spaces;
     }
 }

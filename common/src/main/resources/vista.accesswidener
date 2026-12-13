@@ -67,6 +67,7 @@ accessible field net/minecraft/client/renderer/LevelRenderer sectionOcclusionGra
 mutable field net/minecraft/client/renderer/LevelRenderer sectionOcclusionGraph Lnet/minecraft/client/renderer/SectionOcclusionGraph;
 accessible method net/minecraft/client/renderer/LevelRenderer notifyNearbyEntities (Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Z)V
 accessible method net/minecraft/client/renderer/LevelRenderer applyFrustum (Lnet/minecraft/client/renderer/culling/Frustum;)V
+accessible field net/minecraft/client/renderer/LevelRenderer cullingFrustum Lnet/minecraft/client/renderer/culling/Frustum;
 accessible field net/minecraft/client/renderer/LevelRenderer prevCamRotX D
 accessible field net/minecraft/client/renderer/LevelRenderer prevCamRotY D
 mutable field net/minecraft/client/renderer/LevelRenderer frustumPoints [Lorg/joml/Vector4f;

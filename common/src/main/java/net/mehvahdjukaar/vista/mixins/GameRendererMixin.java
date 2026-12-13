@@ -6,7 +6,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
+import net.mehvahdjukaar.vista.client.renderer.OcclusionChecker;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
@@ -34,6 +36,13 @@ public class GameRendererMixin {
         if (VistaLevelRenderer.isRenderingLiveFeed()) {
             ci.cancel();
         }
+    }
+
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareCullFrustum(Lnet/minecraft/world/phys/Vec3;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V",
+            shift = At.Shift.AFTER))
+    private void vista$captureFrustum(DeltaTracker deltaTracker, CallbackInfo ci) {
+        OcclusionChecker.setMainFrustum(Minecraft.getInstance().levelRenderer.cullingFrustum);
     }
 
     @Inject(method = "renderLevel", at = @At(value = "INVOKE",

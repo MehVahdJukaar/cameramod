@@ -2,7 +2,9 @@ package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
+import net.mehvahdjukaar.vista.client.renderer.MirrorBlockEntityRenderer;
 import net.mehvahdjukaar.vista.client.renderer.SceneCameraSetup;
+import net.mehvahdjukaar.vista.client.renderer.OcclusionChecker;
 import net.mehvahdjukaar.vista.client.renderer.ScreenDebugText;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -77,6 +80,7 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
         //the reflection only depends from where the eye is, not where it look. so if it didnt move slow down
         Runnable render = () -> {
             if (isClosed() || mirror.getLevel() != Minecraft.getInstance().level) return;
+            if (hasRenderedOnce && recursionDepth == 0 && !isVisibleToPlayer(mirror)) return;
             renderReflection(mirror, eye);
         };
         boolean eyeStandingStill = lastRenderedEye != null && lastRenderedEye.distanceToSqr(eye) < 1.0E-6;
@@ -86,6 +90,13 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
         } else {
             scheduler.requestUpdate(getTextureLocation(), render);
         }
+    }
+
+    private static boolean isVisibleToPlayer(MirrorBlockEntity mirror) {
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        AABB box = MirrorBlockEntityRenderer.getMirrorBounds(mirror);
+
+        return !OcclusionChecker.isOccluded(mirror, box, mirror.getBlockState().getValue(MirrorBlock.FACING), pt);
     }
 
     public void renderReflection(MirrorBlockEntity mirror, Vec3 eye) {

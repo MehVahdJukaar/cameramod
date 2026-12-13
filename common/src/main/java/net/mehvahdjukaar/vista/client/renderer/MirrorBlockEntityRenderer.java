@@ -47,6 +47,10 @@ public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBloc
 
     @VirtualOverride("neoforge")
     public AABB getRenderBoundingBox(MirrorBlockEntity tile) {
+        return getMirrorBounds(tile);
+    }
+
+    public static AABB getMirrorBounds(MirrorBlockEntity tile) {
         AABB aabb = new AABB(tile.getBlockPos());
         Direction dir = tile.getBlockState().getValue(MirrorBlock.FACING);
         Vec2i connection = tile.getConnectedCount();
