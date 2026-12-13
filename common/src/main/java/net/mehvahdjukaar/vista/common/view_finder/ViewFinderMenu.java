@@ -99,7 +99,7 @@ public class ViewFinderMenu extends AbstractContainerMenu implements IContainerP
         if (this.viewFinder.isInWorld()) this.viewFinder.stopOpen(player);
     }
 
-    // slot that only accepts what the view finder allows (glass panes / heads) and keeps the menu in sync
+
     private static class LensSlot extends Slot {
         private final Runnable onChange;
 
@@ -110,7 +110,7 @@ public class ViewFinderMenu extends AbstractContainerMenu implements IContainerP
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return this.container.canPlaceItem(this.index, stack);
+            return ViewFinderBlockEntity.isLens(stack);
         }
 
         @Override
