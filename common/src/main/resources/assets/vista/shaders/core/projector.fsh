@@ -145,6 +145,8 @@ float sampleShadowDepth(vec2 lensUv, int tilePixelsSize) {
     return (storedDepth * 2.0) - 1.0;
 }
 
+//TODO: proper shadow blur to hav that blurry far away occluder look we see irl
+//to do this properly we would need to sample a lotmore to get the occluder and such
 bool isInShadow(vec2 lensUv, float distFromLens, float cosA) {
     //how big our shadowmap texture (tile) is
     int tilePixelsSize = textureSize(Sampler3, 0).x / GRID_LEN;

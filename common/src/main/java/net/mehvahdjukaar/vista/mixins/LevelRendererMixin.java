@@ -9,6 +9,7 @@ import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ILevelRendererExt;
 import net.mehvahdjukaar.vista.client.chunk_tracking.IViewAreaExt;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorBlockEntityRenderer;
+import net.mehvahdjukaar.vista.client.renderer.ProjectorShadowMapRenderer;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.entity_culling.EntityCullingCompat;
@@ -61,7 +62,7 @@ public class LevelRendererMixin implements ILevelRendererExt {
 
     @ModifyReturnValue(method = "shouldShowEntityOutlines", at = @At(value = "RETURN"))
     public boolean vista$disableEntityOutlines(boolean original) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (VistaLevelRenderer.isRenderingLiveFeed() || ProjectorShadowMapRenderer.isRenderingShadowmap()) {
             return false;
         }
         return original;

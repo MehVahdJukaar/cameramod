@@ -11,10 +11,7 @@ import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -127,7 +124,15 @@ public class ProjectorShadowMapRenderer {
         rendering = true;
 
         drawBlocks(vol, level);
+
+        //swap buffers too since SOME mods dont respect the buffer they are being given
+        //HEM HEM geckolib
+        RenderBuffers renderBuffers = Minecraft.getInstance().renderBuffers();
+        MultiBufferSource.BufferSource worldBuffers = renderBuffers.bufferSource;
+        renderBuffers.bufferSource = ENTITY_BUFFERS;
+
         drawEntitiesAndBE(vol, level, entities, partialTick);
+        renderBuffers.bufferSource = worldBuffers;
 
         rendering = false;
 
