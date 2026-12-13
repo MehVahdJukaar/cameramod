@@ -255,13 +255,17 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
 
     @Override
     public SoundEvent getAddItemSound() {
-        return SoundEvents.ARMOR_EQUIP_IRON.value();
+        return SoundEvents.SPYGLASS_USE;
     }
 
     @Override
     public boolean canPlaceItem(int index, ItemStack stack) {
-        return this.isEmpty() && (stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof StainedGlassPaneBlock ||
-                stack.getItem() instanceof LensItem) ||
+        return this.isEmpty() && isLens(stack);
+    }
+
+    public static boolean isLens(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof StainedGlassPaneBlock ||
+                stack.getItem() instanceof LensItem ||
                 (CompatHandler.SUPPLEMENTARIES && stack.is(ItemTags.SKULLS));
     }
 
