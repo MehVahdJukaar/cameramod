@@ -92,6 +92,13 @@ dependencies {
     modRuntimeOnly("maven.modrinth:entityculling:pp9lpd91") // 1.12.3
     modImplementation("maven.modrinth:the-beyond:95uJ5nid")
 
+    modRuntimeOnly("maven.modrinth:irons-artifice:ulTMIOdu")
+    modRuntimeOnly("maven.modrinth:irons-spells-n-spellbooks:Gzh2DpBL")
+    modRuntimeOnly("maven.modrinth:irons-lib:26w23ufT")
+    modRuntimeOnly("maven.modrinth:geckolib:Grwn5rUB")
+    modRuntimeOnly("maven.modrinth:curios:yohfFbgD")
+    modRuntimeOnly("maven.modrinth:playeranimator:HJZB6bmA")
+
     api("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
 

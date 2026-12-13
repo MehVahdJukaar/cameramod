@@ -1,2 +1,2 @@
-- slightly improved performance of mirrors and view finders rendering
-- fixed an issue with sable sublevels
+- added compat with the beyond, its pictures can be placed in picture tape
+- fixed an issue with projectors and geckolib

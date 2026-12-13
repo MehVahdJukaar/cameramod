@@ -71,6 +71,12 @@ public class VistaLevelRenderer {
         return top != null && !top.isMirror();
     }
 
+    @Nullable
+    public static PerspectiveTexture getCurrentTexture() {
+        RenderFrame top = RENDER_STACK.peek();
+        return top == null ? null : top.texture;
+    }
+
 
     public static boolean skipsModRenderEvents() {
         return (isRenderingLiveFeed() && ClientConfigs.SKIP_MOD_RENDER_EVENTS.get());
@@ -271,7 +277,7 @@ public class VistaLevelRenderer {
             textureParentChain = mrt.getParentChain();
         }
         RENDER_STACK.push(new RenderFrame(
-                owner, customProjection != null, cameraBfsPosOverride,
+                owner, text, customProjection != null, cameraBfsPosOverride,
                 textureRecursionDepth, textureParentChain));
 
         try {
@@ -626,12 +632,13 @@ public class VistaLevelRenderer {
 
     private record RenderFrame(
             BlockEntity owner,
+            PerspectiveTexture texture,
             boolean hasOffAxisFrustum,
             @Nullable Vec3 cameraBfsPosOverride,
             int textureRecursionDepth,
             List<UUID> textureParentChain
     ) {
-        boolean isMirror() {
+        private boolean isMirror() {
             return owner instanceof MirrorBlockEntity;
         }
     }
