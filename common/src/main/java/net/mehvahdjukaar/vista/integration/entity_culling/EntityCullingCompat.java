@@ -19,7 +19,13 @@ public class EntityCullingCompat {
             var entityCullingModBase = Class.forName("dev.tr7zw.entityculling.EntityCullingModBase");
             CULLING_ENABLED_FIELD = entityCullingModBase.getField("enabled");
             CULLING_ENABLED_FIELD.setAccessible(true);
-            var cullable = Class.forName("dev.tr7zw.entityculling.access.Cullable");
+            Class<?> cullable;
+            try {
+                cullable = Class.forName("dev.tr7zw.entityculling.access.Cullable");
+            } catch (ClassNotFoundException e) {
+                //some versions have it here instead ffs
+                cullable = Class.forName("dev.tr7zw.entityculling.versionless.access.Cullable");
+            }
             SET_CULLED = MethodHandles.lookup().findVirtual(cullable, "setCulled", MethodType.methodType(void.class, boolean.class));
         } catch (Exception e) {
             throw new RuntimeException(e);

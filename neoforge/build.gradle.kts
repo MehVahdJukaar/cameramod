@@ -89,6 +89,7 @@ dependencies {
     modRuntimeOnly("maven.modrinth:pym:TSTQQVIV") // 0.8.0
     modRuntimeOnly("maven.modrinth:creature-feature:WSnoKdtT") // 1.3.0
     modRuntimeOnly("maven.modrinth:blueprint:4uSapKaS") // 8.2.2
+    modRuntimeOnly("maven.modrinth:entityculling:pp9lpd91") // 1.12.3
 
     api("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
