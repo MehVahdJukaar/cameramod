@@ -10,6 +10,7 @@
   "client": [
 
     "AbstractClientPlayerMixin",
+    "EventMixin",
     "GuiMixin",
     "MinecraftInputMixin",
     "MinecraftMixin",

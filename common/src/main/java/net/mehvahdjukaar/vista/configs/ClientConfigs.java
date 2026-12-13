@@ -63,6 +63,7 @@ public class ClientConfigs {
     public static final Supplier<List<String>> SAFE_URLS;
     public static final Supplier<Boolean> NO_IRIS_WARN;
     public static final Supplier<Boolean> NO_VEIL_WARN;
+    public static final Supplier<Boolean> SKIP_MOD_RENDER_EVENTS;
     public static final Supplier<Boolean> SKIP_PARTICLES;
     public static Pattern safeRegex;
 
@@ -215,9 +216,12 @@ public class ClientConfigs {
         builder.pop(); // wave_gate
 
         builder.push("performance");
+        SKIP_MOD_RENDER_EVENTS = builder
+                .comment("Don't fire other mods level render events in mirrors and feeds. Can make them faster in big modpacks at the cost of visual accuracy. Turn ON to have more stuff render in mirrors and feeds")
+                .define("skip_mod_render_events", true);
         SKIP_PARTICLES = builder
                 .comment("Skip particles in mirrors and live feeds")
-                .define("skip_particles", false);
+                .define("skip_particles", true);
         builder.pop();
 
         if (CompatHandler.IRIS || CompatHandler.VEIL) {

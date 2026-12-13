@@ -72,6 +72,10 @@ public class VistaLevelRenderer {
     }
 
 
+    public static boolean skipsModRenderEvents() {
+        return (isRenderingLiveFeed() && ClientConfigs.SKIP_MOD_RENDER_EVENTS.get());
+    }
+
     public static boolean skipsParticles() {
         return isRenderingLiveFeed() && ClientConfigs.SKIP_PARTICLES.get() ;
     }

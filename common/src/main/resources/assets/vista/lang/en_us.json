@@ -178,6 +178,8 @@
   "vista.configuration.projector.intensity": "Intensity",
   "vista.configuration.projector.intensity.description": "Brightness of the projected image",
   "vista.configuration.performance": "Performance",
+  "vista.configuration.performance.skip_mod_render_events": "Skip Mod Render Events",
+  "vista.configuration.performance.skip_mod_render_events.description": "Don't fire other mods level render events (NeoForge RenderLevelStageEvent, Fabric WorldRenderEvents) while mirrors and live feeds render. Saves a good chunk of cpu in big modpacks but stuff other mods draw in the world can go missing from reflections and feeds",
   "vista.configuration.performance.skip_particles": "Skip Particles",
   "vista.configuration.performance.skip_particles.description": "Don't render particles in mirrors and live feeds"
 }
