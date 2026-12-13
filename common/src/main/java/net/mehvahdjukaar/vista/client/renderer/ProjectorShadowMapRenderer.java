@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.client.renderer;
 
+import com.google.common.base.Suppliers;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -11,7 +12,10 @@ import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -31,6 +35,7 @@ import org.lwjgl.opengl.GL11C;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 
 public class ProjectorShadowMapRenderer {
@@ -47,12 +52,14 @@ public class ProjectorShadowMapRenderer {
 
 
     //MUST be our own. we cant use the world one. copies its fixed buffers tho, foil (and modded stuff) holds 2 buffers at once. field not getter, iris swaps that. Otherwise entities with those would crash
-    private static final MultiBufferSource.BufferSource ENTITY_BUFFERS = MultiBufferSource.immediateWithBuffers(
-            Util.make(new Object2ObjectLinkedOpenHashMap<>(), map ->
-                    //keep accessor here because iris for some goddarn reason swaps these for empty even when shaderpack is on
-                    Minecraft.getInstance().renderBuffers().bufferSource.fixedBuffers.keySet()
-                            .forEach(t -> map.put(t, new ByteBufferBuilder(t.bufferSize())))),
-            new ByteBufferBuilder(1536));
+    //lazy since we early load this. must be safe
+    private static final Supplier<MultiBufferSource.BufferSource> ENTITY_BUFFERS = Suppliers.memoize(() ->
+            MultiBufferSource.immediateWithBuffers(
+                    Util.make(new Object2ObjectLinkedOpenHashMap<>(), map ->
+                            //keep accessor here because iris for some goddarn reason swaps these for empty even when shaderpack is on
+                            Minecraft.getInstance().renderBuffers().bufferSource.fixedBuffers.keySet()
+                                    .forEach(t -> map.put(t, new ByteBufferBuilder(t.bufferSize())))),
+                    new ByteBufferBuilder(1536)));
     private static final Set<EntityType<?>> BROKEN_ENTITIES = new HashSet<>();
 
     private static RenderTarget frameBuff;
@@ -71,6 +78,10 @@ public class ProjectorShadowMapRenderer {
 
     public static boolean isRenderingShadowmap() {
         return rendering;
+    }
+
+    public static MultiBufferSource.BufferSource getBuffers() {
+        return ENTITY_BUFFERS.get();
     }
 
     private static int nextTile(int tile) {
@@ -124,15 +135,7 @@ public class ProjectorShadowMapRenderer {
         rendering = true;
 
         drawBlocks(vol, level);
-
-        //swap buffers too since SOME mods dont respect the buffer they are being given
-        //HEM HEM geckolib
-        RenderBuffers renderBuffers = Minecraft.getInstance().renderBuffers();
-        MultiBufferSource.BufferSource worldBuffers = renderBuffers.bufferSource;
-        renderBuffers.bufferSource = ENTITY_BUFFERS;
-
         drawEntitiesAndBE(vol, level, entities, partialTick);
-        renderBuffers.bufferSource = worldBuffers;
 
         rendering = false;
 
@@ -186,6 +189,7 @@ public class ProjectorShadowMapRenderer {
     }
 
     private static void drawEntitiesAndBE(PyramidGeometry surface, Level level, List<Entity> entities, float partialTick) {
+        MultiBufferSource.BufferSource buffers = getBuffers();
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         dispatcher.setRenderShadow(false);
         PoseStack poseStack = new PoseStack();
@@ -194,7 +198,7 @@ public class ProjectorShadowMapRenderer {
             Vec3 p = e.getPosition(partialTick).subtract(surface.origin);
             try {
                 dispatcher.render(e, p.x, p.y, p.z, Mth.lerp(partialTick, e.yRotO, e.getYRot()), partialTick,
-                        poseStack, ENTITY_BUFFERS, LightTexture.FULL_BRIGHT);
+                        poseStack, buffers, LightTexture.FULL_BRIGHT);
             } catch (Exception ex) {
                 //some mod renderer doesnt like our buffers. not worth a crash for a shadow
                 BROKEN_ENTITIES.add(e.getType());
@@ -211,9 +215,9 @@ public class ProjectorShadowMapRenderer {
             Vec3 p = Vec3.atLowerCornerOf(pos).subtract(surface.origin);
             poseStack.pushPose();
             poseStack.translate(p.x, p.y, p.z);
-            disp.render(be, partialTick, poseStack, ENTITY_BUFFERS);
+            disp.render(be, partialTick, poseStack, buffers);
             poseStack.popPose();
         }
-        ENTITY_BUFFERS.endBatch();
+        buffers.endBatch();
     }
 }

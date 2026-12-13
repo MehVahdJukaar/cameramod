@@ -33,6 +33,7 @@
     "MinecraftMixin",
     "MouseHandlerMixin",
     "PlayerMixin",
+    "RenderBuffersMixin",
     "RenderSectionMixin",
     "SectionOcclusionGraphMixin",
     "ViewAreaMixin",
@@ -45,6 +46,8 @@
     "compat.CompatIrisSodiumRenderListMixin",
     "compat.CompatIrisTimerMixin",
     "compat.CompatSimpleCloudsMixin",
+    "compat.CompatSodiumCloudsMixin",
+    "compat.CompatSodiumWOrldRenderMixin",
     "compat.HackShushDistantHorizonsFogMixin",
     "compat.HackShushDistantHorizonsMixin"
   ],
