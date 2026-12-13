@@ -1,2 +1,2 @@
-- improved performance of tv shader
-- added an experimental beam rendering shader for the projector, feedback welcomed
+- slightly improved performance of mirrors and view finders rendering
+- fixed an issue with sable sublevels

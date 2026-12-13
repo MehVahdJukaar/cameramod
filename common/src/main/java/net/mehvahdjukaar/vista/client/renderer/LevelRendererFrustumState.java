@@ -28,7 +28,11 @@ public class LevelRendererFrustumState {
     private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections = new ObjectArrayList<>(10000);
 
     public LevelRendererFrustumState() {
-        VistaLevelRenderer.registerManagedState(this);
+        this(true);
+    }
+
+    private LevelRendererFrustumState(boolean managed) {
+        if (managed) VistaLevelRenderer.registerManagedState(this);
     }
 
     //Drops what goes stale when allChanged() releases every section buffer and swaps in a nen ViewArea.
@@ -62,7 +66,7 @@ public class LevelRendererFrustumState {
     }
 
     public static LevelRendererFrustumState capture(LevelRenderer lr) {
-        var instance = new LevelRendererFrustumState();
+        var instance = new LevelRendererFrustumState(false);
         instance.copyFrom(lr);
         return instance;
     }

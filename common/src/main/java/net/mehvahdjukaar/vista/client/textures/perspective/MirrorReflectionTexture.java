@@ -2,11 +2,7 @@ package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
-import net.mehvahdjukaar.vista.client.renderer.MirrorBlockEntityRenderer;
-import net.mehvahdjukaar.vista.client.renderer.SceneCameraSetup;
-import net.mehvahdjukaar.vista.client.renderer.OcclusionChecker;
-import net.mehvahdjukaar.vista.client.renderer.ScreenDebugText;
-import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
+import net.mehvahdjukaar.vista.client.renderer.*;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
@@ -35,6 +31,7 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
 
     private boolean hasRenderedOnce = false;
     private long firstRenderNanos = -1L;
+    private long lastRenderNanos = -1L;
     @Nullable
     private Vec3 lastRenderedEye;
     private final int recursionDepth;
@@ -61,6 +58,15 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
 
     public boolean hasRenderedOnce() {
         return hasRenderedOnce;
+    }
+
+    public boolean isOlderThan(MirrorReflectionTexture other) {
+        return lastRenderNanos < other.lastRenderNanos;
+    }
+
+    //same mirror at another resolution. it was already visible so it shouldnt fade in again
+    public void takeOverFade(MirrorReflectionTexture old) {
+        firstRenderNanos = old.firstRenderNanos;
     }
 
     public float getFadeProgress() {
@@ -170,6 +176,7 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
             ScreenDebugText.recordUpdate(getAssociatedUUID());
         }
         lastRenderedEye = eye;
+        lastRenderNanos = System.nanoTime();
         if (!hasRenderedOnce) {
             hasRenderedOnce = true;
             firstRenderNanos = System.nanoTime();

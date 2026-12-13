@@ -15,10 +15,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public class MirrorTextureManager {
+
+    private static final Map<UUID, MirrorReflectionTexture> SHOWN_TEXTURES = new HashMap<>();
 
     @Nullable
     private static AdaptiveUpdateScheduler<ResourceLocation> scheduler;
@@ -109,7 +114,16 @@ public class MirrorTextureManager {
         if (texture == null) return null;
         texture.requestReflection(mirror, eye);
 
-        return texture.hasRenderedOnce() ? texture : null;
+        MirrorReflectionTexture shown = SHOWN_TEXTURES.get(mirror.getId());
+        if (shown != null && shown != texture && !shown.isClosed()) {
+            //lod just changed. the new one is empty or stale until it renders
+            if (texture.isOlderThan(shown)) return shown;
+            texture.takeOverFade(shown);
+        }
+        if (!texture.hasRenderedOnce()) return null;
+
+        SHOWN_TEXTURES.put(mirror.getId(), texture);
+        return texture;
     }
 
     @Nullable
@@ -126,6 +140,7 @@ public class MirrorTextureManager {
     }
 
     public static void clear() {
+        SHOWN_TEXTURES.clear();
         resetScheduler();
     }
 }

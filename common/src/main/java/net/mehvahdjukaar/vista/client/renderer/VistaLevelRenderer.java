@@ -356,8 +356,19 @@ public class VistaLevelRenderer {
         Matrix4f cameraMatrix = (new Matrix4f()).rotation(cameraRotation);
         Vec3 cameraPos = camera.getPosition();
 
+        Matrix4f cullMatrix = projMatrix;
+        if (customProjection != null && CompatHandler.SODIUM) {
+            //sodium searches sections from the eye and never gets past a near plane this far. move it back, sides stay the same
+            float near = ViewFinderBlockEntity.NEAR_PLANE;
+            float far = projMatrix.perspectiveFar();
+            //standard prespective stuff
+            cullMatrix = new Matrix4f(projMatrix)
+                    .m22((far + near) / (near - far))
+                    .m32(2 * far * near / (near - far));
+        }
+
         gr.resetProjectionMatrix(projMatrix);
-        lr.prepareCullFrustum(cameraPos, cameraMatrix, projMatrix);
+        lr.prepareCullFrustum(cameraPos, cameraMatrix, cullMatrix);
 
         boolean irisWasRenderingLevel = CompatHandler.IRIS && IrisCompat.isIrisRenderingLevel();
         try {
