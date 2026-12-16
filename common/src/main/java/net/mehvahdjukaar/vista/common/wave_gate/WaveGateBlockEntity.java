@@ -72,6 +72,13 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
     }
 
     @Override
+    public void setRemoved() {
+        super.setRemoved();
+        CableNetwork.markChanged(level, worldPosition);
+    }
+
+
+    @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         this.myUUID = tag.getUUID("UUID");

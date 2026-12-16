@@ -7,6 +7,7 @@ import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.moonlight.api.util.math.Rect2D;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.common.cable.ICableDeviceProvider;
 import net.mehvahdjukaar.vista.common.connection.*;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.minecraft.core.BlockPos;
@@ -34,7 +35,9 @@ import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
-public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, Equipable, IOptionalEntityBlock, WorldlyContainerHolder, IConnectedBlock {
+import java.util.UUID;
+
+public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, Equipable, IOptionalEntityBlock, WorldlyContainerHolder, IConnectedBlock, ICableDeviceProvider {
 
     public static final MapCodec<TVBlock> CODEC = simpleCodec(TVBlock::new);
     public static final EnumProperty<PowerState> POWER_STATE = EnumProperty.create("powered", PowerState.class);
@@ -184,6 +187,11 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
     }
 
     @Override
+    public Object getCableDevice(Level level, BlockPos pos, BlockState state) {
+        return findMasterBlockEntity(level, pos, state);
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock())) shrinkConnection(state, level, pos);
         Containers.dropContentsOnDestroy(state, newState, level, pos);
@@ -209,6 +217,7 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
     public static class TVGridAccess extends AbstractGridAccess {
 
         private ItemStack cassetteTransfer = null;
+        private UUID tunedTransfer = null;
 
         public TVGridAccess(Level level, BlockPos pos, BlockState state, Block owner) {
             super(level, pos, state, owner);
@@ -245,6 +254,7 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
             BlockPos target = targetPos(fromRec.bottomLeft());
             if (level.getBlockEntity(target) instanceof TVBlockEntity tv) {
                 cassetteTransfer = tv.getDisplayedItem().copy();
+                tunedTransfer = tv.getTunedChannelId();
                 tv.clearContent();
                 tv.setConnectionSize(Vec2i.ONE);
             }
@@ -254,6 +264,7 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
         protected void onMasterApplied(BlockPos target, Rect2D rect) {
             if (level.getBlockEntity(target) instanceof TVBlockEntity tv) {
                 if (cassetteTransfer != null) tv.setDisplayedItem(cassetteTransfer);
+                tv.setTunedChannelId(tunedTransfer);
                 tv.setChanged();
                 tv.setConnectionSize(rect.getSize());
                 tv.refreshSpeaker();

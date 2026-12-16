@@ -1,13 +1,11 @@
 package net.mehvahdjukaar.vista.common.cable;
 
-import net.mehvahdjukaar.vista.common.connection.IConnectedBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,45 +29,92 @@ public class CableNetwork {
 
     // all private below
 
+
     //flush changes and update
     private static void update(ServerLevel level) {
         Set<BlockPos> dirty = CHANGED_POSITIONS.remove(level);
         if (dirty == null) return;
 
-        Set<BlockPos> visited = new HashSet<>();
-        Map<ICableReceiver, Map<UUID, CableChannel>> inputs = new LinkedHashMap<>();
+        Map<BlockPos, Network> networks = new HashMap<>();
+        Set<ICableReceiver> receivers = new LinkedHashSet<>();
         for (BlockPos pos : dirty) {
             //removing a node could split the network so start from every side
-            updateNetworkAt(level, pos, visited, inputs);
+            addReceiversAt(level, pos, networks, receivers);
             for (Direction dir : Direction.values()) {
-                updateNetworkAt(level, pos.relative(dir), visited, inputs);
+                addReceiversAt(level, pos.relative(dir), networks, receivers);
             }
         }
-        inputs.forEach((r, channels) -> r.setCableChannels(new ArrayList<>(channels.values())));
+
+        for (ICableReceiver r : receivers) {
+            Map<UUID, CableChannel> channels = new TreeMap<>();
+            if (collectReceiverInputs(level, r, networks, channels)) {
+                r.setCableChannels(new ArrayList<>(channels.values()));
+            }
+        }
     }
 
-    private static void updateNetworkAt(ServerLevel level, BlockPos pos, Set<BlockPos> visited, Map<ICableReceiver, Map<UUID, CableChannel>> inputs) {
-        if (visited.contains(pos) || !level.isLoaded(pos)) return;
+    private static void addReceiversAt(ServerLevel level, BlockPos pos, Map<BlockPos, Network> networks, Set<ICableReceiver> receivers) {
+        if (!level.isLoaded(pos)) {
+            return;
+        }
 
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof ICableNode) {
-            Set<BlockPos> devices = findConnected(level, pos, visited);
-            collectChannels(level, devices, inputs);
-        } else {
-            ICableReceiver r = getReceiver(level, pos, state);
-            if (r != null) {
-                inputs.computeIfAbsent(r, k -> new LinkedHashMap<>());
+            for (BlockPos p : getNetwork(level, pos, networks).devices()) {
+                if (getDevice(level, p, level.getBlockState(p)) instanceof ICableReceiver r) {
+                    receivers.add(r);
+                }
             }
+        } else if (getDevice(level, pos, state) instanceof ICableReceiver r) {
+            receivers.add(r);
         }
     }
 
-    //returns the things plugged into the network
-    private static Set<BlockPos> findConnected(ServerLevel level, BlockPos start, Set<BlockPos> visited) {
+    //false if some of it is unloaded. we keep the old channels then
+    private static boolean collectReceiverInputs(ServerLevel level, ICableReceiver r, Map<BlockPos, Network> networks,
+                                                 Map<UUID, CableChannel> out) {
+        List<CableChannel> found = new ArrayList<>();
+        boolean complete = true;
+        for (BlockPos tile : r.getCablePositions()) {
+            for (Direction dir : Direction.values()) {
+                BlockPos side = tile.relative(dir);
+                if (!level.isLoaded(side)) {
+                    complete = false;
+                    continue;
+                }
+
+                BlockState state = level.getBlockState(side);
+                if (state.getBlock() instanceof ICableNode) {
+                    Network network = getNetwork(level, side, networks);
+                    if (!network.complete()) {
+                        complete = false;
+                    }
+                    for (BlockPos p : network.devices()) {
+                        if (getDevice(level, p, level.getBlockState(p)) instanceof ICableSource source) {
+                            source.addChannels(found);
+                        }
+                    }
+                } else if (getDevice(level, side, state) instanceof ICableSource source) {
+                    source.addChannels(found);
+                }
+            }
+        }
+        //for (CableChannel c : found) out.put(c.id(), c);
+        for (CableChannel c : found) out.putIfAbsent(c.id(), c);
+        return complete;
+    }
+
+    private static Network getNetwork(ServerLevel level, BlockPos start, Map<BlockPos, Network> networks) {
+        Network cached = networks.get(start);
+        if (cached != null) return cached;
+
+        Set<BlockPos> nodes = new HashSet<>();
         Set<BlockPos> devices = new LinkedHashSet<>();
+        boolean complete = true;
         List<BlockPos> links = new ArrayList<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
-        visited.add(start);
+        nodes.add(start);
         while (!queue.isEmpty()) {
             BlockPos pos = queue.poll();
             BlockState state = level.getBlockState(pos);
@@ -78,50 +123,41 @@ public class CableNetwork {
             }
 
             links.clear();
-            node.addLinks(level, pos, state, links);
+            node.addConnectedPositions(level, pos, state, links);
 
             for (BlockPos p : links) {
                 if (!level.isLoaded(p)) {
+                    complete = false;
                     continue;
                 }
                 BlockState other = level.getBlockState(p);
                 if (other.getBlock() instanceof ICableNode) {
-                    if (visited.add(p)) {
+                    if (nodes.add(p)) {
                         queue.add(p);
                     }
-                } else if (isSourceOrOutput(level, p, other)) {
-                    devices.add(p);
+                } else {
+                    Object be = getDevice(level, p, other);
+                    if (be instanceof ICableSource || be instanceof ICableReceiver) {
+                        devices.add(p);
+                    }
                 }
             }
         }
-        return devices;
-    }
 
-    private static boolean isSourceOrOutput(Level level, BlockPos pos, BlockState state) {
-        BlockEntity be = level.getBlockEntity(pos);
-        return be instanceof ICableSource || getReceiver(level, pos, state) != null;
+        Network network = new Network(devices, complete);
+        for (BlockPos n : nodes) {
+            networks.put(n, network);
+        }
+        return network;
     }
 
     @Nullable
-    private static ICableReceiver getReceiver(Level level, BlockPos pos, BlockState state) {
-        BlockEntity be = state.getBlock() instanceof IConnectedBlock cb ?
-                cb.findMasterBlockEntity(level, pos, state) : level.getBlockEntity(pos);
-        return be instanceof ICableReceiver r ? r : null;
+    private static Object getDevice(Level level, BlockPos pos, BlockState state) {
+        return state.getBlock() instanceof ICableDeviceProvider b ?
+                b.getCableDevice(level, pos, state) : level.getBlockEntity(pos);
     }
 
-    private static void collectChannels(ServerLevel level, Set<BlockPos> devices, Map<ICableReceiver, Map<UUID, CableChannel>> inputs) {
-        List<CableChannel> channels = new ArrayList<>();
-        for (BlockPos p : devices) {
-            if (level.getBlockEntity(p) instanceof ICableSource source) {
-                source.addChannels(channels);
-            }
-        }
-
-        for (BlockPos p : devices) {
-            ICableReceiver r = getReceiver(level, p, level.getBlockState(p));
-            if (r == null) continue;
-            Map<UUID, CableChannel> map = inputs.computeIfAbsent(r, k -> new LinkedHashMap<>());
-            for (CableChannel f : channels) map.putIfAbsent(f.id(), f);
-        }
+    private record Network(Set<BlockPos> devices, boolean complete) {
     }
+
 }

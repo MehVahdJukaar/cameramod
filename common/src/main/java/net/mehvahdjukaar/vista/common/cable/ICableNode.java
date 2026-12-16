@@ -8,5 +8,5 @@ import java.util.List;
 
 public interface ICableNode {
 
-    void addLinks(Level level, BlockPos pos, BlockState state, List<BlockPos> out);
+    void addConnectedPositions(Level level, BlockPos pos, BlockState state, List<BlockPos> out);
 }

@@ -2,7 +2,6 @@ package net.mehvahdjukaar.vista.common.projector;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
-import net.mehvahdjukaar.vista.common.cable.CableNetwork;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.sable.SableCompat;
@@ -16,6 +15,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+
+import java.util.List;
 
 public class ProjectorBlockEntity extends TVBlockEntity {
 
@@ -56,10 +57,8 @@ public class ProjectorBlockEntity extends TVBlockEntity {
     }
 
     @Override
-    protected void markCablesChanged() {
-        if (level != null) {
-            CableNetwork.markChanged(level, worldPosition);
-        }
+    public List<BlockPos> getCablePositions() {
+        return List.of(worldPosition);
     }
 
     @Override

@@ -21,6 +21,7 @@ import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeMaps;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
+import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.sable.SableCompatClient;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -49,10 +50,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
+
+    private static final UUID OWN_CASSETTE = new UUID(0, 0);
 
     private boolean paused = false;
     private int videoPlaybackTicks = 0;
@@ -147,11 +151,8 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
 
     protected void markCablesChanged() {
         if (level == null || level.isClientSide) return;
-        Direction facing = this.getBlockState().getValue(TVBlock.FACING);
-        for (int x = 0; x < connectedTvsAmount.x(); x++) {
-            for (int y = 0; y < connectedTvsAmount.y(); y++) {
-                CableNetwork.markChanged(level, MthUtils.relativePos(worldPosition, facing, x, y, 0));
-            }
+        for (BlockPos tile : this.getCablePositions()) {
+            CableNetwork.markChanged(level, tile);
         }
     }
 
@@ -162,25 +163,75 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
         this.setChanged();
     }
 
+    //our own cassette is a channel only we can see
+    private List<CableChannel> getChannels() {
+        VideoContent held = VideoContent.of(this.getDisplayedItem());
+        if (held == VideoContent.NONE) {
+            return cableChannels;
+        }
+
+        List<CableChannel> channels = new ArrayList<>();
+        channels.add(new CableChannel(OWN_CASSETTE, held));
+        channels.addAll(cableChannels);
+        return channels;
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        //a new cassette plays right away
+        if (!stack.isEmpty()) {
+            this.tunedChannel = null;
+        }
+        super.setItem(slot, stack);
+    }
+
+    @Override
+    public List<BlockPos> getCablePositions() {
+        Direction facing = this.getBlockState().getValue(TVBlock.FACING);
+        List<BlockPos> tiles = new ArrayList<>();
+        for (int x = 0; x < connectedTvsAmount.x(); x++) {
+            for (int y = 0; y < connectedTvsAmount.y(); y++) {
+                tiles.add(MthUtils.relativePos(worldPosition, facing, x, y, 0));
+            }
+        }
+        return tiles;
+    }
+
     @Nullable
     private CableChannel getTunedChannel() {
         // if (cableChannels.isEmpty()) return null;
+        List<CableChannel> channels = getChannels();
         if (tunedChannel == null) {
-            return cableChannels.isEmpty() ? null : cableChannels.getFirst();
+            return channels.isEmpty() ? null : channels.getFirst();
         }
-        for (CableChannel f : cableChannels) {
-            if (f.id().equals(tunedChannel)) return f;
+        for (CableChannel f : channels) {
+            if (f.id().equals(tunedChannel)) {
+                return f;
+            }
         }
         return null;
     }
 
     private void cycleChannel(Player player) {
-        int next = (cableChannels.indexOf(getTunedChannel()) + 1) % cableChannels.size();
-        this.tunedChannel = cableChannels.get(next).id();
+        List<CableChannel> channels = getChannels();
+        int next = (channels.indexOf(getTunedChannel()) + 1) % channels.size();
+        UUID id = channels.get(next).id();
+        //null so ejecting it falls back to cables
+        this.tunedChannel = (id.equals(OWN_CASSETTE)) ? null : id;
         this.setChanged();
         level.playSound(null, worldPosition, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.6f, 1.4f);
         player.displayClientMessage(Component.translatable("message.vista.television.channel",
-                next + 1, cableChannels.size()), true);
+                next + 1, channels.size()), true);
+    }
+
+    @Nullable
+    public UUID getTunedChannelId() {
+        return this.tunedChannel;
+    }
+
+    public void setTunedChannelId(@Nullable UUID id) {
+        this.tunedChannel = id;
+        this.setChanged();
     }
 
     public boolean isPaused() {
@@ -225,13 +276,14 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
 
     @Override
     public boolean canPlaceItem(int index, ItemStack stack) {
-        return stack.getItem() instanceof ITvCassette;
+        return !CompatHandler.VISTA_AERO && stack.getItem() instanceof ITvCassette;
     }
 
 
     @Override
     public void serverSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.serverSideUpdateWhenChanged(registries);
+
         if (this.refreshContent()) {
             this.paused = false;
             this.videoPlaybackTicks = 0;
@@ -259,8 +311,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
             return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
         }
 
-        boolean switchesChannel = isEmpty && !cableChannels.isEmpty() && !player.isSecondaryUseActive() &&
-                !(stack.getItem() instanceof ITvCassette);
+        List<CableChannel> channels = getChannels();
+        boolean manyChannels = channels.size() > 1;
+        boolean switchesChannel = (manyChannels || isEmpty && !channels.isEmpty()) &&
+                !player.isSecondaryUseActive() && !canPlaceItem(0, stack);
         if (switchesChannel) {
             if (!level.isClientSide) {
                 cycleChannel(player);
@@ -269,7 +323,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
         }
 
         //toggle pause
-        boolean pauseClick = player.isSecondaryUseActive() != CommonConfigs.TV_SNEAK_TO_EJECT.get();
+        //plain clicks change channel here so sneaking has to eject
+        //TODO: remove config and streamline all
+        boolean pauseClick = !manyChannels && (player.isSecondaryUseActive() != CommonConfigs.TV_SNEAK_TO_EJECT.get());
         if (!isEmpty && pauseClick) {
             if (powered) {
                 this.paused = !this.paused;
@@ -489,17 +545,14 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
 
     //true if it changed
     private boolean refreshContent() {
-        ItemStack stack = getDisplayedItem();
-        VideoContent current = stack.isEmpty() ? getCableContent() : VideoContent.of(stack);
+        CableChannel channel = getTunedChannel();
+        VideoContent current;
+        if (channel != null) current = channel.content();
+        else current = getChannels().isEmpty() ? VideoContent.NONE : VideoContent.NOISE;
+
         boolean changed = !current.equals(this.content);
         this.content = current;
         return changed;
-    }
-
-    private VideoContent getCableContent() {
-        if (cableChannels.isEmpty()) return VideoContent.NONE;
-        CableChannel channel = getTunedChannel();
-        return channel == null ? VideoContent.NOISE : channel.content();
     }
 
     private boolean hasEnergy() {

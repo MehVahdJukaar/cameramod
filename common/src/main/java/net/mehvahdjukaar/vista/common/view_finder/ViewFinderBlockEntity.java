@@ -102,6 +102,12 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         CableNetwork.markChanged(level, worldPosition);
     }
 
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        CableNetwork.markChanged(level, worldPosition);
+    }
+
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
