@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import org.apache.commons.lang3.StringUtils;
 
 public class WaveGateScreen extends Screen {
     private static final Component EDIT = Component.translatable("gui.vista.wave_gate.edit");
@@ -75,7 +76,7 @@ public class WaveGateScreen extends Screen {
     @Override
     public void removed() {
         //update this client immediately
-        String str = this.editBox.getValue();
+        String str = StringUtils.strip(this.editBox.getValue().trim(), "\"'");
         //  this.tile.setUrl(str); updated by packet layer
         NetworkHelper.sendToServer(new ServerBoundSyncWaveGatePacket(this.tile.getBlockPos(), str));
     }
