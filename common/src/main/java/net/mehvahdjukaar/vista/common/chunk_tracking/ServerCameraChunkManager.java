@@ -111,17 +111,17 @@ public class ServerCameraChunkManager {
 
     private static Set<GlobalPos> findViewFindersWatchedBy(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        Set<TVBlockEntity> loadedTvs = loadedTvsByDimension.getOrDefault(level.dimension(), Set.of());
         Set<GlobalPos> found = new HashSet<>();
-        collectViewFindersShownByTvs(level, loadedTvs, player.getChunkTrackingView()::isInViewDistance,
+        collectViewFindersShownByTvs(player, level, player.getChunkTrackingView()::isInViewDistance,
                 found, new HashSet<>(), 0);
         return found;
     }
 
-    private static void collectViewFindersShownByTvs(ServerLevel level, Set<TVBlockEntity> loadedTvs,
+    private static void collectViewFindersShownByTvs(ServerPlayer player, ServerLevel level,
                                                      BiPredicate<Integer, Integer> isChunkInArea,
                                                      Set<GlobalPos> found, Set<TVBlockEntity> visitedTvs, int chainDepth) {
         if (chainDepth >= MAX_TV_CHAIN_DEPTH) return;
+        Set<TVBlockEntity> loadedTvs = loadedTvsByDimension.getOrDefault(level.dimension(), Set.of());
         BroadcastManager broadcasts = BroadcastManager.getInstance(level);
         List<GlobalPos> foundAtThisDepth = new ArrayList<>();
 
@@ -132,22 +132,25 @@ public class ServerCameraChunkManager {
             if (tvChunk == null || !isChunkInArea.test(tvChunk.x, tvChunk.z)) continue;
             visitedTvs.add(tv);
 
-            GlobalPos viewFinder = findViewFinderToSend(tv, broadcasts, level, isChunkInArea);
+            GlobalPos viewFinder = findViewFinderToSend(player, tv, broadcasts, level, isChunkInArea);
             if (viewFinder == null) continue;
             if (found.add(viewFinder)) foundAtThisDepth.add(viewFinder);
         }
 
         for (GlobalPos viewFinder : foundAtThisDepth) {
-            if (!viewFinder.dimension().equals(level.dimension())) continue;
+            ServerLevel finderLevel = level.getServer().getLevel(viewFinder.dimension());
+            if (finderLevel == null) {
+                continue;
+            }
             ChunkPos center = new ChunkPos(viewFinder.pos());
             BiPredicate<Integer, Integer> isNearViewFinder = (x, z) -> center.getChessboardDistance(x, z) <= CHAINED_TV_SCAN_RADIUS;
-            collectViewFindersShownByTvs(level, loadedTvs, isNearViewFinder, found, visitedTvs, chainDepth + 1);
+            collectViewFindersShownByTvs(player, finderLevel, isNearViewFinder, found, visitedTvs, chainDepth + 1);
         }
     }
 
     @Nullable
-    private static GlobalPos findViewFinderToSend(TVBlockEntity tv, BroadcastManager broadcasts, ServerLevel tvLevel,
-                                                  BiPredicate<Integer, Integer> isChunkInArea) {
+    private static GlobalPos findViewFinderToSend(ServerPlayer player, TVBlockEntity tv, BroadcastManager broadcasts,
+                                                  ServerLevel tvLevel, BiPredicate<Integer, Integer> isChunkInArea) {
         UUID feedId = tv.getViewingFeedId();
         if (feedId == null) return null;
         IBroadcastLocation feedLocation = broadcasts.getFeedLocationById(feedId);
@@ -164,7 +167,11 @@ public class ServerCameraChunkManager {
         //sable syncs sublevels by 3d distance. one in view distance can still be too high up
         boolean onSubLevel = feedLocation instanceof LevelBEBroadcastLocation be
                 && SableCompat.isOnSubLevel(viewFinderLevel, be.globalPos().pos());
-        boolean alreadyBeingSent = !onSubLevel && viewFinderLevel == tvLevel && isChunkInArea.test(chunk.x, chunk.z);
+
+        boolean nearTv = viewFinderLevel == tvLevel && isChunkInArea.test(chunk.x, chunk.z);
+        boolean nearPlayer = viewFinderLevel == player.level() && player.getChunkTrackingView().isInViewDistance(chunk.x, chunk.z);
+        boolean alreadySeen = nearTv || nearPlayer;
+        boolean alreadyBeingSent = !onSubLevel && alreadySeen;
         if (alreadyBeingSent) return null;
         return GlobalPos.of(viewFinder.dimension(), chunk.getWorldPosition());
     }
