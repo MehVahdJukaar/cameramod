@@ -2,23 +2,21 @@ package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
-import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
-import net.mehvahdjukaar.vista.common.cassette.CassetteItem;
-import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeItem;
+import net.mehvahdjukaar.vista.common.broadcast.FeedSignal;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.NotNull;
 
+//how to play something. client only
 public interface IVideoSource {
 
     IVideoSource EMPTY = new Empty();
@@ -56,17 +54,14 @@ public interface IVideoSource {
         return ScreenFit.FILL;
     }
 
-    static IVideoSource create(ItemStack stack) {
-        //we could have also implemented in the item but its better separation like this
-        if (stack.getItem() instanceof CassetteItem) {
-            var tape = stack.get(VistaMod.CASSETTE_TAPE_COMPONENT.get());
-            if (tape != null) return new CassetteTapeVideoSource(tape);
-        } else if (stack.getItem() instanceof PictureTapeItem) {
-            return new PictureTapeVideoSource(stack);
-        } else if (stack.has(VistaMod.LINKED_FEED_COMPONENT.get())) {
-            return new BroadcastVideoSource(stack.get(VistaMod.LINKED_FEED_COMPONENT.get()));
-        }
-        return stack.isEmpty() ? EMPTY : NO_SIGNAL;
+    static IVideoSource create(FeedSignal signal) {
+        return switch (signal) {
+            case FeedSignal.None none -> EMPTY;
+            case FeedSignal.Noise noise -> NO_SIGNAL;
+            case FeedSignal.Live live -> new BroadcastVideoSource(live.feedId());
+            case FeedSignal.Cassette cassette -> new CassetteTapeVideoSource(cassette.tape());
+            case FeedSignal.Pictures pictures -> new PictureTapeVideoSource(pictures.content());
+        };
     }
 
     class Empty implements IVideoSource {

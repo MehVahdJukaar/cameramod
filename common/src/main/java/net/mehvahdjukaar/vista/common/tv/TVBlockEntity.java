@@ -10,12 +10,12 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaPlatStuff;
 import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.common.ScreenRect;
+import net.mehvahdjukaar.vista.common.broadcast.FeedSignal;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
 import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.mob_gaze.TVEndermanLook;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
-import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeItem;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeMaps;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
@@ -186,7 +186,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     public void clientSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.clientSideUpdateWhenChanged(registries);
         this.videoSource.updateAudio(this, false);
-        this.videoSource = IVideoSource.create(this.getDisplayedItem());
+        this.videoSource = IVideoSource.create(this.getSignal());
         this.videoPlaybackTicks = 0;
     }
 
@@ -416,8 +416,13 @@ public class TVBlockEntity extends ItemDisplayTile {
             return this.videoSource instanceof IBroadcastSource bc ? bc.getBroadcastUUID() : null;
         } else {
             if (!hasEnergy()) return null;
-            return getDisplayedItem().get(VistaMod.LINKED_FEED_COMPONENT.get());
+            return getSignal() instanceof FeedSignal.Live(UUID feedId) ? feedId : null;
         }
+    }
+
+    //TODO: cache
+    public FeedSignal getSignal() {
+        return FeedSignal.of(getDisplayedItem());
     }
 
     private boolean hasEnergy() {
@@ -440,12 +445,10 @@ public class TVBlockEntity extends ItemDisplayTile {
             lastSentMapFrame = -1;
             return;
         }
-        ItemStack displayed = getDisplayedItem();
-        if (!(displayed.getItem() instanceof PictureTapeItem)) {
+        if (!(getSignal() instanceof FeedSignal.Pictures(PictureTapeContent content))) {
             lastSentMapFrame = -1;
             return;
         }
-        PictureTapeContent content = PictureTapeItem.getContent(displayed);
         int count = content.size();
         if (count == 0) return;
         int speed = Math.max(1, content.playbackSpeed());

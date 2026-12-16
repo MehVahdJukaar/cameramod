@@ -7,7 +7,6 @@ import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.client.ui.picture_tape.PictureTapeRenderers;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
-import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeItem;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
@@ -24,8 +23,7 @@ public class PictureTapeVideoSource implements IVideoSource {
     private final int playSpeed;
     private ItemStack shownPicture = ItemStack.EMPTY;
 
-    public PictureTapeVideoSource(ItemStack tape) {
-        PictureTapeContent content = PictureTapeItem.getContent(tape);
+    public PictureTapeVideoSource(PictureTapeContent content) {
         this.pictures = content.pictures().toList();
         this.playSpeed = Math.max(1, content.playbackSpeed());
     }
