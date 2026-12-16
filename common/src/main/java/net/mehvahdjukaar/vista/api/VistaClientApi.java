@@ -1,4 +1,4 @@
-package net.mehvahdjukaar.vista.api.client;
+package net.mehvahdjukaar.vista.api;
 
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
