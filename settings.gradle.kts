@@ -17,3 +17,5 @@ configure<HelperExtension> {
 }
 
 include("common", "fabric", "neoforge")
+
+if (file("vista-aero/build.gradle.kts").exists()) include("vista-aero")

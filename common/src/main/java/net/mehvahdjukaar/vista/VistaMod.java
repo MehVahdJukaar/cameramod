@@ -45,6 +45,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.RegistryFixedCodec;
 import net.minecraft.resources.ResourceKey;
@@ -68,6 +69,7 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -106,6 +108,11 @@ public class VistaMod {
                     () -> BroadcastManager.CODEC, () -> BroadcastManager.STREAM_CODEC, false);
 
     public static final ResourceLocation CINEMA_ADVANCEMENT = res("absolute_cinema");
+
+    @Nullable
+    public static final RegSupplier<CreativeModeTab> MOD_TAB = !CompatHandler.VISTA_AERO ? null :
+            RegHelper.registerCreativeModeTab(res("vista"), c -> c.title(Component.translatable("tab.vista.vista"))
+                    .icon(() -> VistaMod.TV.get().asItem().getDefaultInstance()));
 
     public static final Supplier<Block> TV = RegHelper.registerBlock(res("television"),
             () -> new TVBlock(Block.Properties.of()
@@ -307,21 +314,29 @@ public class VistaMod {
             "c", "music_discs"));
 
     private static void addItemsToTabs(RegHelper.ItemToTabEvent event) {
+        boolean ownTab = MOD_TAB != null;
+        var redstone = ownTab ? MOD_TAB.getKey() : CreativeModeTabs.REDSTONE_BLOCKS;
+        var functional = ownTab ? MOD_TAB.getKey() : CreativeModeTabs.FUNCTIONAL_BLOCKS;
+        var tools = ownTab ? MOD_TAB.getKey() : CreativeModeTabs.TOOLS_AND_UTILITIES;
+
         if (CommonConfigs.isViewFinderEnabled()) {
-            event.add(CreativeModeTabs.REDSTONE_BLOCKS, VIEWFINDER.get());
+            event.add(redstone, VIEWFINDER.get());
         }
         if (CommonConfigs.isTvEnabled()) {
-            event.add(CreativeModeTabs.REDSTONE_BLOCKS, TV.get());
+            event.add(redstone, TV.get());
         }
         //event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, PROJECTOR.get());
         if (CommonConfigs.isProjectorEnabled()) {
-            event.add(CreativeModeTabs.REDSTONE_BLOCKS, PROJECTOR.get());
+            event.add(redstone, PROJECTOR.get());
         }
         if (CommonConfigs.isMirrorEnabled()) {
-            event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, MIRROR.get());
+            event.add(functional, MIRROR.get());
         }
         if (CommonConfigs.isCrystallineEnabled()) {
-            event.addAfter(CreativeModeTabs.INGREDIENTS, (i) -> i.is(Items.NAUTILUS_SHELL), CRYSTALLINE.get());
+            if (ownTab) event.add(MOD_TAB.getKey(), CRYSTALLINE.get());
+            else {
+                event.addAfter(CreativeModeTabs.INGREDIENTS, (i) -> i.is(Items.NAUTILUS_SHELL), CRYSTALLINE.get());
+            }
         }
         if (CommonConfigs.isCassetteEnabled()) {
             CreativeModeTab.ItemDisplayParameters parameters = event.getParameters();
@@ -329,17 +344,21 @@ public class VistaMod {
                 if (v.is(SUPPORTER_TAPES_TAG)) continue;
                 ItemStack stack = CASSETTE.get().getDefaultInstance();
                 stack.set(CASSETTE_TAPE_COMPONENT.get(), v);
-                event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, stack);
+                event.add(tools, stack);
             }
-            event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, HOLLOW_CASSETTE.get());
+            event.add(tools, HOLLOW_CASSETTE.get());
         }
         if (CommonConfigs.isPictureTapeEnabled()) {
-            event.add(CreativeModeTabs.TOOLS_AND_UTILITIES, PICTURE_TAPE.get());
+            event.add(tools, PICTURE_TAPE.get());
         }
-        event.addAfter(CreativeModeTabs.TOOLS_AND_UTILITIES, i -> i.is(C_MUSIC_DISCS), SOJOURN_MUSIC_DISC.get());
+        if (ownTab) {
+            event.add(tools, SOJOURN_MUSIC_DISC.get());
+        } else {
+            event.addAfter(tools, i -> i.is(C_MUSIC_DISCS), SOJOURN_MUSIC_DISC.get());
+        }
 
         if (CommonConfigs.isWaveGateCraftable()) {
-            event.add(CreativeModeTabs.REDSTONE_BLOCKS, WAVE_GATE.get());
+            event.add(redstone, WAVE_GATE.get());
         } else {
             if (event.getTab().hasAnyItems()) {
                 event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());

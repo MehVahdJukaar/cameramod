@@ -7,6 +7,18 @@ neoforge {
     accessWidener(project(":common"))
 }
 
+if (findProject(":vista-aero") != null) {
+    evaluationDependsOn(":vista-aero")
+    tasks.named("classes") { dependsOn(":vista-aero:classes") }
+    neoForge {
+        mods {
+            register("vista_aero") {
+                sourceSet(project(":vista-aero").sourceSets["main"])
+            }
+        }
+    }
+}
+
 val moonlight_version: String by extra
 val supplementaries_version: String by extra
 val mixin_squared_version: String by extra
