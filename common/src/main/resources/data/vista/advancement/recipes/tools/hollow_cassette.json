@@ -2,13 +2,13 @@
   "fabric:load_conditions": [
     {
       "condition": "vista:flag",
-      "flag": "cassettes"
+      "flag": "hollow_cassettes"
     }
   ],
   "neoforge:conditions": [
     {
       "type": "vista:flag",
-      "flag": "cassettes"
+      "flag": "hollow_cassettes"
     }
   ],
   "parent": "minecraft:recipes/root",

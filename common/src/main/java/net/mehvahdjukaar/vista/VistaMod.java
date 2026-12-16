@@ -325,7 +325,11 @@ public class VistaMod {
 
         RegHelper.addItemsToTabsRegistration(VistaMod::addItemsToTabs);
         RegHelper.registerSimpleRecipeCondition(VistaMod.res("flag"),
-                s -> s.equals("wave_gate") ? CommonConfigs.isWaveGateCraftable() : CommonConfigs.SPEC.isFeatureEnabled(s));
+                s -> switch (s) {
+                    case "wave_gate" -> CommonConfigs.isWaveGateCraftable();
+                    case "hollow_cassettes" -> CommonConfigs.isCassetteEnabled() && !CompatHandler.VISTA_AERO;
+                    default -> CommonConfigs.SPEC.isFeatureEnabled(s);
+                });
 
         if (PlatHelper.getPhysicalSide().isClient()) {
             VistaModClient.init();
@@ -371,7 +375,7 @@ public class VistaMod {
                 stack.set(CASSETTE_TAPE_COMPONENT.get(), v);
                 event.add(tools, stack);
             }
-            event.add(tools, HOLLOW_CASSETTE.get());
+            if (!CompatHandler.VISTA_AERO) event.add(tools, HOLLOW_CASSETTE.get());
         }
         if (CommonConfigs.isPictureTapeEnabled()) {
             event.add(tools, PICTURE_TAPE.get());
