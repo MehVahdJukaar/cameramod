@@ -85,6 +85,7 @@ public class IrisCompat {
     private static WeakReference<RenderTarget> lastFeedCanvas = new WeakReference<>(null);
     @Nullable
     private static ShaderStorageBufferHolder mainSsboHolder = null;
+    private static boolean feedRanIrisPipeline = false;
 
     public static void onFeedCanvasBound(RenderTarget canvas) {
         if (lastFeedCanvas.get() == canvas) return;
@@ -191,7 +192,9 @@ public class IrisCompat {
 
     //iris binds ssbos when a pipeline begins, feed pipeline leaves its bound
     public static void onBeforeBeginLevelRendering(@Nullable ShaderStorageBufferHolder holder) {
-        if (!VISTA_RENDERING.get()) {
+        if (VISTA_RENDERING.get()) {
+            feedRanIrisPipeline = true;
+        } else {
             mainSsboHolder = holder;
         }
         if (holder != null) {
@@ -204,9 +207,10 @@ public class IrisCompat {
     public static void restoreMainSsbos() {
         if (mainSsboHolder != null) {
             mainSsboHolder.setupBuffers();
-        } else {
+        } else if (feedRanIrisPipeline) {
             unbindSsbos();
         }
+        feedRanIrisPipeline = false;
     }
 
     public static void onPipelineDestroyed() {
