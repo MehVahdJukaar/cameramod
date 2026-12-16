@@ -3,6 +3,7 @@ package net.mehvahdjukaar.vista.common.chunk_tracking;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.VistaApi;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
@@ -110,20 +111,47 @@ public class ServerCameraChunkManager {
     }
 
     private static Set<GlobalPos> findViewFindersWatchedBy(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
         Set<GlobalPos> found = new HashSet<>();
-        collectViewFindersShownByTvs(player, level, player.getChunkTrackingView()::isInViewDistance,
-                found, new HashSet<>(), 0);
+        Set<TVBlockEntity> visitedTvs = new HashSet<>();
+        List<GlobalPos> foundAtThisDepth = new ArrayList<>();
+        //with portals and such tvs can be seen in any dimension
+        Iterable<ServerLevel> levels = VistaApi.hasExtraChunkViews() ?
+                player.getServer().getAllLevels() : List.of(player.serverLevel());
+
+        for (ServerLevel level : levels) {
+            foundAtThisDepth.addAll(collectViewFindersShownByTvs(player, level,
+                    (x, z) -> canPlayerSeeChunk(player, level.dimension(), x, z), found, visitedTvs));
+        }
+
+        //chained ones only after all the directly seen ones otherwise they could eat their depth
+        for (int depth = 1; depth < MAX_TV_CHAIN_DEPTH; depth++) {
+            List<GlobalPos> foundNext = new ArrayList<>();
+            for (GlobalPos viewFinder : foundAtThisDepth) {
+                ServerLevel finderLevel = player.getServer().getLevel(viewFinder.dimension());
+                if (finderLevel == null) continue;
+
+                ChunkPos center = new ChunkPos(viewFinder.pos());
+                BiPredicate<Integer, Integer> finder = (x, z) -> center.getChessboardDistance(x, z) <= CHAINED_TV_SCAN_RADIUS;
+                foundNext.addAll(collectViewFindersShownByTvs(player, finderLevel, finder, found, visitedTvs));
+            }
+            foundAtThisDepth = foundNext;
+        }
         return found;
     }
 
-    private static void collectViewFindersShownByTvs(ServerPlayer player, ServerLevel level,
-                                                     BiPredicate<Integer, Integer> isChunkInArea,
-                                                     Set<GlobalPos> found, Set<TVBlockEntity> visitedTvs, int chainDepth) {
-        if (chainDepth >= MAX_TV_CHAIN_DEPTH) return;
+    private static boolean canPlayerSeeChunk(ServerPlayer player, ResourceKey<Level> dimension, int x, int z) {
+        if (player.level().dimension() == dimension && player.getChunkTrackingView().isInViewDistance(x, z)) {
+            return true;
+        }
+        return VistaApi.isSeenThroughExtraView(player, dimension, x, z);
+    }
+
+    private static List<GlobalPos> collectViewFindersShownByTvs(ServerPlayer player, ServerLevel level,
+                                                                BiPredicate<Integer, Integer> isChunkInArea,
+                                                                Set<GlobalPos> found, Set<TVBlockEntity> visitedTvs) {
         Set<TVBlockEntity> loadedTvs = loadedTvsByDimension.getOrDefault(level.dimension(), Set.of());
         BroadcastManager broadcasts = BroadcastManager.getInstance(level);
-        List<GlobalPos> foundAtThisDepth = new ArrayList<>();
+        List<GlobalPos> newOnes = new ArrayList<>();
 
         for (TVBlockEntity tv : loadedTvs) {
             if (tv.isRemoved() || visitedTvs.contains(tv)) continue;
@@ -134,18 +162,11 @@ public class ServerCameraChunkManager {
 
             GlobalPos viewFinder = findViewFinderToSend(player, tv, broadcasts, level, isChunkInArea);
             if (viewFinder == null) continue;
-            if (found.add(viewFinder)) foundAtThisDepth.add(viewFinder);
-        }
-
-        for (GlobalPos viewFinder : foundAtThisDepth) {
-            ServerLevel finderLevel = level.getServer().getLevel(viewFinder.dimension());
-            if (finderLevel == null) {
-                continue;
+            if (found.add(viewFinder)) {
+                newOnes.add(viewFinder);
             }
-            ChunkPos center = new ChunkPos(viewFinder.pos());
-            BiPredicate<Integer, Integer> isNearViewFinder = (x, z) -> center.getChessboardDistance(x, z) <= CHAINED_TV_SCAN_RADIUS;
-            collectViewFindersShownByTvs(player, finderLevel, isNearViewFinder, found, visitedTvs, chainDepth + 1);
         }
+        return newOnes;
     }
 
     @Nullable
@@ -169,7 +190,7 @@ public class ServerCameraChunkManager {
                 && SableCompat.isOnSubLevel(viewFinderLevel, be.globalPos().pos());
 
         boolean nearTv = viewFinderLevel == tvLevel && isChunkInArea.test(chunk.x, chunk.z);
-        boolean nearPlayer = viewFinderLevel == player.level() && player.getChunkTrackingView().isInViewDistance(chunk.x, chunk.z);
+        boolean nearPlayer = canPlayerSeeChunk(player, viewFinder.dimension(), chunk.x, chunk.z);
         boolean alreadySeen = nearTv || nearPlayer;
         boolean alreadyBeingSent = !onSubLevel && alreadySeen;
         if (alreadyBeingSent) return null;

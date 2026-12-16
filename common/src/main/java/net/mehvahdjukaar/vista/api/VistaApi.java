@@ -1,7 +1,48 @@
 package net.mehvahdjukaar.vista.api;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.ApiStatus;
+
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
  * Stable public api. Use this class to interact with vista internals
  */
 public class VistaApi {
+
+    private static final List<ExtraChunkView> EXTRA_CHUNK_VIEWS = new CopyOnWriteArrayList<>();
+
+    /**
+     * For mods that let players see chunks vanilla chunk tracking doesnt know about
+     * Useful for tvs and view finder discovery
+     */
+    public static void registerExtraChunkView(ExtraChunkView view) {
+        EXTRA_CHUNK_VIEWS.add(view);
+    }
+
+
+    @ApiStatus.Internal
+    public static boolean hasExtraChunkViews() {
+        return !EXTRA_CHUNK_VIEWS.isEmpty();
+    }
+
+    @ApiStatus.Internal
+    public static boolean isSeenThroughExtraView(ServerPlayer player, ResourceKey<Level> dimension, int x, int z) {
+        for (var v : EXTRA_CHUNK_VIEWS) {
+            if (v.canSeeChunk(player, dimension, x, z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public interface ExtraChunkView {
+        /**
+         * True if the player sees this chunk through something other than their own view distance
+         */
+        boolean canSeeChunk(ServerPlayer player, ResourceKey<Level> dimension, int x, int z);
+    }
 }
