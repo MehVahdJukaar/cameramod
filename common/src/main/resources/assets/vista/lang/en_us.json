@@ -40,6 +40,7 @@
   "subtitles.vista.hollow_cassette.link": "Cassette Linked",
   "subtitles.vista.television.turn_on": "Television On",
   "subtitles.vista.television.turn_off": "Television Off",
+  "message.vista.television.channel": "Channel %1$s/%2$s",
   "message.vista.viewfinder.control": "Press %1$s to Dismount, %2$s to Lock/Unlock",
   "gui.vista.viewfinder.view": "Look through",
   "item.vista.music_disc_sojourn": "Music Disc",

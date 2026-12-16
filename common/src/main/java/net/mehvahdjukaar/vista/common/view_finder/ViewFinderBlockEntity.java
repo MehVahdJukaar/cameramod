@@ -9,6 +9,9 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.client.video_source.LiveFeedVideoSource;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
+import net.mehvahdjukaar.vista.common.cable.CableChannel;
+import net.mehvahdjukaar.vista.common.cable.CableNetwork;
+import net.mehvahdjukaar.vista.common.cable.ICableSource;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.sable.SableCompat;
@@ -42,9 +45,10 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.List;
 import java.util.UUID;
 
-public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserInteractable, IBroadcastSource {
+public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserInteractable, IBroadcastSource, ICableSource {
 
     public static final int MAX_ZOOM = 44;
 
@@ -95,6 +99,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
             this.referenceFrame = new SubLevelReferenceFrame(this);
         }
         this.ensureLinked(level, LevelBEBroadcastLocation.of(this));
+        CableNetwork.markChanged(level, worldPosition);
     }
 
 
@@ -172,6 +177,11 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
 
     public void setLocked(boolean b) {
         this.locked = b;
+    }
+
+    @Override
+    public void addChannels(List<CableChannel> channels) {
+        channels.add(CableChannel.live(myUUID));
     }
 
     public UUID getBroadcastUUID() {

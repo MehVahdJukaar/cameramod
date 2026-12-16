@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.common.projector;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.common.cable.CableNetwork;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.sable.SableCompat;
@@ -52,6 +53,13 @@ public class ProjectorBlockEntity extends TVBlockEntity {
     @Override
     public BlockPos getNearestScreenTile(Vec3 pos) {
         return worldPosition;
+    }
+
+    @Override
+    protected void markCablesChanged() {
+        if (level != null) {
+            CableNetwork.markChanged(level, worldPosition);
+        }
     }
 
     @Override

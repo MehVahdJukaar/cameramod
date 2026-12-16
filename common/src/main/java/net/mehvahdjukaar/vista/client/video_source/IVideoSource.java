@@ -5,7 +5,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
-import net.mehvahdjukaar.vista.common.broadcast.FeedSignal;
+import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
@@ -54,13 +54,13 @@ public interface IVideoSource {
         return ScreenFit.FILL;
     }
 
-    static IVideoSource create(FeedSignal signal) {
-        return switch (signal) {
-            case FeedSignal.None none -> EMPTY;
-            case FeedSignal.Noise noise -> NO_SIGNAL;
-            case FeedSignal.Live live -> new BroadcastVideoSource(live.feedId());
-            case FeedSignal.Cassette cassette -> new CassetteTapeVideoSource(cassette.tape());
-            case FeedSignal.Pictures pictures -> new PictureTapeVideoSource(pictures.content());
+    static IVideoSource create(VideoContent content) {
+        return switch (content) {
+            case VideoContent.None none -> EMPTY;
+            case VideoContent.Noise noise -> NO_SIGNAL;
+            case VideoContent.Live live -> new BroadcastVideoSource(live.feedId());
+            case VideoContent.Cassette cassette -> new CassetteTapeVideoSource(cassette.tape());
+            case VideoContent.Pictures pictures -> new PictureTapeVideoSource(pictures.content());
         };
     }
 

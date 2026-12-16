@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import net.mehvahdjukaar.moonlight.api.misc.*;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
@@ -9,6 +10,7 @@ import net.mehvahdjukaar.vista.common.ModLootOverrides;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastLocationType;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
+import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.common.cassette.CassetteItem;
 import net.mehvahdjukaar.vista.common.cassette.CassetteTape;
 import net.mehvahdjukaar.vista.common.cassette.CassetteTapeLootFunction;
@@ -101,6 +103,29 @@ public class VistaMod {
     public static final Supplier<BroadcastLocationType> LEVEL_BE_BROADCAST =
             RegHelper.register(res("level_be_location"),
                     () -> LevelBEBroadcastLocation.TYPE, BROADCAST_LOCATION_REGISTRY.key());
+
+    public static final Registry<MapCodec<? extends VideoContent>> VIDEO_CONTENT_REGISTRY =
+            RegHelper.registerRegistry(res("video_content"), true);
+
+    public static final Supplier<MapCodec<? extends VideoContent>> NONE_CONTENT =
+            RegHelper.register(res("none"),
+                    () -> VideoContent.None.CODEC, VIDEO_CONTENT_REGISTRY.key());
+
+    public static final Supplier<MapCodec<? extends VideoContent>> NOISE_CONTENT =
+            RegHelper.register(res("noise"),
+                    () -> VideoContent.Noise.CODEC, VIDEO_CONTENT_REGISTRY.key());
+
+    public static final Supplier<MapCodec<? extends VideoContent>> LIVE_CONTENT =
+            RegHelper.register(res("live"),
+                    () -> VideoContent.Live.CODEC, VIDEO_CONTENT_REGISTRY.key());
+
+    public static final Supplier<MapCodec<? extends VideoContent>> CASSETTE_CONTENT =
+            RegHelper.register(res("cassette"),
+                    () -> VideoContent.Cassette.CODEC, VIDEO_CONTENT_REGISTRY.key());
+
+    public static final Supplier<MapCodec<? extends VideoContent>> PICTURES_CONTENT =
+            RegHelper.register(res("pictures"),
+                    () -> VideoContent.Pictures.CODEC, VIDEO_CONTENT_REGISTRY.key());
 
 
     public static final WorldSavedDataType<BroadcastManager> VIEWFINDER_CONNECTION =

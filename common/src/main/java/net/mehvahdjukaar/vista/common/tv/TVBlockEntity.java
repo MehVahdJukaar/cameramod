@@ -10,7 +10,10 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaPlatStuff;
 import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.common.ScreenRect;
-import net.mehvahdjukaar.vista.common.broadcast.FeedSignal;
+import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
+import net.mehvahdjukaar.vista.common.cable.CableChannel;
+import net.mehvahdjukaar.vista.common.cable.CableNetwork;
+import net.mehvahdjukaar.vista.common.cable.ICableReceiver;
 import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.mob_gaze.TVEndermanLook;
@@ -23,10 +26,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -47,13 +52,16 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-public class TVBlockEntity extends ItemDisplayTile {
+public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
 
     private boolean paused = false;
     private int videoPlaybackTicks = 0;
     private boolean showsTime = false;
     private int lastSentMapFrame = -1;
-    private FeedSignal signal = FeedSignal.NONE;
+    private VideoContent content = VideoContent.NONE;
+    private List<CableChannel> cableChannels = List.of();
+    @Nullable
+    private UUID tunedChannel;
 
     //client, I think
     private IVideoSource videoSource = IVideoSource.EMPTY;
@@ -87,6 +95,13 @@ public class TVBlockEntity extends ItemDisplayTile {
         compound.putBoolean("ShowsTime", showsTime);
         compound.putBoolean("HasEnergy", hasEnergy);
         compound.putBoolean("HasSpeaker", hasSpeaker);
+        if (!cableChannels.isEmpty()) {
+            compound.put("CableChannels", CableChannel.CODEC.listOf()
+                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), cableChannels).getOrThrow());
+        }
+        if (tunedChannel != null) {
+            compound.putUUID("TunedChannel", tunedChannel);
+        }
     }
 
     @Override
@@ -104,7 +119,11 @@ public class TVBlockEntity extends ItemDisplayTile {
         this.showsTime = tag.getBoolean("ShowsTime");
         this.hasEnergy = tag.getBoolean("HasEnergy");
         this.hasSpeaker = tag.getBoolean("HasSpeaker");
-        this.refreshSignal();
+        this.cableChannels = !tag.contains("CableChannels") ? List.of() : CableChannel.CODEC.listOf()
+                .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("CableChannels"))
+                .result().orElse(List.of());
+        this.tunedChannel = tag.hasUUID("TunedChannel") ? tag.getUUID("TunedChannel") : null;
+        this.refreshContent();
     }
 
     public boolean showsTime() {
@@ -123,6 +142,45 @@ public class TVBlockEntity extends ItemDisplayTile {
 
     public void setConnectionSize(Vec2i size) {
         this.connectedTvsAmount = size;
+        this.markCablesChanged();
+    }
+
+    protected void markCablesChanged() {
+        if (level == null || level.isClientSide) return;
+        Direction facing = this.getBlockState().getValue(TVBlock.FACING);
+        for (int x = 0; x < connectedTvsAmount.x(); x++) {
+            for (int y = 0; y < connectedTvsAmount.y(); y++) {
+                CableNetwork.markChanged(level, MthUtils.relativePos(worldPosition, facing, x, y, 0));
+            }
+        }
+    }
+
+    @Override
+    public void setCableChannels(List<CableChannel> channels) {
+        if (channels.equals(cableChannels)) return;
+        this.cableChannels = List.copyOf(channels);
+        this.setChanged();
+    }
+
+    @Nullable
+    private CableChannel getTunedChannel() {
+        // if (cableChannels.isEmpty()) return null;
+        if (tunedChannel == null) {
+            return cableChannels.isEmpty() ? null : cableChannels.getFirst();
+        }
+        for (CableChannel f : cableChannels) {
+            if (f.id().equals(tunedChannel)) return f;
+        }
+        return null;
+    }
+
+    private void cycleChannel(Player player) {
+        int next = (cableChannels.indexOf(getTunedChannel()) + 1) % cableChannels.size();
+        this.tunedChannel = cableChannels.get(next).id();
+        this.setChanged();
+        level.playSound(null, worldPosition, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.6f, 1.4f);
+        player.displayClientMessage(Component.translatable("message.vista.television.channel",
+                next + 1, cableChannels.size()), true);
     }
 
     public boolean isPaused() {
@@ -174,7 +232,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     @Override
     public void serverSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.serverSideUpdateWhenChanged(registries);
-        if (this.refreshSignal()) {
+        if (this.refreshContent()) {
             this.paused = false;
             this.videoPlaybackTicks = 0;
         }
@@ -183,9 +241,9 @@ public class TVBlockEntity extends ItemDisplayTile {
     @Override
     public void clientSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.clientSideUpdateWhenChanged(registries);
-        this.refreshSignal();
+        this.refreshContent();
         this.videoSource.updateAudio(this, false);
-        this.videoSource = IVideoSource.create(this.signal);
+        this.videoSource = IVideoSource.create(this.content);
         this.videoPlaybackTicks = 0;
     }
 
@@ -198,6 +256,15 @@ public class TVBlockEntity extends ItemDisplayTile {
         if (stack.is(Items.CLOCK)) {
             this.showsTime = !this.showsTime;
             this.setChanged();
+            return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
+        }
+
+        boolean switchesChannel = isEmpty && !cableChannels.isEmpty() && !player.isSecondaryUseActive() &&
+                !(stack.getItem() instanceof ITvCassette);
+        if (switchesChannel) {
+            if (!level.isClientSide) {
+                cycleChannel(player);
+            }
             return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
         }
 
@@ -248,6 +315,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     @VirtualOverride("neoforge")
     public void onLoad() {
         ServerCameraChunkManager.trackTv(this);
+        this.markCablesChanged();
     }
 
     @VirtualOverride("neoforge")
@@ -260,6 +328,7 @@ public class TVBlockEntity extends ItemDisplayTile {
         super.setLevel(level);
         if (PlatHelper.getPlatform().isFabric()) {
             ServerCameraChunkManager.trackTv(this);
+            this.markCablesChanged();
         }
     }
 
@@ -411,19 +480,26 @@ public class TVBlockEntity extends ItemDisplayTile {
         if (this.isPaused() || !isPowered() || !hasEnergy()) {
             return null;
         }
-        return signal instanceof FeedSignal.Live(UUID feedId) ? feedId : null;
+        return content instanceof VideoContent.Live(UUID feedId) ? feedId : null;
     }
 
-    public FeedSignal getSignal() {
-        return signal;
+    public VideoContent getContent() {
+        return content;
     }
 
     //true if it changed
-    private boolean refreshSignal() {
-        FeedSignal current = FeedSignal.of(getDisplayedItem());
-        boolean changed = !current.equals(this.signal);
-        this.signal = current;
+    private boolean refreshContent() {
+        ItemStack stack = getDisplayedItem();
+        VideoContent current = stack.isEmpty() ? getCableContent() : VideoContent.of(stack);
+        boolean changed = !current.equals(this.content);
+        this.content = current;
         return changed;
+    }
+
+    private VideoContent getCableContent() {
+        if (cableChannels.isEmpty()) return VideoContent.NONE;
+        CableChannel channel = getTunedChannel();
+        return channel == null ? VideoContent.NOISE : channel.content();
     }
 
     private boolean hasEnergy() {
@@ -446,18 +522,18 @@ public class TVBlockEntity extends ItemDisplayTile {
             lastSentMapFrame = -1;
             return;
         }
-        if (!(signal instanceof FeedSignal.Pictures(PictureTapeContent content))) {
+        if (!(content instanceof VideoContent.Pictures(PictureTapeContent pictures))) {
             lastSentMapFrame = -1;
             return;
         }
-        int count = content.size();
+        int count = pictures.size();
         if (count == 0) return;
-        int speed = Math.max(1, content.playbackSpeed());
+        int speed = Math.max(1, pictures.playbackSpeed());
         int frame = (videoPlaybackTicks / speed) % count;
         if (frame == lastSentMapFrame) return;
         lastSentMapFrame = frame;
 
-        List<ItemStack> pics = content.pictures().toList();
+        List<ItemStack> pics = pictures.pictures().toList();
         ItemStack current = pics.get(frame);
         ItemStack next = pics.get((frame + 1) % count);
         for (ServerPlayer sp : serverLevel.players()) {

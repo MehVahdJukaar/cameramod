@@ -7,6 +7,9 @@ import net.mehvahdjukaar.vista.client.ui.WaveGateScreen;
 import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.client.video_source.WebUrlVideoSource;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
+import net.mehvahdjukaar.vista.common.cable.CableChannel;
+import net.mehvahdjukaar.vista.common.cable.CableNetwork;
+import net.mehvahdjukaar.vista.common.cable.ICableSource;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
@@ -24,9 +27,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.UUID;
 
-public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider, IBroadcastSource {
+public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider, IBroadcastSource, ICableSource {
 
     public Object ccPeripheral;
 
@@ -63,6 +67,8 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
     public void setLevel(Level level) {
         super.setLevel(level);
         this.ensureLinked(level, LevelBEBroadcastLocation.of(this));
+
+        CableNetwork.markChanged(level, worldPosition);
     }
 
     @Override
@@ -78,6 +84,11 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
         super.saveAdditional(tag, registries);
         tag.putUUID("UUID", myUUID);
         tag.putString("url", url);
+    }
+
+    @Override
+    public void addChannels(List<CableChannel> channels) {
+        channels.add(CableChannel.live(myUUID));
     }
 
     @Override
