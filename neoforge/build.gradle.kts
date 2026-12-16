@@ -49,6 +49,7 @@ dependencies {
     modCompileOnly("curse.maven:exposure-871755:8223555")
     modCompileOnly("curse.maven:cc-tweaked-282001:5714512")
     modCompileOnly("curse.maven:jei-238222:7420587")
+    modRuntimeOnly("curse.maven:jei-238222:7420587")
     //modRuntimeOnly("maven.modrinth:jade:15.10.5+neoforge")
     //modRuntimeOnly("net.mehvahdjukaar:courier_owls-neoforge:${courier_owls_version}")
     sodiumWrapper("maven.modrinth:sodium:mc1.21.1-0.8.13-neoforge")
