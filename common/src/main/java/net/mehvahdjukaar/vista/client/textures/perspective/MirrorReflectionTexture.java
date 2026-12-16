@@ -34,6 +34,8 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
     private long lastRenderNanos = -1L;
     @Nullable
     private Vec3 lastRenderedEye;
+    @Nullable
+    private Vec3 viewFinderEye;
     private final int recursionDepth;
     private final List<UUID> parentChain;
 
@@ -54,6 +56,12 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
 
     public List<UUID> getParentChain() {
         return parentChain;
+    }
+
+    //null when player is one looking at it
+    @Nullable
+    public Vec3 getViewFinderEye() {
+        return viewFinderEye;
     }
 
     public boolean hasRenderedOnce() {
@@ -83,10 +91,12 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
             scheduler.forceUpdateNextFrame(getTextureLocation());
         }
 
+        Vec3 viewFindereye = VistaLevelRenderer.getCurrentViewFinderEye();
         //the reflection only depends from where the eye is, not where it look. so if it didnt move slow down
         Runnable render = () -> {
             if (isClosed() || mirror.getLevel() != Minecraft.getInstance().level) return;
             if (hasRenderedOnce && recursionDepth == 0 && !isVisibleToPlayer(mirror)) return;
+            viewFinderEye = viewFindereye;
             renderReflection(mirror, eye);
         };
         boolean eyeStandingStill = lastRenderedEye != null && lastRenderedEye.distanceToSqr(eye) < 1.0E-6;

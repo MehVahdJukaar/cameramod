@@ -53,6 +53,7 @@ public class VistaLevelRenderer {
     private static final Deque<RenderFrame> RENDER_STACK = new ArrayDeque<>();
     private static final List<DummyCamera> DUMMY_CAMERA_POOL = new ArrayList<>();
     private static final Map<SectionOcclusionGraph, Vec3> LAST_OFF_AXIS_EYE = new WeakHashMap<>();
+    private static final DummyCamera VIEW_FINDER_VIEWER = new DummyCamera();
 
     private static ResourceKey<Level> lastLevel = null;
     private static Vec3 mainBobEyeOffset = Vec3.ZERO;
@@ -89,13 +90,24 @@ public class VistaLevelRenderer {
 
     //a mirror seen from the player camera
     public static boolean isRenderingMirrorOfMainView() {
-        if (RENDER_STACK.isEmpty()) return false;
-        for (RenderFrame f : RENDER_STACK) {
-            if (!f.isMirror()) {
-                return false;
-            }
+        RenderFrame top = RENDER_STACK.peek();
+        return top != null && top.texture instanceof MirrorReflectionTexture m && m.getViewFinderEye() == null;
+    }
+
+    @Nullable
+    public static Vec3 getCurrentViewFinderEye() {
+        RenderFrame top = RENDER_STACK.peek();
+        if (top == null) return null;
+        if (top.texture instanceof MirrorReflectionTexture m) {
+            return m.getViewFinderEye();
         }
-        return true;
+        return Minecraft.getInstance().gameRenderer.mainCamera.getPosition();
+    }
+
+    @Nullable
+    public static Camera getMirrorViewer() {
+        RenderFrame top = RENDER_STACK.peek();
+        return top == null ? null : top.mirrorViewer;
     }
 
 
@@ -148,6 +160,8 @@ public class VistaLevelRenderer {
 
     public static void clear() {
         DUMMY_CAMERA_POOL.clear();
+        VIEW_FINDER_VIEWER.entity = null;
+        VIEW_FINDER_VIEWER.level = null;
         LAST_OFF_AXIS_EYE.clear();
         MC_OWN_GRAPH.set(null);
         synchronized (STATES_LOCK) {
@@ -272,13 +286,16 @@ public class VistaLevelRenderer {
 
         int textureRecursionDepth = 0;
         List<UUID> textureParentChain = List.of();
+        Camera mirrorViewer = null;
         if (text instanceof MirrorReflectionTexture mrt) {
             textureRecursionDepth = mrt.getRecursionDepth();
             textureParentChain = mrt.getParentChain();
+            Vec3 vfEye = mrt.getViewFinderEye();
+            mirrorViewer = vfEye == null ? mainCamera : placeViewFinderViewer(mc.level, vfEye);
         }
         RENDER_STACK.push(new RenderFrame(
                 owner, text, customProjection != null, cameraBfsPosOverride,
-                textureRecursionDepth, textureParentChain));
+                textureRecursionDepth, textureParentChain, mirrorViewer));
 
         try {
             float partialTicks = mc.getTimer().getGameTimeDeltaPartialTick(true);
@@ -425,6 +442,19 @@ public class VistaLevelRenderer {
         camera.getLookVector().set(0, 0, -1).rotate(cameraRot);
         camera.getUpVector().set(0, 1, 0).rotate(cameraRot);
         camera.getLeftVector().set(-1, 0, 0).rotate(cameraRot);
+    }
+
+    private static Camera placeViewFinderViewer(Level level, Vec3 eye) {
+        Camera camera = VIEW_FINDER_VIEWER;
+
+        camera.initialized = true;
+        camera.level = level;
+        if (camera.entity == null || camera.entity.level() != level) {
+            camera.entity = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
+        }
+        camera.entity.setPos(eye);
+        camera.setPosition(eye);
+        return camera;
     }
 
     //Same as GameRenderer getProjectionMatrix but with custom fov and aspect ratio based on target size, and no zoom support (for now)
@@ -636,7 +666,8 @@ public class VistaLevelRenderer {
             boolean hasOffAxisFrustum,
             @Nullable Vec3 cameraBfsPosOverride,
             int textureRecursionDepth,
-            List<UUID> textureParentChain
+            List<UUID> textureParentChain,
+            @Nullable Camera mirrorViewer
     ) {
         private boolean isMirror() {
             return owner instanceof MirrorBlockEntity;

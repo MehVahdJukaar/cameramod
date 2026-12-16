@@ -99,8 +99,9 @@ public class CableNetwork {
                 }
             }
         }
-        //for (CableChannel c : found) out.put(c.id(), c);
-        for (CableChannel c : found) out.putIfAbsent(c.id(), c);
+        for (CableChannel c : found) {
+            out.putIfAbsent(c.id(), c);
+        }
         return complete;
     }
 
