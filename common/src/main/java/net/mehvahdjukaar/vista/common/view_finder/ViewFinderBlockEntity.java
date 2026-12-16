@@ -405,11 +405,13 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     }
 
     public Vec3 getCameraEyePos(float partialTicks) {
-        //offset so not to clip into blocks
-        Vector3f up = this.getBlockState().getValue(ViewFinderBlock.FACING).step()
-                .mul(0.25f)
+        //offset so not to clip into blocks. video camera model has its lens further forward
+        boolean aero = CompatHandler.VISTA_AERO;
+        Vector3f offset = this.getBlockState().getValue(ViewFinderBlock.FACING).step()
+                .mul(aero ? 1 / 16f : 0.25f)
                 .rotate(referenceFrame.getRotation(partialTicks));
-        return getGlobalPosition(partialTicks).add(up.x, up.y, up.z);
+        if (aero) offset.add(new Vector3f(0, 0, 6 / 16f).rotate(getWorldOrientation(partialTicks)));
+        return getGlobalPosition(partialTicks).add(offset.x, offset.y, offset.z);
     }
 
     public Vec3 getGlobalVelocity() {
