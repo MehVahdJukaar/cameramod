@@ -11,7 +11,6 @@ import net.mehvahdjukaar.vista.VistaPlatStuff;
 import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.common.ScreenRect;
 import net.mehvahdjukaar.vista.common.broadcast.FeedSignal;
-import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
 import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.mob_gaze.TVEndermanLook;
@@ -54,7 +53,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     private int videoPlaybackTicks = 0;
     private boolean showsTime = false;
     private int lastSentMapFrame = -1;
-    private ItemStack playingCassette = ItemStack.EMPTY;
+    private FeedSignal signal = FeedSignal.NONE;
 
     //client, I think
     private IVideoSource videoSource = IVideoSource.EMPTY;
@@ -105,6 +104,7 @@ public class TVBlockEntity extends ItemDisplayTile {
         this.showsTime = tag.getBoolean("ShowsTime");
         this.hasEnergy = tag.getBoolean("HasEnergy");
         this.hasSpeaker = tag.getBoolean("HasSpeaker");
+        this.refreshSignal();
     }
 
     public boolean showsTime() {
@@ -174,9 +174,7 @@ public class TVBlockEntity extends ItemDisplayTile {
     @Override
     public void serverSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.serverSideUpdateWhenChanged(registries);
-        ItemStack displayedItem = this.getDisplayedItem();
-        if (!ItemStack.matches(displayedItem, this.playingCassette)) {
-            this.playingCassette = displayedItem.copy();
+        if (this.refreshSignal()) {
             this.paused = false;
             this.videoPlaybackTicks = 0;
         }
@@ -185,8 +183,9 @@ public class TVBlockEntity extends ItemDisplayTile {
     @Override
     public void clientSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.clientSideUpdateWhenChanged(registries);
+        this.refreshSignal();
         this.videoSource.updateAudio(this, false);
-        this.videoSource = IVideoSource.create(this.getSignal());
+        this.videoSource = IVideoSource.create(this.signal);
         this.videoPlaybackTicks = 0;
     }
 
@@ -409,20 +408,22 @@ public class TVBlockEntity extends ItemDisplayTile {
 
     @Nullable
     public UUID getViewingFeedId() {
-        if (this.isPaused() || !isPowered()) {
+        if (this.isPaused() || !isPowered() || !hasEnergy()) {
             return null;
         }
-        if (level != null && level.isClientSide) {
-            return this.videoSource instanceof IBroadcastSource bc ? bc.getBroadcastUUID() : null;
-        } else {
-            if (!hasEnergy()) return null;
-            return getSignal() instanceof FeedSignal.Live(UUID feedId) ? feedId : null;
-        }
+        return signal instanceof FeedSignal.Live(UUID feedId) ? feedId : null;
     }
 
-    //TODO: cache
     public FeedSignal getSignal() {
-        return FeedSignal.of(getDisplayedItem());
+        return signal;
+    }
+
+    //true if it changed
+    private boolean refreshSignal() {
+        FeedSignal current = FeedSignal.of(getDisplayedItem());
+        boolean changed = !current.equals(this.signal);
+        this.signal = current;
+        return changed;
     }
 
     private boolean hasEnergy() {
@@ -445,7 +446,7 @@ public class TVBlockEntity extends ItemDisplayTile {
             lastSentMapFrame = -1;
             return;
         }
-        if (!(getSignal() instanceof FeedSignal.Pictures(PictureTapeContent content))) {
+        if (!(signal instanceof FeedSignal.Pictures(PictureTapeContent content))) {
             lastSentMapFrame = -1;
             return;
         }

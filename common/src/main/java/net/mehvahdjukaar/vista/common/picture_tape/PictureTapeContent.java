@@ -10,7 +10,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 public final class PictureTapeContent {
@@ -88,12 +87,12 @@ public final class PictureTapeContent {
         if (obj == this) return true;
         if (obj == null || obj.getClass() != this.getClass()) return false;
         var that = (PictureTapeContent) obj;
-        return this.playSpeed == that.playSpeed && Objects.equals(this.pictures, that.pictures);
+        return this.playSpeed == that.playSpeed && ItemStack.listMatches(this.pictures, that.pictures);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(pictures, playSpeed);
+        return 31 * ItemStack.hashStackList(pictures) + playSpeed;
     }
 
     @Override
