@@ -190,7 +190,7 @@ public class TvScreenVertexConsumers {
     }
 
     public static boolean hasSfx() {
-        return !VistaLevelRenderer.isRenderingLiveFeed() &&
+        return !VistaLevelRenderer.isRenderingVistaPass() &&
                 Minecraft.getInstance().options.graphicsMode().get() != GraphicsStatus.FAST
                 && ClientConfigs.SCREEN_EFFECTS.get();
     }

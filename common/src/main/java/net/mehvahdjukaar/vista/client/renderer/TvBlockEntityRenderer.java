@@ -116,7 +116,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         boolean paused = blockEntity.isPaused();
         boolean shouldUpdate = !paused && lod.within(ClientConfigs.UPDATE_DISTANCE.get());
 
-        if (shouldUpdate && !VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (shouldUpdate && !VistaLevelRenderer.isRenderingExtraView()) {
             AABB box = getTvBounds(blockEntity);
             shouldUpdate = !OcclusionChecker.isOccluded(blockEntity, box, dir, partialTick);
         }

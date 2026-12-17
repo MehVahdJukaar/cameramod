@@ -95,7 +95,7 @@ public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBloc
         }
 
         // depth > 0 means we're inside another mirror's reflection
-        int depth = VistaLevelRenderer.getCurrentDepth();
+        int depth = VistaLevelRenderer.getChildMirrorDepth();
         MirrorReflectionTexture text;
 
         if (depth == 0) {
