@@ -16,7 +16,7 @@ public class CompatSimpleCloudsMixin {
 
     @Inject(method = "canRenderInDimension", at = @At("HEAD"), cancellable = true, remap = false)
     private static void vista$disableInLiveFeed(@Nullable ClientLevel level, CallbackInfoReturnable<Boolean> cir) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (VistaLevelRenderer.isRenderingVistaPass()) {
             cir.setReturnValue(false);
         }
     }

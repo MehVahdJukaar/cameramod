@@ -12,7 +12,7 @@ public class FrustumMixin {
 
     @Inject(method = "offsetToFullyIncludeCameraCube", at = @At("HEAD"), cancellable = true)
     public void vista$skipOffsetToFullyIncludeCameraCube(int offset, CallbackInfoReturnable<Frustum> cir) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (VistaLevelRenderer.isRenderingVistaPass()) {
             cir.setReturnValue((Frustum) (Object) this);
         }
     }

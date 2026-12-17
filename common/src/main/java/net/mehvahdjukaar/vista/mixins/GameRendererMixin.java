@@ -8,9 +8,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.renderer.OcclusionChecker;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,7 +33,7 @@ public class GameRendererMixin {
 
     @Inject(method = "loadEffect", at = @At("HEAD"), cancellable = true)
     public void vista$blockNewEffects(ResourceLocation resourceLocation, CallbackInfo ci) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (VistaLevelRenderer.isRenderingVistaPass()) {
             ci.cancel();
         }
     }

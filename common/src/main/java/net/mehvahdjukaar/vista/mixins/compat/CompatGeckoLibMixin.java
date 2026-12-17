@@ -16,6 +16,6 @@ public class CompatGeckoLibMixin<T extends GeoAnimatable> {
 
     @Inject(method = "handleAnimations", at = @At("HEAD"), cancellable = true)
     public void vista$blockGeckoStateMachineStuffThatShouldProbablyNotEvenExist(T animatable, long instanceId, AnimationState<T> animationState, float partialTick, CallbackInfo ci) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) ci.cancel();
+        if (VistaLevelRenderer.isRenderingVistaPass()) ci.cancel();
     }
 }

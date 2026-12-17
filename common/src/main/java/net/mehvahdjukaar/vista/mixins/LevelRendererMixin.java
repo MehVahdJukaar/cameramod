@@ -8,6 +8,7 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ILevelRendererExt;
 import net.mehvahdjukaar.vista.client.chunk_tracking.IViewAreaExt;
+import net.mehvahdjukaar.vista.client.renderer.LevelRendererFrustumState;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorBlockEntityRenderer;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorShadowMapRenderer;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
@@ -50,19 +51,19 @@ public class LevelRendererMixin implements ILevelRendererExt {
     @Unique
     @Override
     public void vista$refreshPinnedSections() {
-        VistaLevelRenderer.removePinnedFromVisibleSections((LevelRenderer) (Object) this);
+        LevelRendererFrustumState.removePinnedFromVisibleSections((LevelRenderer) (Object) this);
         if (viewArea instanceof IViewAreaExt va) {
             va.vista$rebuildPinnedSections();
         }
         if (sectionOcclusionGraph != null) {
             sectionOcclusionGraph.invalidate();
         }
-        VistaLevelRenderer.invalidateManagedGraphs();
+        LevelRendererFrustumState.invalidateManagedGraphs();
     }
 
     @ModifyReturnValue(method = "shouldShowEntityOutlines", at = @At(value = "RETURN"))
     public boolean vista$disableEntityOutlines(boolean original) {
-        if (VistaLevelRenderer.isRenderingLiveFeed() || ProjectorShadowMapRenderer.isRenderingShadowmap()) {
+        if (VistaLevelRenderer.isRenderingVistaPass() || ProjectorShadowMapRenderer.isRenderingShadowmap()) {
             return false;
         }
         return original;
@@ -71,7 +72,7 @@ public class LevelRendererMixin implements ILevelRendererExt {
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;isDetached()Z"),
             require = 1)
     public boolean vista$isCameraDetached(boolean original) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (VistaLevelRenderer.isRenderingVistaPass()) {
             return true;
         }
         return original;
@@ -80,7 +81,7 @@ public class LevelRendererMixin implements ILevelRendererExt {
     @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getEntity()Lnet/minecraft/world/entity/Entity;",
             ordinal = 3), require = 1)
     public Entity vista$getActualPlayer(Entity original, @Local(ordinal = 0) Entity entity) {
-        if (VistaLevelRenderer.isRenderingLiveFeed() && entity instanceof LocalPlayer) {
+        if (VistaLevelRenderer.isRenderingVistaPass() && entity instanceof LocalPlayer) {
             return entity;
         }
         return original;
@@ -118,12 +119,12 @@ public class LevelRendererMixin implements ILevelRendererExt {
 
     @Inject(method = "onChunkLoaded", at = @At("HEAD"))
     public void vista$onChunkLoaded(ChunkPos chunkPos, CallbackInfo ci) {
-        VistaLevelRenderer.onChunkLoaded(chunkPos, this.sectionOcclusionGraph);
+        LevelRendererFrustumState.onChunkLoaded(chunkPos, this.sectionOcclusionGraph);
     }
 
     @Inject(method = "addRecentlyCompiledSection", at = @At("HEAD"))
     public void vista$onRecentlyCompiledSection(SectionRenderDispatcher.RenderSection renderSection, CallbackInfo ci) {
-        VistaLevelRenderer.onRecentlyCompiledSection(renderSection, this.sectionOcclusionGraph);
+        LevelRendererFrustumState.onRecentlyCompiledSection(renderSection, this.sectionOcclusionGraph);
     }
 
     @Inject(method = "setSectionDirty(IIIZ)V", at = @At("HEAD"))
@@ -148,7 +149,7 @@ public class LevelRendererMixin implements ILevelRendererExt {
 
     @Inject(method = "allChanged", at = @At("TAIL"))
     public void vista$onAllChanged(CallbackInfo ci) {
-        VistaLevelRenderer.onLevelRendererAllChanged();
+        LevelRendererFrustumState.onLevelRendererAllChanged();
     }
 
     // neo and fabric have events for this but not on every loader, and cancelled event would break push pop pairing

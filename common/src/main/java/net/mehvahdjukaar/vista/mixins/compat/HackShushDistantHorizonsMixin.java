@@ -16,6 +16,6 @@ public class HackShushDistantHorizonsMixin {
     @Inject(method = {"renderLods", "renderDeferredLodsForShaders", "renderFadeOpaque", "renderFadeTransparent"},
             at = @At("HEAD"), cancellable = true, remap = false)
     private void vista$killAssumptions(CallbackInfo ci) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) ci.cancel();
+        if (VistaLevelRenderer.isRenderingVistaPass()) ci.cancel();
     }
 }

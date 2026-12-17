@@ -37,7 +37,7 @@ public class ClientLevelMixin {
 
     @ModifyReturnValue(method = "getSkyColor", at = @At("RETURN"))
     private Vec3 vista$storeMainSkyColor(Vec3 original) {
-        if (!VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (!VistaLevelRenderer.isRenderingExtraView()) {
             vista$mainSkyColor = original;
         }
         return original;

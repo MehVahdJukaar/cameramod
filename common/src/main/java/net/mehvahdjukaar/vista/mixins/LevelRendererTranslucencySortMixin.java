@@ -15,6 +15,6 @@ public class LevelRendererTranslucencySortMixin {
     @ModifyExpressionValue(method = "renderSectionLayer", at = @At("MIXINEXTRAS:EXPRESSION"), require = 0)
     private boolean vista$dontResortTranslucencyInFeedsPls(boolean original) {
         //sort is shared so this would just be wasted work. idk if this can alter the feed look tho
-        return original && (!VistaLevelRenderer.isRenderingLiveFeed());
+        return original && (!VistaLevelRenderer.isRenderingVistaPass());
     }
 }

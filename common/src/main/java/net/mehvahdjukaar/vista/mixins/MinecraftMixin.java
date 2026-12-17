@@ -12,12 +12,12 @@ public class MinecraftMixin {
 
     @ModifyReturnValue(method = "useShaderTransparency", at = @At("RETURN"))
     private static boolean vista$noFabulousInFeeds(boolean original) {
-        return original && !VistaLevelRenderer.isRenderingLiveFeed() && !ProjectorShadowMapRenderer.isRenderingShadowmap();
+        return original && !VistaLevelRenderer.isRenderingVistaPass() && !ProjectorShadowMapRenderer.isRenderingShadowmap();
     }
 
     //we dont support this. npe occurs if this is on
     @ModifyReturnValue(method = "shouldEntityAppearGlowing", at = @At("RETURN"))
     private boolean vista$noGlowingInFeeds(boolean original) {
-        return original && !VistaLevelRenderer.isRenderingLiveFeed();
+        return original && !VistaLevelRenderer.isRenderingVistaPass();
     }
 }

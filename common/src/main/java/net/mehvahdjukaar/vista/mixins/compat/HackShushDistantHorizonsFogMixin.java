@@ -17,6 +17,6 @@ public class HackShushDistantHorizonsFogMixin {
 
     @Inject(method = "cancelFog", at = @At("HEAD"), cancellable = true, remap = false)
     private static void vista$keepVanillaFogInFeeds(CallbackInfoReturnable<Boolean> cir) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) cir.setReturnValue(false);
+        if (VistaLevelRenderer.isRenderingVistaPass()) cir.setReturnValue(false);
     }
 }

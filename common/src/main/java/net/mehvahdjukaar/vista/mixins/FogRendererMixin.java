@@ -48,7 +48,7 @@ public abstract class FogRendererMixin {
 
     @Inject(method = "setupColor", at = @At("TAIL"))
     private static void vista$stealMainFogCol(CallbackInfo ci) {
-        if (!VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (!VistaLevelRenderer.isRenderingExtraView()) {
             vista$mainFogColor = new Vector3f(fogRed, fogGreen, fogBlue);
         }
     }
