@@ -100,11 +100,6 @@ public class VistaModClient {
     public static final Material VIEW_FINDER_MATERIAL = new Material(SHULKER_SHEET,
             VistaMod.res("entity/view_finder/viewfinder"));
 
-    public static final Function<Item, ResourceLocation> VIEW_FINDER_LENS_TEXTURES = Util.memoize(item -> {
-        ResourceLocation id = Utils.getID(item);
-        return VistaMod.res("textures/entity/view_finder/lenses/" + id.getPath() + ".png");
-    });
-
     public static final Function<Item, @Nullable ResourceLocation> VIEW_FINDER_LENS_EMISSIVE_TEXTURES = Util.memoize(item -> {
         ResourceLocation id = Utils.getID(item);
         if (id.getPath().equals("spider_head") || id.getPath().equals("dragon_head") || id.getPath().equals("enderman_head")) {

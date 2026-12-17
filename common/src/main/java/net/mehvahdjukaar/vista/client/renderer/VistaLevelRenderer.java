@@ -6,7 +6,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.mehvahdjukaar.moonlight.api.util.math.EntityAngles;
 import net.mehvahdjukaar.moonlight.core.client.DummyCamera;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.ViewFinderLens;
 import net.mehvahdjukaar.vista.api.client.VistaPass;
+import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.VistaClientPlatStuff;
 import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.PerspectiveTexture;
@@ -71,6 +73,17 @@ public class VistaLevelRenderer {
     public static boolean isRenderingCameraFeed() {
         RenderFrame top = RENDER_STACK.peek();
         return top != null && !top.isMirror();
+    }
+
+    public static ViewFinderLens getActiveLens() {
+        RenderFrame top = RENDER_STACK.peek();
+        if (top != null) return top.pass.lens();
+        ViewFinderBlockEntity vf = ViewFinderController.getViewFinder();
+        if (vf == null) {
+            return ViewFinderLens.DEFAULT;
+        } else {
+            return VistaClientApi.getLensFor(vf.getDisplayedItem());
+        }
     }
 
     @Nullable
@@ -216,8 +229,11 @@ public class VistaLevelRenderer {
             return false;
         }
 
+        //mirrors keep the lens of whatever view they are seen from
+        ViewFinderLens lens = owner instanceof ViewFinderBlockEntity vf ?
+                VistaClientApi.getLensFor(vf.getDisplayedItem()) : getActiveLens();
         VistaPass pass = new VistaPass(text.getAssociatedUUID(), text.getRenderTarget(), owner,
-                RENDER_STACK.size(), text instanceof MirrorReflectionTexture);
+                RENDER_STACK.size(), text instanceof MirrorReflectionTexture, lens);
 
         boolean[] rendered = {false};
         Runnable task = () -> rendered[0] = doRender(mc, pass, text, cameraSetup, fov,

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.EntityAngles;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.common.mob_gaze.GazeRedirect;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlock;
@@ -125,7 +126,7 @@ public class ViewFinderBlockEntityRenderer implements BlockEntityRenderer<ViewFi
             this.lens.visible = true;
 
 
-            ResourceLocation lensTexture = VistaModClient.VIEW_FINDER_LENS_TEXTURES.apply(lens.getItem());
+            ResourceLocation lensTexture = VistaClientApi.getLensFor(lens).getTexture(lens);
             VertexConsumer lensBuilder = bufferSource.getBuffer(RenderType.entityCutoutNoCull(lensTexture));
             this.model.render(poseStack, lensBuilder, packedLight, packedOverlay);
 
