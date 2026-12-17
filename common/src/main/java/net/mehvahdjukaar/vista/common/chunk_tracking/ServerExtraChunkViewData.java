@@ -1,7 +1,10 @@
 package net.mehvahdjukaar.vista.common.chunk_tracking;
 
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -11,6 +14,8 @@ public class ServerExtraChunkViewData extends ExtraChunkViewData {
 
     private final Set<GlobalPos> watchedViewFinders = new HashSet<>();
     private final Set<Long> queuedZoneChunks = new HashSet<>();
+    @Nullable
+    private ResourceKey<Level> watchedFromDimension;
 
     public ServerExtraChunkViewData() {
     }
@@ -25,9 +30,14 @@ public class ServerExtraChunkViewData extends ExtraChunkViewData {
         return Collections.unmodifiableSet(watchedViewFinders);
     }
 
-    public void setWatchedViewFinders(Set<GlobalPos> viewFinders) {
+    public boolean isWatching(Set<GlobalPos> viewFinders, ResourceKey<Level> fromDimension) {
+        return fromDimension == watchedFromDimension && (watchedViewFinders.equals(viewFinders));
+    }
+
+    public void setWatchedViewFinders(Set<GlobalPos> viewFinders, ResourceKey<Level> fromDimension) {
         watchedViewFinders.clear();
         watchedViewFinders.addAll(viewFinders);
+        watchedFromDimension = fromDimension;
     }
 
     public boolean isZoneChunkQueued(ChunkPos pos) {

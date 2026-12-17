@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.common.chunk_tracking;
 
+import com.google.common.collect.ImmutableSet;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
@@ -68,8 +69,10 @@ public class ServerCameraChunkManager {
                                                   boolean sendsChunks, boolean forceLoadsChunks) {
         ServerExtraChunkViewData viewData = VistaMod.EXTRA_VIEW_AREAS.getOrCreate(player);
         Set<GlobalPos> wanted = findViewFindersWatchedBy(player);
+        ResourceKey<Level> dimension = player.level().dimension();
+
+        if (viewData.isWatching(wanted, dimension)) return;
         Set<GlobalPos> watched = viewData.getWatchedViewFinders();
-        if (wanted.equals(watched)) return;
 
         MinecraftServer server = player.getServer();
         if (forceLoadsChunks) {
@@ -80,17 +83,21 @@ public class ServerCameraChunkManager {
                 if (!wanted.contains(viewFinder)) releaseForceLoad(server, viewFinder, zoneRadius);
             }
         }
-        viewData.setWatchedViewFinders(wanted);
+        viewData.setWatchedViewFinders(wanted, dimension);
 
         //TODO: send chunks even if outside of current dim.
         viewData.clearZones();
+        ImmutableSet.Builder<GlobalPos> otherDimension = ImmutableSet.builder();
         if (sendsChunks) {
             for (GlobalPos viewFinder : wanted) {
-                if (viewFinder.dimension().equals(player.level().dimension())) {
+                if (viewFinder.dimension().equals(dimension)) {
                     viewData.addZone(new ChunkPos(viewFinder.pos()), zoneRadius);
+                } else {
+                    otherDimension.add(viewFinder);
                 }
             }
         }
+        VistaApi.notifyUnsentViewFindersChanged(player, otherDimension.build(), zoneRadius);
 
         NetworkHelper.sendToClientPlayer(player, new ClientBoundSyncExtraChunksPacket(viewData));
         VistaMod.LOGGER.debug("{} now watches {} view finders, {} in its dimension",
@@ -223,6 +230,7 @@ public class ServerCameraChunkManager {
     }
 
     public static void onPlayerLeave(ServerPlayer player) {
+        VistaApi.notifyUnsentViewFindersChanged(player, ImmutableSet.of(), 0);
         int zoneRadius = CommonConfigs.SEND_CHUNKS_VIEWED_BY_VIEW_FINDER.get();
         for (GlobalPos viewFinder : VistaMod.EXTRA_VIEW_AREAS.getOrCreate(player).getWatchedViewFinders()) {
             releaseForceLoad(player.getServer(), viewFinder, zoneRadius);
