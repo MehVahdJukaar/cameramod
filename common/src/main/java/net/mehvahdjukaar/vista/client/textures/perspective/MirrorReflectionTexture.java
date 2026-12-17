@@ -35,7 +35,7 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
     @Nullable
     private Vec3 lastRenderedEye;
     @Nullable
-    private Vec3 viewFinderEye;
+    private Vec3 mirrorViewerEye;
     private final int recursionDepth;
     private final List<UUID> parentChain;
 
@@ -60,8 +60,8 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
 
     //null when player is one looking at it
     @Nullable
-    public Vec3 getViewFinderEye() {
-        return viewFinderEye;
+    public Vec3 getMirrorViewerEye() {
+        return mirrorViewerEye;
     }
 
     public boolean hasRenderedOnce() {
@@ -94,9 +94,10 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
         Vec3 viewFindereye = VistaLevelRenderer.getCurrentViewFinderEye();
         //the reflection only depends from where the eye is, not where it look. so if it didnt move slow down
         Runnable render = () -> {
-            if (isClosed() || mirror.getLevel() != Minecraft.getInstance().level) return;
-            if (hasRenderedOnce && recursionDepth == 0 && !isVisibleToPlayer(mirror)) return;
-            viewFinderEye = viewFindereye;
+            if (isClosed()) return;
+            boolean sameLevel = mirror.getLevel() == Minecraft.getInstance().level;
+            if (sameLevel && hasRenderedOnce && recursionDepth == 0 && !isVisibleToPlayer(mirror)) return;
+            mirrorViewerEye = viewFindereye;
             renderReflection(mirror, eye);
         };
         boolean eyeStandingStill = lastRenderedEye != null && lastRenderedEye.distanceToSqr(eye) < 1.0E-6;
@@ -177,8 +178,11 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
 
         Vec3 bfsStart = groupCenter.add(normal.scale(1.0));
 
-        VistaLevelRenderer.render(this, mirror, setup, 0f, false, projection, bfsStart,
+        boolean rendered = VistaLevelRenderer.render(this, mirror, setup, 0f, projection, bfsStart,
                 renderDistanceOverride);
+        if (!rendered) {
+            return;
+        }
 
         swapBackToFront();
 

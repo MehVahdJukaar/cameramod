@@ -2,10 +2,11 @@ package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.moonlight.api.client.texture_renderer.RenderableDynamicTexture;
 import net.mehvahdjukaar.vista.client.renderer.LevelRendererFrustumState;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.UUID;
-import java.util.function.Consumer;
 
 public abstract class PerspectiveTexture extends RenderableDynamicTexture {
 
@@ -21,6 +22,10 @@ public abstract class PerspectiveTexture extends RenderableDynamicTexture {
     }
 
     public void applyPostChain() {
+        GameRenderer gr = Minecraft.getInstance().gameRenderer;
+        gr.postEffect = null;
+
+        gr.effectActive = false;
     }
 
     public LevelRendererFrustumState getRendererState() {

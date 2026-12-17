@@ -1,14 +1,25 @@
 package net.mehvahdjukaar.vista.client.renderer;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import net.mehvahdjukaar.moonlight.api.misc.WeakHashSet;
 import net.mehvahdjukaar.vista.client.chunk_tracking.IPinnableRenderSection;
+import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SectionOcclusionGraph;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.world.level.ChunkPos;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+
 public class LevelRendererFrustumState {
+
+    private static final Set<LevelRendererFrustumState> MANAGED_STATES = new WeakHashSet<>();
+    private static final Object STATES_LOCK = new Object();
+    private static final AtomicReference<SectionOcclusionGraph> MC_OWN_GRAPH = new AtomicReference<>(null);
 
     private int lastCameraSectionX = Integer.MIN_VALUE;
     private int lastCameraSectionY = Integer.MIN_VALUE;
@@ -32,7 +43,80 @@ public class LevelRendererFrustumState {
     }
 
     private LevelRendererFrustumState(boolean managed) {
-        if (managed) VistaLevelRenderer.registerManagedState(this);
+        if (managed) registerManagedState(this);
+    }
+
+    public static void invalidateManagedGraphs() {
+        synchronized (STATES_LOCK) {
+            for (LevelRendererFrustumState state : MANAGED_STATES) {
+                SectionOcclusionGraph graph = state.getOcclusionGraph();
+                if (graph != null) graph.invalidate();
+            }
+        }
+    }
+
+    public static void removePinnedFromVisibleSections(LevelRenderer lr) {
+        lr.visibleSections.removeIf(s -> ((IPinnableRenderSection) s).vista$isPinned());
+
+        synchronized (STATES_LOCK) {
+            for (LevelRendererFrustumState state : MANAGED_STATES) {
+                state.removePinnedSections();
+            }
+        }
+    }
+
+    public static void registerManagedState(LevelRendererFrustumState state) {
+        synchronized (STATES_LOCK) {
+            MANAGED_STATES.add(state);
+        }
+    }
+
+    public static void onLevelRendererAllChanged() {
+        synchronized (STATES_LOCK) {
+            for (LevelRendererFrustumState state : MANAGED_STATES) {
+                state.resetForLevelRendererReload();
+            }
+        }
+        MC_OWN_GRAPH.set(null);
+    }
+
+    public static void setMainGraph(@Nullable SectionOcclusionGraph graph) {
+        MC_OWN_GRAPH.set(graph);
+    }
+
+    public static void clearManaged() {
+        MC_OWN_GRAPH.set(null);
+        synchronized (STATES_LOCK) {
+            MANAGED_STATES.clear();
+        }
+    }
+
+    //very ugly because these can be called on another thread
+
+    public static void onChunkLoaded(ChunkPos chunkPos, SectionOcclusionGraph sectionOcclusionGraph) {
+        forEachOtherGraph(sectionOcclusionGraph, g -> g.onChunkLoaded(chunkPos));
+    }
+
+    public static void onRecentlyCompiledSection(SectionRenderDispatcher.RenderSection renderSection, SectionOcclusionGraph sectionOcclusionGraph) {
+        forEachOtherGraph(sectionOcclusionGraph, g -> g.onSectionCompiled(renderSection));
+    }
+
+    private static void forEachOtherGraph(SectionOcclusionGraph caller, Consumer<SectionOcclusionGraph> action) {
+        if (CompatHandler.SODIUM) return;
+        LevelRendererFrustumState[] snapshot;
+        synchronized (STATES_LOCK) {
+            snapshot = MANAGED_STATES.toArray(new LevelRendererFrustumState[0]);
+        }
+        for (LevelRendererFrustumState state : snapshot) {
+            SectionOcclusionGraph graph = state.getOcclusionGraph();
+            if (graph != null && graph != caller) {
+                action.accept(graph);
+            }
+        }
+        SectionOcclusionGraph old = MC_OWN_GRAPH.get();
+        if (old != null && old != caller) {
+            action.accept(old);
+        }
     }
 
     //Drops what goes stale when allChanged() releases every section buffer and swaps in a nen ViewArea.

@@ -90,7 +90,7 @@ public class LiveFeedTexture extends PerspectiveTexture {
 
         setDisconnected(false);
 
-        VistaLevelRenderer.render(this, vf);
+        if (!VistaLevelRenderer.render(this, vf)) return;
         hasRendered = true;
 
         if (showsTime() || VistaMod.isFunny()) {
@@ -154,8 +154,7 @@ public class LiveFeedTexture extends PerspectiveTexture {
             gameRenderer.effectActive = true;
             gameRenderer.postEffect = this.postChain;
         } else {
-            gameRenderer.postEffect = null;
-            gameRenderer.effectActive = false;
+            super.applyPostChain();
         }
     }
 

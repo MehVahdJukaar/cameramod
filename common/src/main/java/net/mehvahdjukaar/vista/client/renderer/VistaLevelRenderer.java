@@ -3,11 +3,11 @@ package net.mehvahdjukaar.vista.client.renderer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.mehvahdjukaar.moonlight.api.misc.WeakHashSet;
 import net.mehvahdjukaar.moonlight.api.util.math.EntityAngles;
 import net.mehvahdjukaar.moonlight.core.client.DummyCamera;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.VistaClientPlatStuff;
-import net.mehvahdjukaar.vista.client.chunk_tracking.IPinnableRenderSection;
 import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.PerspectiveTexture;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
@@ -20,8 +20,10 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
+import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.SectionOcclusionGraph;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -30,7 +32,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -41,15 +42,11 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11C;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicReference;
 
 import static net.minecraft.client.Minecraft.ON_OSX;
 
 public class VistaLevelRenderer {
 
-    private static final Set<LevelRendererFrustumState> MANAGED_STATES = new WeakHashSet<>();
-    private static final Object STATES_LOCK = new Object();
-    private static final AtomicReference<SectionOcclusionGraph> MC_OWN_GRAPH = new AtomicReference<>(null);
     private static final Deque<RenderFrame> RENDER_STACK = new ArrayDeque<>();
     private static final List<DummyCamera> DUMMY_CAMERA_POOL = new ArrayList<>();
     private static final Map<SectionOcclusionGraph, Vec3> LAST_OFF_AXIS_EYE = new WeakHashMap<>();
@@ -58,8 +55,12 @@ public class VistaLevelRenderer {
     private static ResourceKey<Level> lastLevel = null;
     private static Vec3 mainBobEyeOffset = Vec3.ZERO;
 
-    public static boolean isRenderingLiveFeed() {
+    public static boolean isRenderingVistaPass() {
         return !RENDER_STACK.isEmpty();
+    }
+
+    public static boolean isRenderingExtraView() {
+        return isRenderingVistaPass() || VistaClientApi.isOtherModRenderingExtraView();
     }
 
     public static boolean isRenderingMirrorReflection() {
@@ -78,29 +79,34 @@ public class VistaLevelRenderer {
         return top == null ? null : top.texture;
     }
 
+    @Nullable
+    public static VistaPass getCurrentPass() {
+        RenderFrame top = RENDER_STACK.peek();
+        return top == null ? null : top.pass;
+    }
+
 
     public static boolean skipsModRenderEvents() {
-        return (isRenderingLiveFeed() && ClientConfigs.SKIP_MOD_RENDER_EVENTS.get());
+        return (isRenderingVistaPass() && ClientConfigs.SKIP_MOD_RENDER_EVENTS.get());
     }
 
     public static boolean skipsParticles() {
-        return isRenderingLiveFeed() && ClientConfigs.SKIP_PARTICLES.get() ;
+        return isRenderingVistaPass() && ClientConfigs.SKIP_PARTICLES.get();
     }
 
 
     //a mirror seen from the player camera
     public static boolean isRenderingMirrorOfMainView() {
+        if (VistaClientApi.isOtherModRenderingExtraView()) return false;
         RenderFrame top = RENDER_STACK.peek();
-        return top != null && top.texture instanceof MirrorReflectionTexture m && m.getViewFinderEye() == null;
+        return top != null && top.isMirror() && top.mirrorViewerEye == null;
     }
 
     @Nullable
     public static Vec3 getCurrentViewFinderEye() {
         RenderFrame top = RENDER_STACK.peek();
         if (top == null) return null;
-        if (top.texture instanceof MirrorReflectionTexture m) {
-            return m.getViewFinderEye();
-        }
+        if (top.isMirror()) return top.mirrorViewerEye;
         return Minecraft.getInstance().gameRenderer.mainCamera.getPosition();
     }
 
@@ -112,7 +118,7 @@ public class VistaLevelRenderer {
 
 
     public static boolean needsManualSurfaceOffset() {
-        if (isRenderingLiveFeed()) return true;
+        if (isRenderingVistaPass()) return true;
         return Minecraft.getInstance().options.graphicsMode().get() == GraphicsStatus.FAST;
     }
 
@@ -128,33 +134,34 @@ public class VistaLevelRenderer {
 
     public static boolean isViewFinderRenderingLiveFeed(ViewFinderBlockEntity vf) {
         for (RenderFrame f : RENDER_STACK) {
-            if (f.owner == vf) return true;
+            if (f.owner() == vf) return true;
         }
         return false;
     }
 
     public static boolean isFeedOnRenderStack(UUID broadcastUuid) {
         for (RenderFrame f : RENDER_STACK) {
-            if (f.owner instanceof ViewFinderBlockEntity vf && broadcastUuid.equals(vf.getBroadcastUUID())) {
+            if (f.owner() instanceof ViewFinderBlockEntity vf && broadcastUuid.equals(vf.getBroadcastUUID())) {
                 return true;
             }
         }
         return false;
     }
 
-    public static int getCurrentDepth() {
+    public static int getChildMirrorDepth() {
         RenderFrame top = RENDER_STACK.peek();
         if (top == null) return 0;
-        if (!top.isMirror()) return 1;
-        return top.textureRecursionDepth + 1;
+        if (top.texture instanceof MirrorReflectionTexture m) return m.getRecursionDepth() + 1;
+        return 1;
     }
 
     public static List<UUID> getCurrentMirrorChain() {
         RenderFrame top = RENDER_STACK.peek();
-        if (top == null || !(top.owner instanceof MirrorBlockEntity mirror)) return List.of();
-        List<UUID> chain = new ArrayList<>(top.textureParentChain.size() + 1);
-        chain.addAll(top.textureParentChain);
-        chain.add(mirror.getId());
+        if (top == null || !(top.texture instanceof MirrorReflectionTexture m)) return List.of();
+        List<UUID> parents = m.getParentChain();
+        List<UUID> chain = new ArrayList<>(parents.size() + 1);
+        chain.addAll(parents);
+        chain.add(((MirrorBlockEntity) top.owner()).getId());
         return chain;
     }
 
@@ -163,47 +170,10 @@ public class VistaLevelRenderer {
         VIEW_FINDER_VIEWER.entity = null;
         VIEW_FINDER_VIEWER.level = null;
         LAST_OFF_AXIS_EYE.clear();
-        MC_OWN_GRAPH.set(null);
-        synchronized (STATES_LOCK) {
-            MANAGED_STATES.clear();
-        }
+        LevelRendererFrustumState.clearManaged();
         RENDER_STACK.clear();
     }
 
-    public static void invalidateManagedGraphs() {
-        synchronized (STATES_LOCK) {
-            for (LevelRendererFrustumState state : MANAGED_STATES) {
-                SectionOcclusionGraph graph = state.getOcclusionGraph();
-                if (graph != null) graph.invalidate();
-            }
-        }
-    }
-
-
-    public static void removePinnedFromVisibleSections(LevelRenderer lr) {
-        lr.visibleSections.removeIf(s -> ((IPinnableRenderSection) s).vista$isPinned());
-
-        synchronized (STATES_LOCK) {
-            for (LevelRendererFrustumState state : MANAGED_STATES) {
-                state.removePinnedSections();
-            }
-        }
-    }
-
-    public static void registerManagedState(LevelRendererFrustumState state) {
-        synchronized (STATES_LOCK) {
-            MANAGED_STATES.add(state);
-        }
-    }
-
-    public static void onLevelRendererAllChanged() {
-        synchronized (STATES_LOCK) {
-            for (LevelRendererFrustumState state : MANAGED_STATES) {
-                state.resetForLevelRendererReload();
-            }
-        }
-        MC_OWN_GRAPH.set(null);
-    }
 
     public static DummyCamera getDummyCamera() {
         return acquireDummyCamera(0);
@@ -216,9 +186,9 @@ public class VistaLevelRenderer {
         return DUMMY_CAMERA_POOL.get(depth);
     }
 
-    public static void render(PerspectiveTexture text, ViewFinderBlockEntity tile) {
-        render(text, tile, (camera, partialTicks) -> setupSceneCamera(tile, camera, partialTicks),
-                tile.getFOV(), true, null, null, null);
+    public static boolean render(PerspectiveTexture text, ViewFinderBlockEntity tile) {
+        return render(text, tile, (camera, partialTicks) -> setupSceneCamera(tile, camera, partialTicks),
+                tile.getFOV(), null, null, null);
     }
 
     /**
@@ -230,36 +200,50 @@ public class VistaLevelRenderer {
      *                               Mirrors on walls need it: the reflected eye sits inside the wall
      *                               block, so smart culling would propagate "blocked" everywhere
      * @param renderDistanceOverride per-pass chunk render distance, used to attenuate mirror nesting
+     * @return false if the pass got skipped and the canvas wasnt touched
      */
-    public static void render(PerspectiveTexture text, BlockEntity owner,
+    public static boolean render(PerspectiveTexture text, BlockEntity owner,
                               SceneCameraSetup cameraSetup, float fov,
-                              boolean applyPostChain,
                               @Nullable Matrix4f customProjection,
                               @Nullable Vec3 cameraBfsPosOverride,
                               @Nullable Integer renderDistanceOverride) {
         Minecraft mc = Minecraft.getInstance();
 
-        if (mc.level == null) return;
+        if (mc.level == null) return false;
         //debounce dimension changing for some reason idk yet
         if (mc.level.dimension() != lastLevel) {
             lastLevel = mc.level.dimension();
-            return;
+            return false;
         }
 
-        CompatHandler.decorateRenderer(() -> doRender(mc, text, owner, cameraSetup, fov,
-                applyPostChain, customProjection, cameraBfsPosOverride, renderDistanceOverride)).run();
+        VistaPass pass = new VistaPass(text.getAssociatedUUID(), text.getRenderTarget(), owner,
+                RENDER_STACK.size(), text instanceof MirrorReflectionTexture);
+
+        boolean[] rendered = {false};
+        Runnable task = () -> rendered[0] = doRender(mc, pass, text, cameraSetup, fov,
+                customProjection, cameraBfsPosOverride, renderDistanceOverride);
+
+        for (var r : VistaClientApi.getExtraViewRenderers()) {
+            Runnable inner = task;
+            task = () -> r.wrapPassRenderer(pass, inner);
+        }
+
+        task.run();
+        return rendered[0];
     }
 
-    private static void doRender(Minecraft mc, PerspectiveTexture text, BlockEntity owner,
-                                 SceneCameraSetup cameraSetup, float fov,
-                                 boolean applyPostChain,
-                                 @Nullable Matrix4f customProjection,
-                                 @Nullable Vec3 cameraBfsPosOverride,
-                                 @Nullable Integer renderDistanceOverride) {
-        int depth = RENDER_STACK.size();
+    private static boolean doRender(Minecraft mc, VistaPass pass, PerspectiveTexture text,
+                                    SceneCameraSetup cameraSetup, float fov,
+                                    @Nullable Matrix4f customProjection,
+                                    @Nullable Vec3 cameraBfsPosOverride,
+                                    @Nullable Integer renderDistanceOverride) {
+        if (pass.owner().getLevel() != mc.level) return false;
+        int depth = pass.stackDepth();
         boolean isOutermost = depth == 0;
 
-        RenderTarget mainTarget = mc.getMainRenderTarget();
+        GameRendererState oldGameState = GameRendererState.capture(mc);
+
+        Camera mainCamera = oldGameState.mainCamera();
         RenderTarget canvas = text.getRenderTarget();
         mc.mainRenderTarget = canvas;
 
@@ -268,13 +252,7 @@ public class VistaLevelRenderer {
         }
 
         Camera camera = acquireDummyCamera(depth);
-        Camera mainCamera = mc.gameRenderer.mainCamera;
         mc.gameRenderer.mainCamera = camera;
-
-        // save old state
-        float oldRenderDistance = mc.gameRenderer.renderDistance;
-        PostChain oldPostEffect = mc.gameRenderer.postEffect;
-        boolean wasEffectActive = mc.gameRenderer.effectActive;
 
         // switch to feed camera state
         LevelRendererFrustumState oldCameraState = LevelRendererFrustumState.capture(mc.levelRenderer);
@@ -284,18 +262,15 @@ public class VistaLevelRenderer {
 
         FabulousDeferredState fabulousState = FabulousDeferredState.captureAndDisable(mc.levelRenderer);
 
-        int textureRecursionDepth = 0;
-        List<UUID> textureParentChain = List.of();
+        Vec3 mirrorViewerEye = null;
         Camera mirrorViewer = null;
         if (text instanceof MirrorReflectionTexture mrt) {
-            textureRecursionDepth = mrt.getRecursionDepth();
-            textureParentChain = mrt.getParentChain();
-            Vec3 vfEye = mrt.getViewFinderEye();
-            mirrorViewer = vfEye == null ? mainCamera : placeViewFinderViewer(mc.level, vfEye);
+            mirrorViewerEye = mrt.getMirrorViewerEye();
+            mirrorViewer = mirrorViewerEye == null ? mainCamera : placeViewFinderViewer(mc.level, mirrorViewerEye);
         }
         RENDER_STACK.push(new RenderFrame(
-                owner, text, customProjection != null, cameraBfsPosOverride,
-                textureRecursionDepth, textureParentChain, mirrorViewer));
+                text, pass, customProjection != null, cameraBfsPosOverride,
+                mirrorViewerEye, mirrorViewer));
 
         try {
             float partialTicks = mc.getTimer().getGameTimeDeltaPartialTick(true);
@@ -304,17 +279,12 @@ public class VistaLevelRenderer {
             canvas.bindWrite(true);
             RenderSystem.viewport(0, 0, canvas.width, canvas.height);
 
-            if (applyPostChain) {
-                text.applyPostChain();
-            } else {
-                mc.gameRenderer.postEffect = null;
-                mc.gameRenderer.effectActive = false;
-            }
+            text.applyPostChain();
 
             int requestedDist = renderDistanceOverride != null
                     ? renderDistanceOverride
                     : calculateRenderDistance(fov);
-            mc.gameRenderer.renderDistance = Math.min(oldRenderDistance, requestedDist);
+            mc.gameRenderer.renderDistance = Math.min(oldGameState.renderDistance(), requestedDist);
             RenderSystem.clear(16640, ON_OSX);
             FogRenderer.setupNoFog();
             RenderSystem.enableCull();
@@ -322,7 +292,7 @@ public class VistaLevelRenderer {
             feedCameraState.apply(mc.levelRenderer);
 
             if (isOutermost) {
-                MC_OWN_GRAPH.set(oldCameraState.getOcclusionGraph());
+                LevelRendererFrustumState.setMainGraph(oldCameraState.getOcclusionGraph());
             }
 
             renderLevel(mc, canvas, camera, fov, customProjection);
@@ -338,7 +308,7 @@ public class VistaLevelRenderer {
             }
         } finally {
             if (isOutermost) {
-                MC_OWN_GRAPH.set(null);
+                LevelRendererFrustumState.setMainGraph(null);
             }
 
             fabulousState.restore(mc.levelRenderer);
@@ -348,19 +318,15 @@ public class VistaLevelRenderer {
             RenderSystem.clear(GL11C.GL_DEPTH_BUFFER_BIT, ON_OSX);
 
             RENDER_STACK.pop();
-
-            mc.mainRenderTarget = mainTarget;
-            mc.gameRenderer.mainCamera = mainCamera;
+            oldGameState.restore(mc);
 
             if (!isOutermost) {
-                mainTarget.bindWrite(true);
-                RenderSystem.viewport(0, 0, mainTarget.width, mainTarget.height);
+                RenderTarget m = oldGameState.mainTarget();
+                m.bindWrite(true);
+                RenderSystem.viewport(0, 0, m.width, m.height);
             }
-
-            mc.gameRenderer.postEffect = oldPostEffect;
-            mc.gameRenderer.effectActive = wasEffectActive;
-            mc.gameRenderer.renderDistance = oldRenderDistance;
         }
+        return true;
     }
 
     private static Integer calculateRenderDistance(float fov) {
@@ -403,9 +369,15 @@ public class VistaLevelRenderer {
         lr.prepareCullFrustum(cameraPos, cameraMatrix, cullMatrix);
 
         boolean irisWasRenderingLevel = CompatHandler.IRIS && IrisCompat.isIrisRenderingLevel();
+        VistaPass pass = RENDER_STACK.peek().pass;
+        Runnable draw = () -> lr.renderLevel(deltaTracker, false, camera, gr,
+                gr.lightTexture(), cameraMatrix, projMatrix);
+        for (var r : VistaClientApi.getExtraViewRenderers()) {
+            Runnable inner = draw;
+            draw = () -> r.wrapLevelRenderer(pass, camera, cameraMatrix, projMatrix, inner);
+        }
         try {
-            lr.renderLevel(deltaTracker, false, camera, gr,
-                    gr.lightTexture(), cameraMatrix, projMatrix);
+            draw.run();
         } finally {
             if (irisWasRenderingLevel) IrisCompat.setIrisRenderingLevel(true);
         }
@@ -479,7 +451,7 @@ public class VistaLevelRenderer {
     //mixin called stuff
 
     public static boolean onSetupRenderer(LevelRenderer lr, Camera camera, Frustum frustum, boolean hasCapturedFrustum, boolean isSpectator) {
-        if (!isRenderingLiveFeed()) {
+        if (!isRenderingVistaPass()) {
             return false;
         }
 
@@ -622,55 +594,20 @@ public class VistaLevelRenderer {
 
     }
 
-    //very ugly because these can be called on another thread
-
-    public static void onChunkLoaded(ChunkPos chunkPos, SectionOcclusionGraph sectionOcclusionGraph) {
-        if (CompatHandler.SODIUM) return;
-        LevelRendererFrustumState[] snapshot;
-        synchronized (STATES_LOCK) {
-            snapshot = MANAGED_STATES.toArray(new LevelRendererFrustumState[0]);
-        }
-        for (LevelRendererFrustumState state : snapshot) {
-            SectionOcclusionGraph graph = state.getOcclusionGraph();
-            if (graph != null && graph != sectionOcclusionGraph) {
-                graph.onChunkLoaded(chunkPos);
-            }
-        }
-        SectionOcclusionGraph old = MC_OWN_GRAPH.get();
-        if (old != null && old != sectionOcclusionGraph) {
-            old.onChunkLoaded(chunkPos);
-        }
-    }
-
-    public static void onRecentlyCompiledSection(SectionRenderDispatcher.RenderSection renderSection, SectionOcclusionGraph sectionOcclusionGraph) {
-        if (CompatHandler.SODIUM) return;
-        LevelRendererFrustumState[] snapshot;
-        synchronized (STATES_LOCK) {
-            snapshot = MANAGED_STATES.toArray(new LevelRendererFrustumState[0]);
-        }
-        for (LevelRendererFrustumState state : snapshot) {
-            SectionOcclusionGraph graph = state.getOcclusionGraph();
-            if (graph != null && graph != sectionOcclusionGraph) {
-                graph.onSectionCompiled(renderSection);
-            }
-        }
-        SectionOcclusionGraph old = MC_OWN_GRAPH.get();
-        if (old != null && old != sectionOcclusionGraph) {
-            old.onSectionCompiled(renderSection);
-        }
-    }
-
     private record RenderFrame(
-            BlockEntity owner,
             PerspectiveTexture texture,
+            VistaPass pass,
             boolean hasOffAxisFrustum,
             @Nullable Vec3 cameraBfsPosOverride,
-            int textureRecursionDepth,
-            List<UUID> textureParentChain,
+            @Nullable Vec3 mirrorViewerEye,
             @Nullable Camera mirrorViewer
     ) {
+        private BlockEntity owner() {
+            return pass.owner();
+        }
+
         private boolean isMirror() {
-            return owner instanceof MirrorBlockEntity;
+            return texture instanceof MirrorReflectionTexture;
         }
     }
 }

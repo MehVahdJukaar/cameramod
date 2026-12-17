@@ -81,14 +81,14 @@ public class LiveFeedTexturesManager {
     }
 
     private static boolean canUpdateFromCurrentPass(UUID uuid) {
-        if (VistaLevelRenderer.isRenderingLiveFeed()) {
+        if (VistaLevelRenderer.isRenderingVistaPass()) {
             if (VistaLevelRenderer.isFeedOnRenderStack(uuid)) {
                 return false;
             }
             if (ClientConfigs.MIRROR_RECURSION_MODE.get() == ClientConfigs.MirrorRecursionMode.OFF) {
                 return false;
             }
-            return VistaLevelRenderer.getCurrentDepth() <= ClientConfigs.MIRROR_MAX_RECURSION_DEPTH.get();
+            return VistaLevelRenderer.getChildMirrorDepth() <= ClientConfigs.MIRROR_MAX_RECURSION_DEPTH.get();
         } else {
             return true;
         }
