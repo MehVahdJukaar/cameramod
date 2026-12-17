@@ -14,6 +14,7 @@ import net.mehvahdjukaar.vista.integration.flashback.FlashbackCompat;
 import net.mehvahdjukaar.vista.integration.haunted_harvest.HauntedHarvestCompat;
 import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.mehvahdjukaar.vista.integration.joy_of_painting.JoyOfPaintingCompat;
+import net.mehvahdjukaar.vista.integration.quark.QuarkLens;
 import net.mehvahdjukaar.vista.integration.supplementaries.SuppCompat;
 
 import java.util.function.UnaryOperator;
@@ -24,6 +25,7 @@ public class CompatHandler {
     public static final boolean DISTANT_HORIZONS = PlatHelper.isModLoaded("distanthorizons");
     public static final boolean COMPUTER_CRAFT = PlatHelper.isModLoaded("computercraft");
     public static final boolean SUPPLEMENTARIES = PlatHelper.isModLoaded("supplementaries");
+    public static final boolean QUARK = PlatHelper.isModLoaded("quark");
     public static final boolean IRIS = PlatHelper.isModLoaded("iris") || PlatHelper.isModLoaded("oculus");
     public static final boolean SODIUM = PlatHelper.isModLoaded("sodium") || PlatHelper.isModLoaded("embeddium");
     public static final boolean ENTITYCULLING = PlatHelper.isModLoaded("entityculling");
@@ -75,6 +77,7 @@ public class CompatHandler {
 
     //later ones wrap the earlier ones
     public static void initClient() {
+        if (QUARK) VistaClientApi.registerLens(new QuarkLens());
         if (IRIS) wrapFeedsWith(IrisCompat::decorateRendererWithoutShaderPacks);
         if (ENTITYCULLING) wrapFeedsWith(EntityCullingCompat::decorateRenderWithoutCulling);
         if (FLASHBACK) wrapFeedsWith(FlashbackCompat::decorateRenderRestoringMatrices);
