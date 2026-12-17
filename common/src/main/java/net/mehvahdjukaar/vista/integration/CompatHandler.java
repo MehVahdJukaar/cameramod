@@ -4,7 +4,6 @@ import net.mehvahdjukaar.candlelight.api.PlatformImpl;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.platform.configs.ConfigBuilder;
-import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.api.client.IExtraViewRenderer;
 import net.mehvahdjukaar.vista.api.client.VistaPass;
@@ -18,8 +17,6 @@ import net.mehvahdjukaar.vista.integration.joy_of_painting.JoyOfPaintingCompat;
 import net.mehvahdjukaar.vista.integration.supplementaries.SuppCompat;
 
 import java.util.function.UnaryOperator;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class CompatHandler {
 
@@ -44,23 +41,7 @@ public class CompatHandler {
     public static final boolean CAMERA_MOD = PlatHelper.isModLoaded("camera");
     public static final boolean THE_BEYOND = PlatHelper.isModLoaded("the_beyond");
     public static final boolean VISTA_AERO = PlatHelper.isModLoaded("vista_aero");
-    public static final boolean WATERMEDIA = isWatermediaCompatible();
-
-    private static boolean isWatermediaCompatible() {
-        if (!PlatHelper.isModLoaded("watermedia")) return false;
-        String version = PlatHelper.getModVersion("watermedia");
-        if (!isVersionAtLeast3(version)) {
-            VistaMod.LOGGER.warn("Detected WaterMedia {}. Vista needs WaterMedia 3.0.0 or newer, its compatibility has been disabled", version);
-            return false;
-        }
-        return true;
-    }
-
-    private static boolean isVersionAtLeast3(String version) {
-        if (version == null) return false;
-        Matcher m = Pattern.compile("(\\d+)").matcher(version);
-        return m.find() && Integer.parseInt(m.group(1)) >= 3;
-    }
+    public static final boolean WATERMEDIA = PlatHelper.isModLoaded("watermedia");
 
     public static void init() {
         initPlat();

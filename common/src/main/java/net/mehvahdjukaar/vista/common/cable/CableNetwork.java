@@ -11,6 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
+//Other mods can add stuff here and use this. normally only vista-aero does
 public class CableNetwork {
 
     private static final Map<ServerLevel, Set<BlockPos>> CHANGED_POSITIONS = new WeakHashMap<>();

@@ -25,7 +25,6 @@ public class SuppCompat {
     private static final ResourceLocation RETRO_SHADER =  VistaMod.res("shaders/post/ntsc_codec.json");
 
     public static void init() {
-        // let the picture tape store drawn blackboards too
         PictureTapeEntries.register(SuppCompat::isDrawnBlackboard);
 
         if (PlatHelper.getPhysicalSide().isClient()) {
@@ -33,7 +32,6 @@ public class SuppCompat {
         }
     }
 
-    // a blackboard someone actually drew on. A blank one has nothing to show
     public static boolean isDrawnBlackboard(ItemStack stack) {
         return getBlackboardData(stack) != null;
     }

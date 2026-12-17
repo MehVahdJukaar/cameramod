@@ -16,11 +16,8 @@ import java.util.List;
 public class ExposureCompat {
 
     public static void init() {
-        // let the picture tape store exposure pictures too
         PictureTapeEntries.register(ExposureCompat::isTapeEntry);
-        // a pile of photographs goes in as its individual photographs instead
         PictureTapeEntries.registerUnpacker(ExposureCompat::unpackPhotographStack);
-
         if (PlatHelper.getPhysicalSide().isClient()) {
             ExposureCompatClient.init();
         }

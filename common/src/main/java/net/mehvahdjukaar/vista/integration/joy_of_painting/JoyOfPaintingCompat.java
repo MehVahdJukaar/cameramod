@@ -9,7 +9,6 @@ import xerca.xercapaint.item.Items;
 public class JoyOfPaintingCompat {
 
     public static void init() {
-        // let the picture tape store painted canvases too
         PictureTapeEntries.register(JoyOfPaintingCompat::isCanvas);
 
         if (PlatHelper.getPhysicalSide().isClient()) {
@@ -17,7 +16,6 @@ public class JoyOfPaintingCompat {
         }
     }
 
-    // a painted canvas: the canvas item plus actual pixel data (a blank canvas carries none)
     public static boolean isCanvas(ItemStack stack) {
         return stack.getItem() instanceof ItemCanvas && stack.has(Items.CANVAS_PIXELS);
     }

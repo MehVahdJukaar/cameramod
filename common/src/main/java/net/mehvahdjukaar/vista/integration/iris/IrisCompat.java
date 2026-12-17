@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+//all thats here is mostly hacks due to millions of assumptions in iris or just broken code and lack of API
 public class IrisCompat {
 
     // true while Vista is rendering a camera pass (should work)

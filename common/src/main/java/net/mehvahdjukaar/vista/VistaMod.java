@@ -267,6 +267,8 @@ public class VistaMod {
     public static final TagKey<Item> GLASS_PANES_TAG = TagKey.create(
             Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "glass_panes"));
 
+    public static final TagKey<Item> VIEW_FINDER_LENSES_TAG = TagKey.create(Registries.ITEM, res("view_finder_lenses"));
+
     public static final TagKey<Item> PICTURE_TAPE_BLACKLIST_TAG = TagKey.create(Registries.ITEM, res("picture_tape_blacklist"));
 
     public static final TagKey<Block> TV_SPEAKERS_TAG = TagKey.create(Registries.BLOCK, res("tv_speakers"));
