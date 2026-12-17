@@ -5,6 +5,9 @@ import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.platform.configs.ConfigBuilder;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.IExtraViewRenderer;
+import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.integration.computer_craft.CCCompat;
 import net.mehvahdjukaar.vista.integration.entity_culling.EntityCullingCompat;
 import net.mehvahdjukaar.vista.integration.exposure.ExposureCompat;
@@ -14,6 +17,7 @@ import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.mehvahdjukaar.vista.integration.joy_of_painting.JoyOfPaintingCompat;
 import net.mehvahdjukaar.vista.integration.supplementaries.SuppCompat;
 
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -88,16 +92,19 @@ public class CompatHandler {
         if (IRIS) IrisCompat.addConfigs(builder);
     }
 
-    public static Runnable decorateRenderer(Runnable runTask) {
-        if (IRIS) {
-            runTask = IrisCompat.decorateRendererWithoutShaderPacks(runTask);
-        }
-        if (ENTITYCULLING) {
-            runTask = EntityCullingCompat.decorateRenderWithoutCulling(runTask);
-        }
-        if (FLASHBACK) {
-            runTask = FlashbackCompat.decorateRenderRestoringMatrices(runTask);
-        }
-        return runTask;
+    //later ones wrap the earlier ones
+    public static void initClient() {
+        if (IRIS) wrapFeedsWith(IrisCompat::decorateRendererWithoutShaderPacks);
+        if (ENTITYCULLING) wrapFeedsWith(EntityCullingCompat::decorateRenderWithoutCulling);
+        if (FLASHBACK) wrapFeedsWith(FlashbackCompat::decorateRenderRestoringMatrices);
+    }
+
+    private static void wrapFeedsWith(UnaryOperator<Runnable> decorator) {
+        VistaClientApi.registerExtraViewRenderer(new IExtraViewRenderer() {
+            @Override
+            public void wrapPassRenderer(VistaPass pass, Runnable render) {
+                decorator.apply(render).run();
+            }
+        });
     }
 }

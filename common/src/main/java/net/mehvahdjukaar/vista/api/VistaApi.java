@@ -1,5 +1,7 @@
 package net.mehvahdjukaar.vista.api;
 
+import com.google.common.collect.ImmutableSet;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -39,10 +41,27 @@ public class VistaApi {
         return false;
     }
 
+    @ApiStatus.Internal
+    public static void notifyUnsentViewFindersChanged(ServerPlayer player, ImmutableSet<GlobalPos> viewFinders,
+                                                      int chunkRadius) {
+        for (var v : EXTRA_CHUNK_VIEWS) {
+            v.onUnsentViewFindersChanged(player, viewFinders, chunkRadius);
+        }
+    }
+
     public interface ExtraChunkView {
         /**
          * True if the player sees this chunk through something other than their own view distance
          */
         boolean canSeeChunk(ServerPlayer player, ResourceKey<Level> dimension, int x, int z);
+
+        /**
+         * Called when the view finders this player sees through tvs change.
+         * Gives only the ones Vista has not sent due to them being on another dimension than the player.
+         * Send them yourself here
+         */
+        default void onUnsentViewFindersChanged(ServerPlayer player, ImmutableSet<GlobalPos> viewFinders,
+                                                int chunkRadius) {
+        }
     }
 }

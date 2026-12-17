@@ -4,6 +4,7 @@ import net.mehvahdjukaar.moonlight.api.client.PostShadersHelper;
 import net.mehvahdjukaar.moonlight.api.misc.EventCalled;
 import net.mehvahdjukaar.moonlight.api.util.math.EntityAngles;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -127,6 +128,10 @@ public class ViewFinderController {
         viewFinder.setWorldOrientation(EntityAngles.of(targetXRot, targetYRot).toQuaternion());
         if (turnedLastTick) viewFinder.snapToWantedRotationInstantly();
         turnedLastTick = true;
+
+        for (var r : VistaClientApi.getExtraViewRenderers()) {
+            r.onViewFinderCameraSetup(camera);
+        }
         return true;
     }
 

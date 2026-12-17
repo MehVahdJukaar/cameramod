@@ -180,6 +180,7 @@ public class VistaModClient {
 
     public static void init() {
         ClientConfigs.init();
+        CompatHandler.initClient();
         //init instantly if it's already available without downloading (local binaries or system PATH)
         if (ClientConfigs.canUseFFmpeg()) tryReadyWithoutDownload();
 
