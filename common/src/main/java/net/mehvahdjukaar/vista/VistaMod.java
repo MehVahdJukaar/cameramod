@@ -350,11 +350,11 @@ public class VistaMod {
         var functional = ownTab ? MOD_TAB.getKey() : CreativeModeTabs.FUNCTIONAL_BLOCKS;
         var tools = ownTab ? MOD_TAB.getKey() : CreativeModeTabs.TOOLS_AND_UTILITIES;
 
-        if (CommonConfigs.isViewFinderEnabled()) {
-            event.add(redstone, VIEWFINDER.get());
-        }
         if (CommonConfigs.isTvEnabled()) {
             event.add(redstone, TV.get());
+        }
+        if (CommonConfigs.isViewFinderEnabled()) {
+            event.add(redstone, VIEWFINDER.get());
         }
         //event.add(CreativeModeTabs.FUNCTIONAL_BLOCKS, PROJECTOR.get());
         if (CommonConfigs.isProjectorEnabled()) {
@@ -363,11 +363,27 @@ public class VistaMod {
         if (CommonConfigs.isMirrorEnabled()) {
             event.add(functional, MIRROR.get());
         }
+        if (CommonConfigs.isWaveGateCraftable()) {
+            event.add(redstone, WAVE_GATE.get());
+        } else {
+            if (event.getTab().hasAnyItems()) {
+                event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
+            }
+        }
         if (CommonConfigs.isCrystallineEnabled()) {
             if (ownTab) event.add(MOD_TAB.getKey(), CRYSTALLINE.get());
             else {
                 event.addAfter(CreativeModeTabs.INGREDIENTS, (i) -> i.is(Items.NAUTILUS_SHELL), CRYSTALLINE.get());
             }
+        }
+        if (ownTab) {
+            event.add(tools, SOJOURN_MUSIC_DISC.get());
+        } else {
+            event.addAfter(tools, i -> i.is(C_MUSIC_DISCS), SOJOURN_MUSIC_DISC.get());
+        }
+
+        if (CommonConfigs.isPictureTapeEnabled()) {
+            event.add(tools, PICTURE_TAPE.get());
         }
         if (CommonConfigs.isCassetteEnabled()) {
             CreativeModeTab.ItemDisplayParameters parameters = event.getParameters();
@@ -378,22 +394,6 @@ public class VistaMod {
                 event.add(tools, stack);
             }
             if (!CompatHandler.VISTA_AERO) event.add(tools, HOLLOW_CASSETTE.get());
-        }
-        if (CommonConfigs.isPictureTapeEnabled()) {
-            event.add(tools, PICTURE_TAPE.get());
-        }
-        if (ownTab) {
-            event.add(tools, SOJOURN_MUSIC_DISC.get());
-        } else {
-            event.addAfter(tools, i -> i.is(C_MUSIC_DISCS), SOJOURN_MUSIC_DISC.get());
-        }
-
-        if (CommonConfigs.isWaveGateCraftable()) {
-            event.add(redstone, WAVE_GATE.get());
-        } else {
-            if (event.getTab().hasAnyItems()) {
-                event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
-            }
         }
 
         CompatHandler.addItemsToTabs(event);

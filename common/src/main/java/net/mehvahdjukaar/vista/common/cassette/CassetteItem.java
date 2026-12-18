@@ -1,6 +1,6 @@
 package net.mehvahdjukaar.vista.common.cassette;
 
-import net.mehvahdjukaar.moonlight.api.resources.assets.LangBuilder;
+import net.mehvahdjukaar.moonlight.api.util.TextHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -70,7 +70,7 @@ public class CassetteItem extends Item implements ITvCassette {
             tape.unwrapKey().ifPresent((resourceKey) -> {
                 ResourceLocation location = resourceKey.location();
                 if (tape.is(VistaMod.SUPPORTER_TAPES_TAG)) {
-                    tooltipComponents.add(Component.literal(LangBuilder.getReadableName(location.getPath()))
+                    tooltipComponents.add(Component.literal(TextHelper.getReadableName(location.getPath()))
                             .withStyle(ChatFormatting.GRAY));
                 } else {
                     tooltipComponents.add(Component.translatable(location.toLanguageKey("cassette_tape", "tooltip")).withStyle(ChatFormatting.GRAY));
