@@ -9,4 +9,8 @@ import java.util.List;
 public interface ICableNode {
 
     void addConnectedPositions(Level level, BlockPos pos, BlockState state, List<BlockPos> out);
+
+    default boolean canConnectFrom(Level level, BlockPos pos, BlockState state, BlockPos from) {
+        return true;
+    }
 }

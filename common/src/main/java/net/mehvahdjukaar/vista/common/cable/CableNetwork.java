@@ -85,7 +85,10 @@ public class CableNetwork {
                 }
 
                 BlockState state = level.getBlockState(side);
-                if (state.getBlock() instanceof ICableNode) {
+                if (state.getBlock() instanceof ICableNode node) {
+                    if (!node.canConnectFrom(level, side, state, tile)) {
+                        continue;
+                    }
                     Network network = getNetwork(level, side, networks);
                     if (!network.complete()) {
                         complete = false;
@@ -133,8 +136,8 @@ public class CableNetwork {
                     continue;
                 }
                 BlockState other = level.getBlockState(p);
-                if (other.getBlock() instanceof ICableNode) {
-                    if (nodes.add(p)) {
+                if (other.getBlock() instanceof ICableNode o) {
+                    if ((o.canConnectFrom(level, p, other, pos)) && nodes.add(p)) {
                         queue.add(p);
                     }
                 } else {
