@@ -36,6 +36,16 @@ public class ProjectorBlockEntity extends TVBlockEntity {
         return projection;
     }
 
+    public PyramidGeometry rebuildProjection() {
+        FrontAndTop orientation = getBlockState().getValue(ProjectorBlock.ORIENTATION);
+        Vec3 lens = SableCompat.projectOutOfSubLevel(level, worldPosition.getCenter()
+                .relative(orientation.front(), 0.51));
+        Quaternionf rot = SableCompat.rotateOutOfSubLevel(level, worldPosition, ProjectorBlock.getLensRotation(orientation));
+        this.projection = new PyramidGeometry(level, lens, rot,
+                CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), CommonConfigs.PROJECTOR_MAX_RANGE.get(), DUST_RAYS);
+        return this.projection;
+    }
+
     @Override
     public boolean isPowered() {
         return getBlockState().getValue(ProjectorBlock.POWERED);
@@ -78,12 +88,7 @@ public class ProjectorBlockEntity extends TVBlockEntity {
             if (!state.getValue(ProjectorBlock.POWERED)) {
                 tv.projection = null;
             }else if (tv.projection == null || world.getGameTime() % 20 == 0) {
-                FrontAndTop orientation = state.getValue(ProjectorBlock.ORIENTATION);
-                Vec3 lens = SableCompat.projectOutOfSubLevel(world, pos.getCenter()
-                        .relative(orientation.front(), 0.51));
-                Quaternionf rot = SableCompat.rotateOutOfSubLevel(world, pos, ProjectorBlock.getLensRotation(orientation));
-                tv.projection = new PyramidGeometry(world, lens, rot,
-                        CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), CommonConfigs.PROJECTOR_MAX_RANGE.get(), DUST_RAYS);
+                tv.rebuildProjection();
             }
 
             if (tv.projection != null) {

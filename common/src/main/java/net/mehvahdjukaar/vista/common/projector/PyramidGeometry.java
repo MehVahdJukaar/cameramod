@@ -108,6 +108,13 @@ public class PyramidGeometry {
         return shadowCasters.keySet();
     }
 
+    public boolean isStale(BlockGetter level) {
+        for (var e : shadowCasters.entrySet()) {
+            if (level.getBlockState(e.getKey()) != e.getValue()) return true;
+        }
+        return false;
+    }
+
     //u and v are go from -1 to 1 so 0,0 shoots aer ray from the center
     //same as the level one but only of my geometry
     public BlockHitResult clip(BlockGetter level, float u, float v) {

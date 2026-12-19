@@ -168,6 +168,9 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             }
 
             Level level = tile.getLevel();
+            if (p.isStale(level)){
+                p = tile.rebuildProjection();
+            }
             float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             List<Entity> entities = level.getEntities((Entity) null, p.getContainingBoundingBox(), e -> !e.isSpectator() && !e.isInvisible());
             int shadowTile = ProjectorShadowMapRenderer.render(p, level, entities, partialTick);
