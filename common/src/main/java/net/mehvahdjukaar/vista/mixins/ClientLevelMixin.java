@@ -3,7 +3,10 @@ package net.mehvahdjukaar.vista.mixins;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ClientPinnedChunksManager;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
+import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,6 +29,10 @@ public class ClientLevelMixin {
         }
     }
 
+    @Inject(method = "setBlocksDirty", at = @At("HEAD"))
+    private void vista$setBlocksDirty(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo ci) {
+        ProjectorBlockEntity.onClientBlockChanged((ClientLevel) (Object) this, pos);
+    }
 
     @Inject(method = "getSkyColor", at = @At("HEAD"), cancellable = true)
     private void vista$reuseMainSkyColor(Vec3 pos, float partialTick, CallbackInfoReturnable<Vec3> cir) {

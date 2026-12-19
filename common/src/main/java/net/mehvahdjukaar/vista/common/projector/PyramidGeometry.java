@@ -51,6 +51,7 @@ public class PyramidGeometry {
     //how far light gets for each cell of a depth ray. flattened array
     private final float[] depthRays;
     private final float centerDepth;
+    private boolean stale;
 
     public PyramidGeometry(Level level, Vec3 origin, Quaternionfc rotation, float fov,
                            float aspectRatio, float maxDepth, int depthRaysCount) {
@@ -108,11 +109,14 @@ public class PyramidGeometry {
         return shadowCasters.keySet();
     }
 
-    public boolean isStale(BlockGetter level) {
-        for (var e : shadowCasters.entrySet()) {
-            if (level.getBlockState(e.getKey()) != e.getValue()) return true;
+    public void onBlockChanged(BlockPos pos) {
+        if (!stale && contains(pos) && getContainingBoundingBox().inflate(1).contains(pos.getCenter())) {
+            stale = true;
         }
-        return false;
+    }
+
+    public boolean isStale() {
+        return stale;
     }
 
     //u and v are go from -1 to 1 so 0,0 shoots aer ray from the center

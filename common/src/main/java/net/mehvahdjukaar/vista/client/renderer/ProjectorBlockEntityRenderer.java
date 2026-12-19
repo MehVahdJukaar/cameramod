@@ -168,7 +168,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             }
 
             Level level = tile.getLevel();
-            if (p.isStale(level)){
+            if (p.isStale()) {
                 p = tile.rebuildProjection();
             }
             float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);

@@ -16,6 +16,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.List;
 
 public class ProjectorBlockEntity extends TVBlockEntity {
@@ -23,6 +26,9 @@ public class ProjectorBlockEntity extends TVBlockEntity {
     public static final int DUST_RAYS = 8;
     public static final Vec2i SCREEN_PIXEL_SIZE = new Vec2i(60, 60);
 
+
+    //client only
+    private static final Set<ProjectorBlockEntity> PROJECTING = Collections.newSetFromMap(new WeakHashMap<>());
 
     @Nullable
     private PyramidGeometry projection;
@@ -43,7 +49,16 @@ public class ProjectorBlockEntity extends TVBlockEntity {
         Quaternionf rot = SableCompat.rotateOutOfSubLevel(level, worldPosition, ProjectorBlock.getLensRotation(orientation));
         this.projection = new PyramidGeometry(level, lens, rot,
                 CommonConfigs.PROJECTOR_FOV.get(), SCREEN_PIXEL_SIZE.x() / (float) SCREEN_PIXEL_SIZE.y(), CommonConfigs.PROJECTOR_MAX_RANGE.get(), DUST_RAYS);
+        PROJECTING.add(this);
         return this.projection;
+    }
+
+    public static void onClientBlockChanged(Level level, BlockPos pos) {
+        for (var tile : PROJECTING) {
+            if (tile.level == level && tile.projection != null) {
+                tile.projection.onBlockChanged(pos);
+            }
+        }
     }
 
     @Override
