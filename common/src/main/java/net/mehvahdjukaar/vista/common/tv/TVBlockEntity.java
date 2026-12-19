@@ -127,7 +127,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
                 .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("CableChannels"))
                 .result().orElse(List.of());
         this.tunedChannel = tag.hasUUID("TunedChannel") ? tag.getUUID("TunedChannel") : null;
-        this.refreshContent();
+        if (this.refreshContent() && level != null && level.isClientSide) {
+            this.recreateVideoSource();
+        }
     }
 
     public boolean showsTime() {
@@ -294,9 +296,13 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
     public void clientSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.clientSideUpdateWhenChanged(registries);
         this.refreshContent();
+        this.recreateVideoSource();
+        this.videoPlaybackTicks = 0;
+    }
+
+    private void recreateVideoSource() {
         this.videoSource.updateAudio(this, false);
         this.videoSource = IVideoSource.create(this.content);
-        this.videoPlaybackTicks = 0;
     }
 
     public ItemInteractionResult interactWithPlayerItem(Player player, InteractionHand handIn, ItemStack stack, int slot, BlockHitResult hit) {
