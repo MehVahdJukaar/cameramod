@@ -14,6 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Stable client public api. Use this class to interact with vista internals
+ * If you are using this and some API worthy parts are missing please make a PR instead of mixin into vista
  */
 public class VistaClientApi {
 
