@@ -4,12 +4,14 @@
   "compatibilityLevel": "JAVA_17",
   "package": "net.mehvahdjukaar.vista.mixins.neoforge",
   "mixins": [
+    "compat.CompatTfmgSelfTvBlockEntityMixin",
     "compat.EnderWatcherBlockEntityMixin"
   ],
   "client": [
     "ClientHooksMixin",
     "ParticleEngineMixin"
   ],
+  "plugin": "net.mehvahdjukaar.vista.mixins.VistaMixinPlugin",
   "injectors": {
     "defaultRequire": 1
   }

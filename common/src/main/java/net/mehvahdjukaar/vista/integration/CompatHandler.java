@@ -37,6 +37,9 @@ public class CompatHandler {
     public static final boolean VAMPIRISM = PlatHelper.isModLoaded("vampirism");
     public static final boolean SUPERNATURAL = PlatHelper.isModLoaded("supernatural");
     public static final boolean CREATE = PlatHelper.isModLoaded("create");
+    public static final boolean CREATE_ADDITION = PlatHelper.isModLoaded("createaddition");
+    public static final boolean CREATE_NEW_AGE = PlatHelper.isModLoaded("create_new_age");
+    public static final boolean TFMG = PlatHelper.isModLoaded("tfmg");
     public static final boolean JOY_OF_PAINTING = PlatHelper.isModLoaded("xercapaint");
     public static final boolean HAUNTED_HARVEST = PlatHelper.isModLoaded("hauntedharvest");
     public static final boolean REFURBISHED_FURNITURE = PlatHelper.isModLoaded("refurbished_furniture");
@@ -44,6 +47,10 @@ public class CompatHandler {
     public static final boolean THE_BEYOND = PlatHelper.isModLoaded("the_beyond");
     public static final boolean VISTA_AERO = PlatHelper.isModLoaded("vista_aero");
     public static final boolean WATERMEDIA = PlatHelper.isModLoaded("watermedia");
+
+    public static boolean hasForgeEnergyMod() {
+        return CREATE_ADDITION || CREATE_NEW_AGE;
+    }
 
     public static void init() {
         initPlat();

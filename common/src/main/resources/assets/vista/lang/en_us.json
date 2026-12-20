@@ -73,6 +73,8 @@
   "vista.configuration.television.sneak_to_eject": "Sneak To Eject",
   "vista.configuration.television.sneak_to_eject.description": "Swaps TV clicks: right click pauses the cassette and sneak right click ejects it",
   "vista.configuration.television.square_aspect_ratio.description": "Makes connected tvs just have a square aspect ratio. If you set to false cassettes will be stretched and will look worse as a result",
+  "vista.configuration.television.consume_energy": "Consume Energy",
+  "vista.configuration.television.consume_energy.description": "Whether TVs and projectors need power. Auto turns it on when a mod that provides power is installed",
   "vista.configuration.television.use_furniture_electricity": "Use Furniture Electricity",
   "vista.configuration.picture_tape": "Picture Tape",
   "vista.configuration.picture_tape.max_entries": "Max Entries",

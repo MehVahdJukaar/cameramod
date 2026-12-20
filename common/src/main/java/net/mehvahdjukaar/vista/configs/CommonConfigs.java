@@ -33,7 +33,7 @@ public class CommonConfigs {
     public static final Supplier<Integer> SEND_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<Boolean> LOAD_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<ViewFinderInteraction> VIEW_FINDER_INTERACTION;
-    public static final Supplier<Boolean> TV_CONSUME_ENERGY;
+    public static final Supplier<EnergyMode> TV_CONSUME_ENERGY;
     public static final Supplier<Integer> TV_ENERGY_CONSUMPTION_RATE;
     public static final Supplier<Boolean> TV_USE_FURNITURE_ELECTRICITY;
     public static final Supplier<Boolean> PICTURE_TAPE_ENABLED;
@@ -61,10 +61,10 @@ public class CommonConfigs {
         TV_SNEAK_TO_EJECT = builder
                 .comment("Swaps TV clicks: right click pauses the cassette and sneak right click ejects it")
                 .define("sneak_to_eject", false);
-        TV_CONSUME_ENERGY = fabric ? () -> false : builder
+        TV_CONSUME_ENERGY = builder
                 .icon("television")
-                .comment("Whether TVs and projectors should consume Forge energy")
-                .define("consume_energy", false);
+                .comment("Whether Vista devices need power. AUTO enables this feature when some particular mods are on")
+                .define("consume_energy", EnergyMode.AUTO);
         TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
                 .comment("Energy consumption rate per tick when TV is powered and has a cassette.")
                 .define("energy_consumption_rate", 20, 1, 10000);
@@ -161,16 +161,34 @@ public class CommonConfigs {
 
     }
 
+    public static PowerSource getPowerSource() {
+        EnergyMode mode = TV_CONSUME_ENERGY.get();
+        if (mode == EnergyMode.OFF) return PowerSource.NONE;
+        if (CompatHandler.TFMG) return PowerSource.TFMG;
+
+        // if (PlatHelper.getPlatform().isFabric()) return PowerSource.NONE;
+        // if (CompatHandler.CREATE_ADDITION) return PowerSource.FORGE_ENERGY;
+        boolean fabric = PlatHelper.getPlatform().isFabric();
+        if (!fabric && CompatHandler.hasForgeEnergyMod()) {
+            return PowerSource.FORGE_ENERGY;
+        }
+        boolean wantsFurniture = mode == EnergyMode.AUTO || TV_USE_FURNITURE_ELECTRICITY.get();
+        if (CompatHandler.REFURBISHED_FURNITURE && wantsFurniture) return PowerSource.FURNITURE;
+
+        if (mode == EnergyMode.ON && !fabric) return PowerSource.FORGE_ENERGY;
+        return PowerSource.NONE;
+    }
+
     public static boolean isTvElectricityEnabled() {
-        return CompatHandler.REFURBISHED_FURNITURE && TV_USE_FURNITURE_ELECTRICITY.get();
+        return getPowerSource() == PowerSource.FURNITURE;
     }
 
     public static boolean doesTvConsumeForgeEnergy() {
-        return TV_CONSUME_ENERGY.get() && !isTvElectricityEnabled();
+        return getPowerSource() == PowerSource.FORGE_ENERGY;
     }
 
     public static boolean doesTvNeedExternalPower() {
-        return isTvElectricityEnabled() || TV_CONSUME_ENERGY.get();
+        return getPowerSource() != PowerSource.NONE;
     }
 
     public static boolean isMirrorEnabled() {
@@ -219,6 +237,19 @@ public class CommonConfigs {
     //TODO:
     public static int distanceFromTvForServerToLoadViewFinders(ServerLevel level) {
         return level.getServer().getPlayerList().getViewDistance();
+    }
+
+    public enum EnergyMode {
+        AUTO,
+        ON,
+        OFF
+    }
+
+    public enum PowerSource {
+        NONE,
+        FURNITURE,
+        TFMG,
+        FORGE_ENERGY
     }
 
     public enum MirrorPlacement {
