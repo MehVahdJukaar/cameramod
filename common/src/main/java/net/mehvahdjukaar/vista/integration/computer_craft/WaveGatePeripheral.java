@@ -24,9 +24,10 @@ public final class WaveGatePeripheral implements IPeripheral {
         return tile.getUrl();
     }
 
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public void setUrl(String url) {
         tile.setUrl(url);
+        tile.setChanged();
         tile.getLevel().sendBlockUpdated(tile.getBlockPos(),tile.getBlockState(),tile.getBlockState(),3);
     }
 

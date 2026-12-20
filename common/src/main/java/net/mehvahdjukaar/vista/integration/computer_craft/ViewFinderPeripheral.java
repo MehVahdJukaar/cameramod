@@ -22,13 +22,14 @@ public class ViewFinderPeripheral implements IPeripheral {
         return angles.yaw();
     }
 
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public void setYaw(double value) {
         Quaternionf orientation = tile.getLocalOrientation(1);
         EntityAngles angles = EntityAngles.fromQuaternion(orientation);
         angles = EntityAngles.of(angles.pitch(), (float) value); //both deg
 
         tile.setLocalOrientation(angles.toQuaternion());
+        tile.setChanged();
         tile.syncToClients();
     }
 
@@ -39,21 +40,23 @@ public class ViewFinderPeripheral implements IPeripheral {
         return angles.pitch(); //deg
     }
 
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public void setPitch(double value) {
         Quaternionf orientation = tile.getLocalOrientation(1);
         EntityAngles angles = EntityAngles.fromQuaternion(orientation);
         angles = EntityAngles.of((float) value, angles.yaw()); //both deg
 
         tile.setLocalOrientation(angles.toQuaternion());
+        tile.setChanged();
 
         tile.syncToClients();
     }
 
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public void setZoom(int zoom) {
         byte power = (byte) Math.clamp(zoom, 1, ViewFinderBlockEntity.MAX_ZOOM);
         this.tile.setZoomLevel(power);
+        this.tile.setChanged();
         this.tile.syncToClients();
     }
 
@@ -62,9 +65,11 @@ public class ViewFinderPeripheral implements IPeripheral {
         return this.tile.getZoomLevel();
     }
 
-    @LuaFunction
+    @LuaFunction(mainThread = true)
     public void setLocked(boolean locked) {
         this.tile.setLocked(locked);
+        this.tile.setChanged();
+        this.tile.syncToClients();
     }
 
     @LuaFunction
