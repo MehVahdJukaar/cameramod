@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.common.cable;
 
+import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
@@ -17,7 +18,7 @@ public class CableNetwork {
     private static final Map<ServerLevel, Set<BlockPos>> CHANGED_POSITIONS = new WeakHashMap<>();
 
     public static void markChanged(Level level, BlockPos pos) {
-        if (!(level instanceof ServerLevel sl)) {
+        if (!CompatHandler.VISTA_AERO || !(level instanceof ServerLevel sl)) {
             return;
         }
         Set<BlockPos> dirty = CHANGED_POSITIONS.computeIfAbsent(sl, l -> new HashSet<>());
