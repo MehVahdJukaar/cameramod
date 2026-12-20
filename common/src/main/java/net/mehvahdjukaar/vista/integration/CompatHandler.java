@@ -40,6 +40,7 @@ public class CompatHandler {
     public static final boolean CREATE_ADDITION = PlatHelper.isModLoaded("createaddition");
     public static final boolean CREATE_NEW_AGE = PlatHelper.isModLoaded("create_new_age");
     public static final boolean TFMG = PlatHelper.isModLoaded("tfmg");
+    public static final boolean AERONAUTICS = PlatHelper.isModLoaded("aeronautics");
     public static final boolean JOY_OF_PAINTING = PlatHelper.isModLoaded("xercapaint");
     public static final boolean HAUNTED_HARVEST = PlatHelper.isModLoaded("hauntedharvest");
     public static final boolean REFURBISHED_FURNITURE = PlatHelper.isModLoaded("refurbished_furniture");

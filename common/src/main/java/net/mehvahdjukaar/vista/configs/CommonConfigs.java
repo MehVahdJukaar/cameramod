@@ -63,7 +63,7 @@ public class CommonConfigs {
                 .define("sneak_to_eject", false);
         TV_CONSUME_ENERGY = builder
                 .icon("television")
-                .comment("Whether Vista devices need power. AUTO enables this feature when some particular mods are on")
+                .comment("Whether Vista devices need power. AUTO enables this only when Vista Aeron is on")
                 .define("consume_energy", EnergyMode.AUTO);
         TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
                 .comment("Energy consumption rate per tick when TV is powered and has a cassette.")
@@ -164,6 +164,7 @@ public class CommonConfigs {
     public static PowerSource getPowerSource() {
         EnergyMode mode = TV_CONSUME_ENERGY.get();
         if (mode == EnergyMode.OFF) return PowerSource.NONE;
+        if (mode == EnergyMode.AUTO && !CompatHandler.VISTA_AERO) return PowerSource.NONE;
         if (CompatHandler.TFMG) return PowerSource.TFMG;
 
         // if (PlatHelper.getPlatform().isFabric()) return PowerSource.NONE;

@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.client.renderer;
 
+import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.integration.sable.SableCompatClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -24,6 +25,9 @@ public class OcclusionChecker {
     }
 
     public static boolean isOccluded(BlockEntity screen, AABB box, Direction facing, float partialTicks) {
+        if (VistaClientApi.isOtherModRenderingExtraView()) {
+            return false;
+        }
         //cheap one first
         return isOutsideFrustum(screen, box, partialTicks) || isCulledByGeometry(screen, box, facing, partialTicks);
     }

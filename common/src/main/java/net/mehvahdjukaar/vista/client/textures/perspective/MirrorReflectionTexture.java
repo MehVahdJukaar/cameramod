@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
 import net.mehvahdjukaar.vista.client.renderer.*;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
@@ -92,11 +93,13 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
         }
 
         Vec3 viewFindereye = VistaLevelRenderer.getCurrentViewFinderEye();
+        boolean seenByOtherMod = VistaClientApi.isOtherModRenderingExtraView();
         //the reflection only depends from where the eye is, not where it look. so if it didnt move slow down
         Runnable render = () -> {
             if (isClosed()) return;
             boolean sameLevel = mirror.getLevel() == Minecraft.getInstance().level;
-            if (sameLevel && hasRenderedOnce && recursionDepth == 0 && !isVisibleToPlayer(mirror)) return;
+            if (sameLevel && !seenByOtherMod && hasRenderedOnce && recursionDepth == 0
+                    && !isVisibleToPlayer(mirror)) return;
             mirrorViewerEye = viewFindereye;
             renderReflection(mirror, eye);
         };

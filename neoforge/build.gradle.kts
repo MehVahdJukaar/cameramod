@@ -107,6 +107,7 @@ dependencies {
     modRuntimeOnly("maven.modrinth:blueprint:4uSapKaS") // 8.2.2
     modRuntimeOnly("maven.modrinth:entityculling:pp9lpd91") // 1.12.3
     modImplementation("maven.modrinth:the-beyond:95uJ5nid")
+    modRuntimeOnly("curse.maven:nirvana-1278909:8164363")
 
     modRuntimeOnly("maven.modrinth:irons-artifice:ulTMIOdu")
     modRuntimeOnly("maven.modrinth:irons-spells-n-spellbooks:Gzh2DpBL")
