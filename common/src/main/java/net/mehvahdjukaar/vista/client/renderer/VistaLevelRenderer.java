@@ -17,10 +17,7 @@ import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
-import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.GraphicsStatus;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.*;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -288,6 +285,9 @@ public class VistaLevelRenderer {
                 text, pass, customProjection != null, cameraBfsPosOverride,
                 mirrorViewerEye, mirrorViewer));
 
+        CameraType oldCameraType = mc.options.getCameraType();
+        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+
         try {
             float partialTicks = mc.getTimer().getGameTimeDeltaPartialTick(true);
             cameraSetup.setup(camera, partialTicks);
@@ -326,6 +326,8 @@ public class VistaLevelRenderer {
             if (isOutermost) {
                 LevelRendererFrustumState.setMainGraph(null);
             }
+
+            mc.options.setCameraType(oldCameraType);
 
             fabulousState.restore(mc.levelRenderer);
             oldCameraState.apply(mc.levelRenderer);
