@@ -61,16 +61,6 @@ public class CommonConfigs {
         TV_SNEAK_TO_EJECT = builder
                 .comment("Swaps TV clicks: right click pauses the cassette and sneak right click ejects it")
                 .define("sneak_to_eject", false);
-        TV_CONSUME_ENERGY = builder
-                .icon("television")
-                .comment("Whether Vista devices need power. AUTO enables this only when Vista Aeron is on")
-                .define("consume_energy", EnergyMode.AUTO);
-        TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
-                .comment("Energy consumption rate per tick when TV is powered and has a cassette.")
-                .define("energy_consumption_rate", 20, 1, 10000);
-        TV_USE_FURNITURE_ELECTRICITY = builder
-                .comment("Makes TVs consume energy from the Refurbished Furnitures mod")
-                .define("use_furniture_electricity", false);
         builder.pop(); // television
 
         builder.icon("picture_tape").push("picture_tape");
@@ -122,6 +112,7 @@ public class CommonConfigs {
                 .comment("Radius (in chunks) of the extra chunk zone sent to clients for each far-away view finder linked to a nearby TV. Set to 0 to disable client chunk sending.")
                 .define("send_viewed_chunks", 4, 0, 16);
         LOAD_CHUNKS_VIEWED_BY_VIEW_FINDER = builder
+                .worldReload()
                 .comment("Server loads chunks that are near a far away view finder linked to a tv that's close to at least 1 player. Will increase server strain")
                 .define("load_viewed_chunks", false);
         builder.pop(); // view_finder
@@ -145,13 +136,29 @@ public class CommonConfigs {
         CASSETTE_ENABLED = builder.mainFeature();
         CREEPER_DROP = builder
                 .icon("minecraft:creeper_spawn_egg")
+                .worldReload()
                 .comment("Whether creepers should drop tapes when killed by the pillagers.")
                 .feature("creeper_drop", true);
         CHEST_DROP = builder
                 .icon("minecraft:chest")
+                .worldReload()
                 .comment("Whether loot chests could contain cassette tapes.")
                 .feature("chest_drop", true);
         builder.pop(); // cassettes
+
+        builder.push("misc");
+        TV_CONSUME_ENERGY = builder
+                .worldReload()
+                .comment("Whether TVs and projectors need power. AUTO enables this only when Vista Aeron is on")
+                .define("consume_energy", EnergyMode.AUTO);
+        TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
+                .comment("Energy consumption rate per tick when a TV or projector is powered and has a cassette.")
+                .define("energy_consumption_rate", 20, 1, 10000);
+        TV_USE_FURNITURE_ELECTRICITY = builder
+                .worldReload()
+                .comment("Makes TVs consume energy from the Refurbished Furnitures mod")
+                .define("use_furniture_electricity", false);
+        builder.pop(); // misc
 
         SPEC = builder.build();
         SPEC.forceLoad();
