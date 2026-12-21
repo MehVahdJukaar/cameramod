@@ -13,5 +13,6 @@ public class ModNetwork {
         event.registerServerBound(ServerBoundSyncWaveGatePacket.CODEC);
         event.registerClientBound(ClientBoundControlViewFinderPacket.CODEC);
         event.registerClientBound(ClientBoundSyncExtraChunksPacket.CODEC);
+        event.registerClientBound(ClientBoundViewFinderSoundPacket.CODEC);
     }
 }

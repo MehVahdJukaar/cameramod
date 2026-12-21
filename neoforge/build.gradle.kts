@@ -41,7 +41,7 @@ dependencies {
     implementation("com.github.bawnorton.mixinsquared:mixinsquared-forge:${mixin_squared_version}")
 
 
-    modCompileOnly("net.mehvahdjukaar:supplementaries-neoforge:1.21.1-4.1.0")
+    modImplementation("net.mehvahdjukaar:supplementaries-neoforge:1.21.1-4.1.0")
     modCompileOnly("curse.maven:quark-243121:7640331")
     modCompileOnly("curse.maven:zeta-968868:7640154")
 

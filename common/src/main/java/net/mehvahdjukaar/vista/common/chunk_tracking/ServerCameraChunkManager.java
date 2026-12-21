@@ -8,6 +8,7 @@ import net.mehvahdjukaar.vista.api.VistaApi;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
+import net.mehvahdjukaar.vista.common.sound.SoundPacketListener;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.sable.SableCompat;
@@ -244,5 +245,6 @@ public class ServerCameraChunkManager {
         }
         forceLoadRefCountByViewFinder.clear();
         loadedTvsByDimension.clear();
+        SoundPacketListener.clearAll();
     }
 }

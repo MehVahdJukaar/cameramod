@@ -13,6 +13,8 @@ import net.mehvahdjukaar.vista.common.cable.CableChannel;
 import net.mehvahdjukaar.vista.common.cable.CableNetwork;
 import net.mehvahdjukaar.vista.common.cable.ICableSource;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
+import net.mehvahdjukaar.vista.common.sound.SoundPacketListener;
+import net.mehvahdjukaar.vista.common.sound.ViewFinderSoundQueue;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.sable.SableCompat;
 import net.mehvahdjukaar.vista.integration.sable.SubLevelReferenceFrame;
@@ -68,6 +70,9 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
 
 
     private final LiveFeedVideoSource videoSource;
+    private final ViewFinderSoundQueue soundQueue = new ViewFinderSoundQueue();
+    @Nullable
+    private SoundPacketListener soundListener = null; // server only
     private UUID myUUID;
     private int powerLevelWantedZoom = 0; //0 means HOLD, ignore wanted level
     private int zoom = 1; //from 1 to 44
@@ -85,6 +90,12 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
 
     public static void tick(Level level, BlockPos pos, BlockState state, ViewFinderBlockEntity tile) {
         tile.orientation.tick();
+        if (level instanceof ServerLevel sl) {
+            if (tile.soundListener == null) {
+                tile.soundListener = SoundPacketListener.create(sl, pos, tile.myUUID);
+            }
+            tile.soundListener.sendHeardToWatchers();
+        }
         if (tile.powerLevelWantedZoom > 0 && tile.zoom != tile.powerLevelWantedZoom && tile.getCurrentUser() == null) {
             int zoomDiff = tile.powerLevelWantedZoom - tile.zoom;
             int zoomStep = Mth.clamp(zoomDiff, -1, 1);
@@ -105,6 +116,11 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     @Override
     public void setRemoved() {
         super.setRemoved();
+        if (soundListener != null) {
+            soundListener.remove();
+            //soundListener.sendHeardToWatchers();
+            soundListener = null;
+        }
         CableNetwork.markChanged(level, worldPosition);
     }
 
@@ -163,6 +179,10 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         //thanks mojank
         if (inventory.player.isSpectator()) return null;
         return new ViewFinderMenu(id, inventory, this);
+    }
+
+    public ViewFinderSoundQueue getSoundQueue() {
+        return soundQueue;
     }
 
     public int getZoomLevel() {
