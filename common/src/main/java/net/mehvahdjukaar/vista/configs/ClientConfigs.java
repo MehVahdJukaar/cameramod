@@ -70,6 +70,7 @@ public class ClientConfigs {
 
     static {
         ConfigBuilder builder = ConfigBuilder.create(VistaMod.MOD_ID, ConfigType.CLIENT);
+        builder.enableSidePanel();
 
         builder.icon("mirror").push("mirror");
         MIRROR_RENDER_DISTANCE = builder

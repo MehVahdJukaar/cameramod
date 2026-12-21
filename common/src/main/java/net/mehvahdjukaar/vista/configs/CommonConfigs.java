@@ -6,9 +6,12 @@ import net.mehvahdjukaar.moonlight.api.platform.configs.ConfigType;
 import net.mehvahdjukaar.moonlight.api.platform.configs.ModConfigHolder;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
+import com.mojang.serialization.Codec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.util.StringRepresentable;
 
+import java.util.Arrays;
 import java.util.function.Supplier;
 
 public class CommonConfigs {
@@ -35,7 +38,6 @@ public class CommonConfigs {
     public static final Supplier<ViewFinderInteraction> VIEW_FINDER_INTERACTION;
     public static final Supplier<EnergyMode> TV_CONSUME_ENERGY;
     public static final Supplier<Integer> TV_ENERGY_CONSUMPTION_RATE;
-    public static final Supplier<Boolean> TV_USE_FURNITURE_ELECTRICITY;
     public static final Supplier<Boolean> PICTURE_TAPE_ENABLED;
     public static final Supplier<Integer> PICTURE_TAPE_MAX_ENTRIES;
     public static final Supplier<Boolean> PROJECTOR_ENABLED;
@@ -44,7 +46,7 @@ public class CommonConfigs {
 
     static {
         ConfigBuilder builder = ConfigBuilder.create(VistaMod.MOD_ID, ConfigType.COMMON_SYNCED);
-
+builder.enableSidePanel();
         boolean fabric = PlatHelper.getPlatform().isFabric();
 
         builder.icon("television").push("television");
@@ -149,15 +151,11 @@ public class CommonConfigs {
         builder.push("misc");
         TV_CONSUME_ENERGY = builder
                 .worldReload()
-                .comment("Whether TVs and projectors need power. AUTO enables this only when Vista Aeron is on")
-                .define("consume_energy", EnergyMode.AUTO);
+                .comment("What powers TVs and projectors. AUTO picks the first available source and only works when Vista Aeron is on. OFF needs no power")
+                .defineObject("consume_energy", () -> EnergyMode.AUTO, EnergyMode.CODEC);
         TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
                 .comment("Energy consumption rate per tick when a TV or projector is powered and has a cassette.")
                 .define("energy_consumption_rate", 20, 1, 10000);
-        TV_USE_FURNITURE_ELECTRICITY = builder
-                .worldReload()
-                .comment("Makes TVs consume energy from the Refurbished Furnitures mod")
-                .define("use_furniture_electricity", false);
         builder.pop(); // misc
 
         SPEC = builder.build();
@@ -170,21 +168,20 @@ public class CommonConfigs {
 
     public static PowerSource getPowerSource() {
         EnergyMode mode = TV_CONSUME_ENERGY.get();
-        if (mode == EnergyMode.OFF) return PowerSource.NONE;
-        if (mode == EnergyMode.AUTO && !CompatHandler.VISTA_AERO) return PowerSource.NONE;
-        if (CompatHandler.TFMG) return PowerSource.TFMG;
-
-        // if (PlatHelper.getPlatform().isFabric()) return PowerSource.NONE;
-        // if (CompatHandler.CREATE_ADDITION) return PowerSource.FORGE_ENERGY;
         boolean fabric = PlatHelper.getPlatform().isFabric();
-        if (!fabric && CompatHandler.hasForgeEnergyMod()) {
-            return PowerSource.FORGE_ENERGY;
-        }
-        boolean wantsFurniture = mode == EnergyMode.AUTO || TV_USE_FURNITURE_ELECTRICITY.get();
-        if (CompatHandler.REFURBISHED_FURNITURE && wantsFurniture) return PowerSource.FURNITURE;
-
-        if (mode == EnergyMode.ON && !fabric) return PowerSource.FORGE_ENERGY;
-        return PowerSource.NONE;
+        return switch (mode) {
+            case OFF -> PowerSource.NONE;
+            case TFMG -> CompatHandler.TFMG ? PowerSource.TFMG : PowerSource.NONE;
+            case FORGE_ENERGY -> fabric ? PowerSource.NONE : PowerSource.FORGE_ENERGY;
+            case FURNITURE -> CompatHandler.REFURBISHED_FURNITURE ? PowerSource.FURNITURE : PowerSource.NONE;
+            case AUTO -> {
+                if (!CompatHandler.VISTA_AERO) yield PowerSource.NONE;
+                if (CompatHandler.TFMG) yield PowerSource.TFMG;
+                if (!fabric && CompatHandler.hasForgeEnergyMod()) yield PowerSource.FORGE_ENERGY;
+                if (CompatHandler.REFURBISHED_FURNITURE) yield PowerSource.FURNITURE;
+                yield PowerSource.NONE;
+            }
+        };
     }
 
     public static boolean isTvElectricityEnabled() {
@@ -247,10 +244,30 @@ public class CommonConfigs {
         return level.getServer().getPlayerList().getViewDistance();
     }
 
-    public enum EnergyMode {
+    public enum EnergyMode implements StringRepresentable {
         AUTO,
-        ON,
-        OFF
+        OFF,
+        FORGE_ENERGY,
+        TFMG,
+        FURNITURE;
+
+        //only lists the modes this install can actually use
+        public static final Codec<EnergyMode> CODEC = StringRepresentable.fromValues(() -> Arrays.stream(values())
+                .filter(EnergyMode::isAvailable).toArray(EnergyMode[]::new));
+
+        public boolean isAvailable() {
+            return switch (this) {
+                case TFMG -> CompatHandler.TFMG;
+                case FORGE_ENERGY -> !PlatHelper.getPlatform().isFabric();
+                case FURNITURE -> CompatHandler.REFURBISHED_FURNITURE;
+                default -> true;
+            };
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name();
+        }
     }
 
     public enum PowerSource {
