@@ -5,6 +5,7 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation;
+import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -97,5 +98,11 @@ public class HollowCassetteItem extends Item implements  ITvCassette {
     @Override
     public int getAnalogSignalStrengthInTv(ItemStack stack) {
         return 15;
+    }
+
+    @Override
+    public VideoContent getVideoContent(ItemStack stack) {
+        UUID feed = stack.get(VistaMod.LINKED_FEED_COMPONENT.get());
+        return feed == null ? VideoContent.NOISE : new VideoContent.Live(feed);
     }
 }

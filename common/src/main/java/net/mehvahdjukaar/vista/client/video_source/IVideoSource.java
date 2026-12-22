@@ -8,6 +8,7 @@ import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
+import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -54,6 +55,13 @@ public interface IVideoSource {
         return ScreenFit.FILL;
     }
 
+    static IVideoSource fromUrl(String url) {
+        if (url.isBlank() || !ClientConfigs.isSafeUrl(url)) {
+            return NO_SIGNAL;
+        }
+        return new WebUrlVideoSource(url);
+    }
+
     static IVideoSource create(VideoContent content) {
         return switch (content) {
             case VideoContent.None none -> EMPTY;
@@ -61,6 +69,7 @@ public interface IVideoSource {
             case VideoContent.Live live -> new BroadcastVideoSource(live.feedId());
             case VideoContent.Cassette cassette -> new CassetteTapeVideoSource(cassette.tape());
             case VideoContent.Pictures pictures -> new PictureTapeVideoSource(pictures.content());
+            case VideoContent.Url url -> fromUrl(url.url());
         };
     }
 

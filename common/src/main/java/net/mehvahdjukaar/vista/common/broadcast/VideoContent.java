@@ -3,10 +3,9 @@ package net.mehvahdjukaar.vista.common.broadcast;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.mehvahdjukaar.vista.VistaMod;
-import net.mehvahdjukaar.vista.common.cassette.CassetteItem;
 import net.mehvahdjukaar.vista.common.cassette.CassetteTape;
+import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
-import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeItem;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.RegistryFixedCodec;
@@ -25,16 +24,10 @@ public sealed interface VideoContent {
             () -> VistaMod.VIDEO_CONTENT_REGISTRY.byNameCodec()
                     .dispatch(VideoContent::codec, Function.identity()));
 
-    //keep items only here
     static VideoContent of(ItemStack stack) {
         if (stack.isEmpty()) return NONE;
-        if (stack.getItem() instanceof CassetteItem) {
-            var tape = stack.get(VistaMod.CASSETTE_TAPE_COMPONENT.get());
-            return tape == null ? NOISE : new Cassette(tape);
-        }
-        if (stack.getItem() instanceof PictureTapeItem) return new Pictures(PictureTapeItem.getContent(stack));
-        UUID feed = stack.get(VistaMod.LINKED_FEED_COMPONENT.get());
-        return feed == null ? NOISE : new Live(feed);
+        if (stack.getItem() instanceof ITvCassette tc) return tc.getVideoContent(stack);
+        return NOISE;
     }
 
     MapCodec<? extends VideoContent> codec();
@@ -81,6 +74,16 @@ public sealed interface VideoContent {
 
     record Pictures(PictureTapeContent content) implements VideoContent {
         public static final MapCodec<Pictures> CODEC = PictureTapeContent.CODEC.fieldOf("content").xmap(Pictures::new, Pictures::content);
+
+        @Override
+        public MapCodec<? extends VideoContent> codec() {
+            return CODEC;
+        }
+    }
+
+    record Url(String url) implements VideoContent {
+
+        public static final MapCodec<Url> CODEC = Codec.STRING.fieldOf("url").xmap(Url::new, Url::url);
 
         @Override
         public MapCodec<? extends VideoContent> codec() {

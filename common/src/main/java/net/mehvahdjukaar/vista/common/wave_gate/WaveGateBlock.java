@@ -120,7 +120,7 @@ public class WaveGateBlock extends WaterBlock implements EntityBlock {
         ItemStack heldItem = player.getItemInHand(hand);
         if (heldItem.is(VistaMod.HOLLOW_CASSETTE.get())) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        if (level.getBlockEntity(pos) instanceof WaveGateBlockEntity tile && tile.canBeEditedBy(player)) {
+        if (level.getBlockEntity(pos) instanceof WaveGateBlockEntity tile && WaveGateBlockEntity.canBeEditedBy(player)) {
             if (player instanceof ServerPlayer serverPlayer) {
                 Utils.openGuiIfPossible(tile, serverPlayer, stack, hitResult.getDirection(), hitResult.getLocation());
             }

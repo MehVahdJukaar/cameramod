@@ -1,0 +1,14 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "vista:item/burned_cassette_blank"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "vista:burned": 1
+      },
+      "model": "vista:item/burned_cassette_written"
+    }
+  ]
+}

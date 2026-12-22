@@ -33,7 +33,7 @@ public record ServerBoundSyncWaveGatePacket(
             Level level = sender.level();
             BlockPos pos = this.pos;
             if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof WaveGateBlockEntity proj) {
-                if(!proj.canBeEditedBy(sender)){
+                if (!WaveGateBlockEntity.canBeEditedBy(sender)) {
                     VistaMod.LOGGER.warn("Player {} tried to edit signal projector at {} without permission",
                             sender.getName().getString(), pos);
                     return;

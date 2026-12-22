@@ -3,6 +3,7 @@ package net.mehvahdjukaar.vista.common.picture_tape;
 import net.mehvahdjukaar.candlelight.api.VirtualOverride;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.minecraft.ChatFormatting;
@@ -206,5 +207,10 @@ public class PictureTapeItem extends Item implements ITvCassette {
     @VirtualOverride("fabric")
     public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack oldStack, ItemStack newStack) {
         return oldStack.getItem() != newStack.getItem();
+    }
+
+    @Override
+    public VideoContent getVideoContent(ItemStack stack) {
+        return new VideoContent.Pictures(getContent(stack));
     }
 }

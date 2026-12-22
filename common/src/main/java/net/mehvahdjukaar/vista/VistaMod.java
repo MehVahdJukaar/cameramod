@@ -11,10 +11,7 @@ import net.mehvahdjukaar.vista.common.broadcast.BroadcastLocationType;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
 import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
-import net.mehvahdjukaar.vista.common.cassette.CassetteItem;
-import net.mehvahdjukaar.vista.common.cassette.CassetteTape;
-import net.mehvahdjukaar.vista.common.cassette.CassetteTapeLootFunction;
-import net.mehvahdjukaar.vista.common.cassette.HollowCassetteItem;
+import net.mehvahdjukaar.vista.common.cassette.*;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ExtraChunkViewData;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerExtraChunkViewData;
@@ -123,6 +120,10 @@ public class VistaMod {
             RegHelper.register(res("cassette"),
                     () -> VideoContent.Cassette.CODEC, VIDEO_CONTENT_REGISTRY.key());
 
+    public static final Supplier<MapCodec<? extends VideoContent>> URL_CONTENT =
+            RegHelper.register(res("url"),
+                    () -> VideoContent.Url.CODEC, VIDEO_CONTENT_REGISTRY.key());
+
     public static final Supplier<MapCodec<? extends VideoContent>> PICTURES_CONTENT =
             RegHelper.register(res("pictures"),
                     () -> VideoContent.Pictures.CODEC, VIDEO_CONTENT_REGISTRY.key());
@@ -203,6 +204,18 @@ public class VistaMod {
             () -> new HollowCassetteItem(new Item.Properties()
                     .rarity(Rarity.RARE)
                     .stacksTo(1)));
+
+    public static final Supplier<BurnedCassetteItem> BURNED_CASSETTE = RegHelper.registerItem(res("burned_cassette"),
+            () -> new BurnedCassetteItem(new Item.Properties()
+                    .rarity(Rarity.RARE)
+                    .stacksTo(1)));
+
+    public static final Supplier<DataComponentType<String>> URL_COMPONENT = RegHelper.registerDataComponent(
+            res("url"), () ->
+                    DataComponentType.<String>builder()
+                            .persistent(Codec.STRING)
+                            .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                            .build());
 
     public static final Supplier<DataComponentType<PictureTapeContent>> PICTURE_TAPE_CONTENT = RegHelper.registerDataComponent(
             res("picture_tape"), () ->
@@ -365,9 +378,13 @@ public class VistaMod {
         }
         if (CommonConfigs.isWaveGateCraftable()) {
             event.add(redstone, WAVE_GATE.get());
+            if (!CompatHandler.VISTA_AERO) event.add(tools, BURNED_CASSETTE.get());
         } else {
             if (event.getTab().hasAnyItems()) {
                 event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
+                if (!CompatHandler.VISTA_AERO) {
+                    event.add(CreativeModeTabs.OP_BLOCKS, BURNED_CASSETTE.get());
+                }
             }
         }
         if (CommonConfigs.isCrystallineEnabled()) {

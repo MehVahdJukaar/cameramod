@@ -1,10 +1,7 @@
 package net.mehvahdjukaar.vista.client.ui;
 
-import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.textures.web.WebTexturesManager;
-import net.mehvahdjukaar.vista.common.wave_gate.WaveGateBlockEntity;
-import net.mehvahdjukaar.vista.network.ServerBoundSyncWaveGatePacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -17,19 +14,34 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.function.Consumer;
+
 public class WaveGateScreen extends Screen {
     private static final Component EDIT = Component.translatable("gui.vista.wave_gate.edit");
+    private static final Component BURN = Component.translatable("gui.vista.burned_cassette.edit");
 
     private EditBox editBox;
-    private final WaveGateBlockEntity tile;
+    private final String initialUrl;
+    private final Consumer<String> onSave;
+    // can only be written once so escape has to back out
+    private final boolean oneShot;
+    private boolean cancelled = false;
 
-    public WaveGateScreen(WaveGateBlockEntity te) {
-        super(EDIT);
-        this.tile = te;
+    public WaveGateScreen(String url, Consumer<String> onSave, boolean oneShot) {
+        super(oneShot ? BURN : EDIT);
+        this.initialUrl = url;
+
+        // this.initialUrl = url.trim();
+        this.onSave = onSave;
+        this.oneShot = oneShot;
     }
 
-    public static void open(WaveGateBlockEntity te) {
-        Minecraft.getInstance().setScreen(new WaveGateScreen(te));
+    public static void open(String url, Consumer<String> onSave) {
+        Minecraft.getInstance().setScreen(new WaveGateScreen(url, onSave, false));
+    }
+
+    public static void openOneShot(Consumer<String> onSave) {
+        Minecraft.getInstance().setScreen(new WaveGateScreen("", onSave, true));
     }
 
 
@@ -50,16 +62,15 @@ public class WaveGateScreen extends Screen {
             }
         };
         this.editBox.setMaxLength(3000);
-        this.editBox.setValue(tile.getUrl());
+        this.editBox.setValue(initialUrl);
         this.addRenderableWidget(this.editBox);
         this.setInitialFocus(this.editBox);
         this.editBox.setFocused(true);
 
         // Square refresh button with a simple glyph icon, next to the text box
         Button refreshButton = SpriteIconButton.builder(Component.translatable("gui.vista.refresh"), (button) -> {
-                    String url = tile.getUrl();
-                    if (url != null && !url.isBlank()) {
-                        WebTexturesManager.invalidateUrl(url);
+                    if (!initialUrl.isBlank()) {
+                        WebTexturesManager.invalidateUrl(initialUrl);
                     }
                 }, true)
                 .size(buttonSize, buttonSize)
@@ -75,19 +86,20 @@ public class WaveGateScreen extends Screen {
 
     @Override
     public void removed() {
+        if (cancelled) return;
         //update this client immediately
         String str = StringUtils.strip(this.editBox.getValue().trim(), "\"'");
         //  this.tile.setUrl(str); updated by packet layer
-        NetworkHelper.sendToServer(new ServerBoundSyncWaveGatePacket(this.tile.getBlockPos(), str));
+        this.onSave.accept(str);
     }
 
     private void onDone() {
-        this.tile.setChanged();
         this.minecraft.setScreen(null);
     }
 
     @Override
     public void onClose() {
+        this.cancelled = oneShot;
         this.onDone();
     }
 

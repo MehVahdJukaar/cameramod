@@ -2,17 +2,15 @@ package net.mehvahdjukaar.vista.common.wave_gate;
 
 import net.mehvahdjukaar.moonlight.api.client.IScreenProvider;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
+import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.ui.WaveGateScreen;
 import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
-import net.mehvahdjukaar.vista.client.video_source.WebUrlVideoSource;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
-import net.mehvahdjukaar.vista.common.cable.CableChannel;
 import net.mehvahdjukaar.vista.common.cable.CableNetwork;
-import net.mehvahdjukaar.vista.common.cable.ICableSource;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
-import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
+import net.mehvahdjukaar.vista.network.ServerBoundSyncWaveGatePacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -27,10 +25,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 import java.util.UUID;
 
-public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider, IBroadcastSource, ICableSource {
+public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider, IBroadcastSource {
 
     public Object ccPeripheral;
 
@@ -50,7 +47,8 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
 
     @Override
     public void openScreen(Level level, Player player, Direction direction, Vec3 pos) {
-        WaveGateScreen.open(this);
+        WaveGateScreen.open(url,
+                str -> NetworkHelper.sendToServer(new ServerBoundSyncWaveGatePacket(worldPosition, str)));
     }
 
     @Override
@@ -94,11 +92,6 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
     }
 
     @Override
-    public void addChannels(List<CableChannel> channels) {
-        channels.add(CableChannel.live(myUUID));
-    }
-
-    @Override
     public UUID getBroadcastUUID() {
         return myUUID;
     }
@@ -111,12 +104,11 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
         this.url = url;
 
         if (PlatHelper.getPhysicalSide().isClient()) {
-            this.videoSource = (url.isBlank() || !ClientConfigs.isSafeUrl(url)) ? IVideoSource.NO_SIGNAL :
-                    new WebUrlVideoSource(url);
+            this.videoSource = IVideoSource.fromUrl(url);
         }
     }
 
-    public boolean canBeEditedBy(Player player) {
+    public static boolean canBeEditedBy(Player player) {
         return CommonConfigs.isWaveGateCraftable() || player.canUseGameMasterBlocks();
     }
 }

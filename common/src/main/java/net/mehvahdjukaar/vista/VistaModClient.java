@@ -29,6 +29,7 @@ import net.mehvahdjukaar.vista.client.ui.picture_tape.PictureTapeScreen;
 import net.mehvahdjukaar.vista.client.web.audio.TvSpeakerSoundInstance;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpeg;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpegManager;
+import net.mehvahdjukaar.vista.common.cassette.BurnedCassetteItem;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ExtraChunkViewData;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
@@ -198,6 +199,10 @@ public class VistaModClient {
         ItemProperties.register(VistaMod.WAVE_GATE.get().asItem(),
                 VistaMod.res("creative"),
                 (stack, world, entity, s) -> CommonConfigs.isWaveGateCraftable() ? 0 : 1
+        );
+        ItemProperties.register(VistaMod.BURNED_CASSETTE.get(),
+                VistaMod.res("burned"),
+                (stack, world, entity, s) -> BurnedCassetteItem.getUrl(stack).isEmpty() ? 0 : 1
         );
         ConfigScreenExtensions.registerShowcase(VistaMod.MOD_ID, TvShowcaseWidget.INSTANCE);
     }

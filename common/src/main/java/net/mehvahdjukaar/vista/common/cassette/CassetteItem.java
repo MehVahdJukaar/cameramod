@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.common.cassette;
 
 import net.mehvahdjukaar.moonlight.api.util.TextHelper;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -86,5 +87,11 @@ public class CassetteItem extends Item implements ITvCassette {
             return tape.value().getRedstoneOutput();
         }
         return 1;
+    }
+
+    @Override
+    public VideoContent getVideoContent(ItemStack stack) {
+        var tape = stack.get(VistaMod.CASSETTE_TAPE_COMPONENT.get());
+        return tape == null ? VideoContent.NOISE : new VideoContent.Cassette(tape);
     }
 }
