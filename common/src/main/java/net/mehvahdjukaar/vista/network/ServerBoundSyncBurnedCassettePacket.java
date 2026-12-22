@@ -3,7 +3,6 @@ package net.mehvahdjukaar.vista.network;
 import net.mehvahdjukaar.moonlight.api.platform.network.Message;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.cassette.BurnedCassetteItem;
-import net.mehvahdjukaar.vista.common.wave_gate.WaveGateBlockEntity;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,12 +27,10 @@ public record ServerBoundSyncBurnedCassettePacket(
 
     @Override
     public void handle(Context context) {
-        if (!url.isBlank()) {
-            if (context.getPlayer() instanceof ServerPlayer p && WaveGateBlockEntity.canBeEditedBy(p)) {
-                ItemStack stack = p.getItemInHand(hand);
-                if (stack.getItem() instanceof BurnedCassetteItem && BurnedCassetteItem.getUrl(stack).isEmpty()) {
-                    stack.set(VistaMod.URL_COMPONENT.get(), this.url);
-                }
+        if (context.getPlayer() instanceof ServerPlayer p) {
+            ItemStack stack = p.getItemInHand(hand);
+            if (stack.getItem() instanceof BurnedCassetteItem && BurnedCassetteItem.canBeBurnedBy(stack, p)) {
+                stack.set(VistaMod.URL_COMPONENT.get(), this.url);
             }
         }
     }

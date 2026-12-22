@@ -1,12 +1,12 @@
 package net.mehvahdjukaar.vista.configs;
 
+import com.mojang.serialization.Codec;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.configs.ConfigBuilder;
 import net.mehvahdjukaar.moonlight.api.platform.configs.ConfigType;
 import net.mehvahdjukaar.moonlight.api.platform.configs.ModConfigHolder;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
-import com.mojang.serialization.Codec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
@@ -32,6 +32,9 @@ public class CommonConfigs {
     public static final Supplier<Boolean> CHEST_DROP;
     public static final Supplier<Boolean> WAVE_GATE_ENABLED;
     public static final Supplier<Boolean> WAVE_GATE_CRAFTABLE;
+    public static final Supplier<Boolean> BURNED_CASSETTE_ENABLED;
+    public static final Supplier<Boolean> BURNED_CASSETTE_CRAFTABLE;
+    public static final Supplier<Boolean> BURNED_CASSETTE_ONE_TIME_USE;
     public static final Supplier<Boolean> VIEW_FINDER_ENABLED;
     public static final Supplier<Integer> SEND_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<Boolean> LOAD_CHUNKS_VIEWED_BY_VIEW_FINDER;
@@ -101,6 +104,20 @@ builder.enableSidePanel();
                 .comment("Whether the wave gate is craftable in survival. When off it is creative-only. Ignored when ComputerCraft is installed, which always makes it craftable.")
                 .define("craftable", false);
         builder.pop(); // wave_gate
+
+        builder.icon("vista:burned_cassette").push("burned_cassette");
+        builder.affectsDynamicPacks()
+                .worldReload()
+                .comment("Cassette that plays a URL. Conflicts with Wave Gate so only enable one for best experience");
+        BURNED_CASSETTE_ENABLED = builder.mainFeature(false);
+        BURNED_CASSETTE_CRAFTABLE = builder
+                .affectsDynamicPacks()
+                .worldReload()
+                .comment("Survival crafting and burning")
+                .define("craftable", false);
+        BURNED_CASSETTE_ONE_TIME_USE = builder
+                .define("one_time_use", true);
+        builder.pop(); // burned_cassette
 
         builder.icon("viewfinder").push("view_finder");
         builder.affectsDynamicPacks()
@@ -237,6 +254,10 @@ builder.enableSidePanel();
         if (!WAVE_GATE_ENABLED.get()) return false;
         if (CompatHandler.COMPUTER_CRAFT) return true;
         return WAVE_GATE_CRAFTABLE.get();
+    }
+
+    public static boolean isBurnedCassetteCraftable() {
+        return BURNED_CASSETTE_ENABLED.get() && BURNED_CASSETTE_CRAFTABLE.get();
     }
 
     //TODO:

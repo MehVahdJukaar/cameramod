@@ -4,7 +4,7 @@ import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.ui.WaveGateScreen;
 import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
-import net.mehvahdjukaar.vista.common.wave_gate.WaveGateBlockEntity;
+import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.network.ServerBoundSyncBurnedCassettePacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -28,18 +28,27 @@ public class BurnedCassetteItem extends Item implements ITvCassette {
         return stack.getOrDefault(VistaMod.URL_COMPONENT.get(), "");
     }
 
+    public static boolean canBeBurnedBy(ItemStack stack, Player player) {
+        if (!CommonConfigs.BURNED_CASSETTE_ENABLED.get()) return false;
+        boolean usedUp = CommonConfigs.BURNED_CASSETTE_ONE_TIME_USE.get() && !getUrl(stack).isEmpty() && !player.isCreative();
+        return !usedUp && (CommonConfigs.isBurnedCassetteCraftable() || player.canUseGameMasterBlocks());
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!getUrl(stack).isEmpty() || !WaveGateBlockEntity.canBeEditedBy(player)) {
-            return InteractionResultHolder.pass(stack);
-        }
+        if (!canBeBurnedBy(stack, player)) return InteractionResultHolder.pass(stack);
 
         if (level.isClientSide) {
-            WaveGateScreen.openOneShot(
+            WaveGateScreen.openBurner(getUrl(stack),
                     url -> NetworkHelper.sendToServer(new ServerBoundSyncBurnedCassettePacket(hand, url)));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return super.isFoil(stack) || !getUrl(stack).isEmpty();
     }
 
     @Override

@@ -342,6 +342,7 @@ public class VistaMod {
         RegHelper.registerSimpleRecipeCondition(VistaMod.res("flag"),
                 s -> switch (s) {
                     case "wave_gate" -> CommonConfigs.isWaveGateCraftable();
+                    case "burned_cassette" -> CommonConfigs.isBurnedCassetteCraftable() && !CompatHandler.VISTA_AERO;
                     case "hollow_cassettes" -> CommonConfigs.isCassetteEnabled() && !CompatHandler.VISTA_AERO;
                     default -> CommonConfigs.SPEC.isFeatureEnabled(s);
                 });
@@ -378,13 +379,16 @@ public class VistaMod {
         }
         if (CommonConfigs.isWaveGateCraftable()) {
             event.add(redstone, WAVE_GATE.get());
-            if (!CompatHandler.VISTA_AERO) event.add(tools, BURNED_CASSETTE.get());
         } else {
             if (event.getTab().hasAnyItems()) {
                 event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
-                if (!CompatHandler.VISTA_AERO) {
-                    event.add(CreativeModeTabs.OP_BLOCKS, BURNED_CASSETTE.get());
-                }
+            }
+        }
+        if (CommonConfigs.BURNED_CASSETTE_ENABLED.get() && !CompatHandler.VISTA_AERO) {
+            if (CommonConfigs.isBurnedCassetteCraftable()) {
+                event.add(tools, BURNED_CASSETTE.get());
+            } else if (event.getTab().hasAnyItems()) {
+                event.add(CreativeModeTabs.OP_BLOCKS, BURNED_CASSETTE.get());
             }
         }
         if (CommonConfigs.isCrystallineEnabled()) {

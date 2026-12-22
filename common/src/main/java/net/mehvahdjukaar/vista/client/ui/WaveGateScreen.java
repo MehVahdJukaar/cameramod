@@ -18,30 +18,30 @@ import java.util.function.Consumer;
 
 public class WaveGateScreen extends Screen {
     private static final Component EDIT = Component.translatable("gui.vista.wave_gate.edit");
-    private static final Component BURN = Component.translatable("gui.vista.burned_cassette.edit");
+    private static final Component BURN_TITLE = Component.translatable("gui.vista.burned_cassette.edit");
+    private static final Component BURN = Component.translatable("gui.vista.burned_cassette.burn");
 
     private EditBox editBox;
     private final String initialUrl;
     private final Consumer<String> onSave;
-    // can only be written once so escape has to back out
-    private final boolean oneShot;
+    private final boolean burning;
     private boolean cancelled = false;
 
-    public WaveGateScreen(String url, Consumer<String> onSave, boolean oneShot) {
-        super(oneShot ? BURN : EDIT);
+    public WaveGateScreen(String url, Consumer<String> onSave, boolean burning) {
+        super(burning ? BURN_TITLE : EDIT);
         this.initialUrl = url;
 
         // this.initialUrl = url.trim();
         this.onSave = onSave;
-        this.oneShot = oneShot;
+        this.burning = burning;
     }
 
     public static void open(String url, Consumer<String> onSave) {
         Minecraft.getInstance().setScreen(new WaveGateScreen(url, onSave, false));
     }
 
-    public static void openOneShot(Consumer<String> onSave) {
-        Minecraft.getInstance().setScreen(new WaveGateScreen("", onSave, true));
+    public static void openBurner(String url, Consumer<String> onSave) {
+        Minecraft.getInstance().setScreen(new WaveGateScreen(url, onSave, true));
     }
 
 
@@ -51,8 +51,8 @@ public class WaveGateScreen extends Screen {
 
         int buttonSize = 20;
         int spacing = 4;
-        int boxWidth = 360 - buttonSize - spacing;
-        int totalWidth = boxWidth + spacing + buttonSize;
+        int totalWidth = 360;
+        int boxWidth = burning ? totalWidth : totalWidth - buttonSize - spacing;
         int left = (this.width - totalWidth) / 2;
         int top = this.height / 4 + 10;
 
@@ -67,21 +67,22 @@ public class WaveGateScreen extends Screen {
         this.setInitialFocus(this.editBox);
         this.editBox.setFocused(true);
 
-        // Square refresh button with a simple glyph icon, next to the text box
-        Button refreshButton = SpriteIconButton.builder(Component.translatable("gui.vista.refresh"), (button) -> {
-                    if (!initialUrl.isBlank()) {
-                        WebTexturesManager.invalidateUrl(initialUrl);
-                    }
-                }, true)
-                .size(buttonSize, buttonSize)
-                .sprite(VistaModClient.REFRESH_ICON, 16, 16)
-                .build();
-        refreshButton.setX(left + boxWidth + spacing);
-        refreshButton.setY(top);
-        refreshButton.setTooltip(Tooltip.create(Component.translatable("gui.vista.refresh")));
-        this.addRenderableWidget(refreshButton);
+        if (!burning) {
+            Button refreshButton = SpriteIconButton.builder(Component.translatable("gui.vista.refresh"), (button) -> {
+                        if (!initialUrl.isBlank()) {
+                            WebTexturesManager.invalidateUrl(initialUrl);
+                        }
+                    }, true)
+                    .size(buttonSize, buttonSize)
+                    .sprite(VistaModClient.REFRESH_ICON, 16, 16)
+                    .build();
+            refreshButton.setX(left + boxWidth + spacing);
+            refreshButton.setY(top);
+            refreshButton.setTooltip(Tooltip.create(Component.translatable("gui.vista.refresh")));
+            this.addRenderableWidget(refreshButton);
+        }
 
-        this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, (button) -> this.onDone()).bounds(this.width / 2 - 100, this.height / 4 + 120, 200, 20).build());
+        this.addRenderableWidget(Button.builder(burning ? BURN : CommonComponents.GUI_DONE, (button) -> this.onDone()).bounds(this.width / 2 - 100, this.height / 4 + 120, 200, 20).build());
     }
 
     @Override
@@ -99,7 +100,7 @@ public class WaveGateScreen extends Screen {
 
     @Override
     public void onClose() {
-        this.cancelled = oneShot;
+        this.cancelled = burning;
         this.onDone();
     }
 
