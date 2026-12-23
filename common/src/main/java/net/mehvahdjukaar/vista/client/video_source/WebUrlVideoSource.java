@@ -1,21 +1,18 @@
 package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.CrtOverlay;
-import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.textures.web.IWebTexture;
 import net.mehvahdjukaar.vista.client.textures.web.WebTexturesManager;
 import net.mehvahdjukaar.vista.client.web.MediaError;
 import net.mehvahdjukaar.vista.client.web.MediaStatus;
 import net.mehvahdjukaar.vista.client.web.UrlUtils;
-import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import org.jetbrains.annotations.NotNull;
@@ -32,19 +29,17 @@ public class WebUrlVideoSource implements IVideoSource {
     }
 
     @Override
-    public @NotNull VertexConsumer getVideoFrameBuilder(TVBlockEntity tv, float partialTick, MultiBufferSource buffer,
-                                                        boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-                                                        int videoAnimationTick, boolean paused,
-                                                        IntAnimationState switchAnim, IntAnimationState staticAnim,
-                                                        boolean showsTime) {
+    public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
         boolean noLinkSet = uri == null;
         if (noLinkSet) {
-            return TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getNoise();
         }
 
-        IWebTexture texture = WebTexturesManager.getTexture(uri, tv.getBlockPos(), screenSize);
-        MediaStatus state = texture.uploadFrameAtTime(videoAnimationTick, partialTick, paused);
+        TVBlockEntity tv = ctx.tv();
+        int playbackTicks = tv.getPlaybackTicks();
+        IWebTexture texture = WebTexturesManager.getTexture(uri, tv.getBlockPos(), tv.getScreenPixelSize());
+        MediaStatus state = texture.uploadFrameAtTime(playbackTicks, ctx.partialTick(), tv.isPaused());
         CrtOverlay overlay = CrtOverlay.NONE;
         if (state == MediaStatus.CLOSED) {
             overlay = CrtOverlay.DISCONNECT;
@@ -53,40 +48,40 @@ public class WebUrlVideoSource implements IVideoSource {
         if (state == MediaStatus.FAILED) {
             ResourceLocation errorScreen = errorScreen(texture.getError());
             if (errorScreen != null) {
-                return TvScreenVertexConsumers.getErrorVc(buffer, pixelEffectRes, errorScreen, switchAnim);
+                return ctx.getAnimation(errorScreen, 0, CrtOverlay.NONE);
             }
-            return TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getNoise();
         } else if (state == MediaStatus.LOADING) {
 
             if (VistaModClient.isFFmpegDownloading()) {
                int ffmpegProg = VistaModClient.getFFmpegDownloadProgress();
                 if (ffmpegProg >= 0) {
-                    return TvScreenVertexConsumers.getDownloadingVc(buffer, pixelEffectRes, ffmpegProg, switchAnim);
+                    return ctx.getDownloadBar(ffmpegProg);
                 }
             }
 
             int progress = texture.getDownloadProgress();
             if (progress >= 0) {
-                return TvScreenVertexConsumers.getDownloadingVc(buffer, pixelEffectRes, progress, switchAnim);
+                return ctx.getDownloadBar(progress);
             }
             if (texture.isRetrying()) {
-                return TvScreenVertexConsumers.getRetryingVc(buffer, pixelEffectRes, videoAnimationTick, switchAnim);
+                return ctx.getAnimation(VistaModClient.RETRYING_SCREEN, playbackTicks, CrtOverlay.NONE);
             }
-            return TvScreenVertexConsumers.getWaitingVc(buffer, pixelEffectRes, videoAnimationTick, switchAnim);
+            return ctx.getAnimation(VistaModClient.BLACK_LOADING_SCREEN, playbackTicks, CrtOverlay.NONE);
         }
         if (state == MediaStatus.BUFFERING) {
             overlay = CrtOverlay.LOADING;
         }
-        if (paused) {
+        if (tv.isPaused()) {
             overlay = CrtOverlay.PAUSE;
         }
         if (texture.isAudioOnly()) {
-            return TvScreenVertexConsumers.getAudioOnlyVc(buffer, pixelEffectRes, videoAnimationTick, overlay, switchAnim);
+            return ctx.getAnimation(VistaModClient.AUDIO_ONLY_SCREEN, playbackTicks, overlay);
         }
 
         ResourceLocation textureId = texture.getTextureLocation();
 
-        return TvScreenVertexConsumers.getSingleTextureVC(buffer, textureId, overlay, pixelEffectRes, switchAnim, staticAnim);
+        return ctx.getTexture(textureId, overlay);
 
     }
 

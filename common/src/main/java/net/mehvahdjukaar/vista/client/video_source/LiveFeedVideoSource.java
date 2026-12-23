@@ -4,17 +4,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.client.CrtOverlay;
-import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexturesManager;
 import net.mehvahdjukaar.vista.client.textures.web.IWebTexture;
 import net.mehvahdjukaar.vista.common.sound.ViewFinderSoundQueue;
-import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
@@ -75,29 +73,24 @@ public class LiveFeedVideoSource implements IVideoSource {
     }
 
     @Override
-    public @NotNull VertexConsumer getVideoFrameBuilder(
-            TVBlockEntity tv, float partialTick, MultiBufferSource buffer, boolean shouldUpdate,
-            Vec2i screenSize, Vec2i pixelEffectRes,
-            int videoAnimationTick, boolean paused,
-            IntAnimationState switchAnim, IntAnimationState staticAnim,
-            boolean showsTime) {
+    public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
+        Vec2i screenSize = ctx.tv().getScreenPixelSize();
         if (textureHandle == null || !lastScreenSize.equals(screenSize)) {
             this.textureHandle = LiveFeedTexturesManager.createHandle(
                     viewFinder.getBroadcastUUID(), screenSize);
             this.lastScreenSize = screenSize;
         }
-        LiveFeedTexture tex = textureHandle.getTexture(postShader, shouldUpdate, showsTime);
+        LiveFeedTexture tex = textureHandle.getTexture(postShader, ctx.shouldUpdate(), ctx.tv().showsTime());
 
         VertexConsumer vc = null;
         if (tex != null && tex.hasRendered()) {
-            CrtOverlay overlay = tex.getOverlay(paused);
+            CrtOverlay overlay = tex.getOverlay(ctx.tv().isPaused());
             ResourceLocation textureLocation = tex.getTextureLocation();
-            vc = TvScreenVertexConsumers.getSingleTextureVC(buffer, textureLocation,
-                    overlay, pixelEffectRes, switchAnim, staticAnim);
+            vc = ctx.getTexture(textureLocation, overlay);
         }
         if (vc == null) {
-            vc = TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+            vc = ctx.getNoise();
         }
         return vc;
     }

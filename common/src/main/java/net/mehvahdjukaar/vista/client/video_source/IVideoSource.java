@@ -1,16 +1,15 @@
 package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
+import net.mehvahdjukaar.vista.client.CrtOverlay;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
-import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -25,11 +24,7 @@ public interface IVideoSource {
     IVideoSource NO_SIGNAL = new NoSignal();
 
     @NotNull
-    VertexConsumer getVideoFrameBuilder(
-            TVBlockEntity tv, float partialTick, MultiBufferSource buffer,
-            boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-            int videoAnimationTick, boolean paused,
-            IntAnimationState switchAnim, IntAnimationState staticAnim, boolean showsTime);
+    VertexConsumer getScreenVertexConsumer(TvScreenContext ctx);
 
     default void updateAudio(TVBlockEntity tv, boolean playing) {
     }
@@ -76,47 +71,35 @@ public interface IVideoSource {
     class Empty implements IVideoSource {
 
         @Override
-        public @NotNull VertexConsumer getVideoFrameBuilder(
-                TVBlockEntity tv, float partialTick, MultiBufferSource buffer,
-                boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-            int videoAnimationTick, boolean paused,
-            IntAnimationState switchAnim, IntAnimationState staticAnim, boolean showsTime) {
+        public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
             if (TvScreenVertexConsumers.isProjecting()) {
-                return TvScreenVertexConsumers.getWhiteVC(buffer, pixelEffectRes);
+                return TvScreenVertexConsumers.getWhiteVC(ctx.buffer(), ctx.crtEffectResolution());
             }
             if (VistaModClient.isFFmpegDownloading()) {
                 int progress = VistaModClient.getFFmpegDownloadProgress();
                 if (progress >= 0) {
-                    return TvScreenVertexConsumers.getDownloadingVc(buffer, pixelEffectRes, progress, switchAnim);
+                    return ctx.getDownloadBar(progress);
                 }
             }
-            return TvScreenVertexConsumers.getBarsVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getAnimation(VistaModClient.BARS_SCREEN, 0, CrtOverlay.NONE);
         }
     }
 
     class NoEnergy implements IVideoSource {
 
         @Override
-        public @NotNull VertexConsumer getVideoFrameBuilder(
-                TVBlockEntity tv, float partialTick, MultiBufferSource buffer,
-                boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-                int videoAnimationTick, boolean paused,
-                IntAnimationState switchAnim, IntAnimationState staticAnim, boolean showsTime) {
+        public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
-            return TvScreenVertexConsumers.getNoEnergyVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getAnimation(VistaModClient.NO_ENERGY_SCREEN, 0, CrtOverlay.NONE);
         }
     }
 
     class NoSignal implements IVideoSource {
         @Override
-        public @NotNull VertexConsumer getVideoFrameBuilder(
-                TVBlockEntity tv, float partialTick, MultiBufferSource buffer,
-                boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-                int videoAnimationTick, boolean paused,
-                IntAnimationState switchAnim, IntAnimationState staticAnim, boolean showsTime) {
+        public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
-            return TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getNoise();
         }
     }
 }

@@ -7,14 +7,12 @@ import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.CrtOverlay;
 import net.mehvahdjukaar.vista.client.VistaRenderTypes;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
-import net.mehvahdjukaar.vista.common.cassette.CassetteTape;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,12 +48,6 @@ public class TvScreenVertexConsumers {
         }
     }
 
-    public static VertexConsumer getTapeVC(MultiBufferSource buffer, @NotNull Holder<CassetteTape> tapeHolder, Vec2i scale,
-                                           int tickCount, CrtOverlay overlay, IntAnimationState switchAnim) {
-        ResourceLocation tapeTexture = tapeHolder.value().assetId();
-        return createAnimatedStripVC(buffer, tapeTexture, scale, tickCount, overlay, switchAnim);
-    }
-
     public static VertexConsumer getNoiseVC(MultiBufferSource buffer, Vec2i scale, IntAnimationState switchAnim) {
         return createVC(DUMMY_TEXTURE, scale, 1, 1,
                 CrtOverlay.NONE, switchAnim, IntAnimationState.MAX_ANIM, buffer::getBuffer);
@@ -63,29 +55,6 @@ public class TvScreenVertexConsumers {
 
     public static @NotNull VertexConsumer getDownloadingVc(MultiBufferSource buffer, Vec2i scale, int progressPercent, IntAnimationState switchAnim) {
         return createProgressStripVC(buffer, VistaModClient.DOWNLOADING_SCREEN, scale, progressPercent, CrtOverlay.NONE, switchAnim);
-    }
-
-    public static @NotNull VertexConsumer getWaitingVc(MultiBufferSource buffer, Vec2i scale, int tickCount, IntAnimationState switchAnim) {
-        return createAnimatedStripVC(buffer, VistaModClient.BLACK_LOADING_SCREEN, scale, tickCount, CrtOverlay.NONE, switchAnim);
-    }
-
-    // same loading dots as getWaitingVc but orange, for a transient failure being retried
-    public static @NotNull VertexConsumer getRetryingVc(MultiBufferSource buffer, Vec2i scale, int tickCount, IntAnimationState switchAnim) {
-        return createAnimatedStripVC(buffer, VistaModClient.RETRYING_SCREEN, scale, tickCount, CrtOverlay.NONE, switchAnim);
-    }
-
-    // full screen error card: black screen with just the symbol
-    public static @NotNull VertexConsumer getErrorVc(MultiBufferSource buffer, Vec2i scale, ResourceLocation screen, IntAnimationState switchAnim) {
-        return createAnimatedStripVC(buffer, screen, scale, 0, CrtOverlay.NONE, switchAnim);
-    }
-
-    public static VertexConsumer getAudioOnlyVc(MultiBufferSource buffer, Vec2i scale, int tickCount,
-                                                CrtOverlay overlay, IntAnimationState switchAnim) {
-        return createAnimatedStripVC(buffer, VistaModClient.AUDIO_ONLY_SCREEN, scale, tickCount, overlay, switchAnim);
-    }
-
-    public static VertexConsumer getNoEnergyVC(MultiBufferSource buffer, Vec2i scale, IntAnimationState switchAnim) {
-        return createAnimatedStripVC(buffer, VistaModClient.NO_ENERGY_SCREEN, scale, 0, CrtOverlay.NONE, switchAnim);
     }
 
     public static VertexConsumer getWhiteVC(MultiBufferSource buffer, Vec2i scale) {
@@ -96,26 +65,22 @@ public class TvScreenVertexConsumers {
         return projecting;
     }
 
-    public static VertexConsumer getBarsVC(MultiBufferSource buffer, Vec2i scale, IntAnimationState switchAnim) {
-        return createAnimatedStripVC(buffer, VistaModClient.BARS_SCREEN, scale, 0, CrtOverlay.NONE, switchAnim);
-    }
-
     public static VertexConsumer getChannelVC(MultiBufferSource buffer, ResourceLocation assetId, Vec2i scale, int tickCount) {
-        return createAnimatedStripVC(buffer, assetId, scale, tickCount, CrtOverlay.NONE, IntAnimationState.NO_ANIM);
+        return getAnimatedStripVC(buffer, assetId, scale, tickCount, CrtOverlay.NONE, IntAnimationState.NO_ANIM);
     }
 
     public static VertexConsumer getSmileTapeVC(MultiBufferSource buffer, LivingEntity player) {
         Smile smile = Smile.fromHealth(player);
         ResourceLocation id = SMILES.get(smile);
         Vec2i scale = new Vec2i(12, 12);//always on a 1x1 tv
-        return createAnimatedStripVC(buffer, id, scale, player.tickCount, CrtOverlay.NONE, IntAnimationState.NO_ANIM);
+        return getAnimatedStripVC(buffer, id, scale, player.tickCount, CrtOverlay.NONE, IntAnimationState.NO_ANIM);
     }
 
-    private static VertexConsumer createAnimatedStripVC(MultiBufferSource buffer,
-                                                        ResourceLocation id,
-                                                        Vec2i scale, int tickCount,
-                                                        CrtOverlay overlay,
-                                                        IntAnimationState switchAnim) {
+    public static VertexConsumer getAnimatedStripVC(MultiBufferSource buffer,
+                                                    ResourceLocation id,
+                                                    Vec2i scale, int tickCount,
+                                                    CrtOverlay overlay,
+                                                    IntAnimationState switchAnim) {
         return createStripVC(buffer, id, scale, tickCount, overlay, switchAnim, false);
     }
 

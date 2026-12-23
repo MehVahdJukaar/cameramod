@@ -11,8 +11,9 @@ import net.mehvahdjukaar.candlelight.api.VirtualOverride;
 import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
-import net.mehvahdjukaar.vista.client.VistaRenderTypes;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
+import net.mehvahdjukaar.vista.client.VistaRenderTypes;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
 import net.mehvahdjukaar.vista.common.projector.PyramidGeometry;
@@ -199,9 +200,8 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             boolean shouldUpdate = !paused && LOD.at(tile)
                     .within(ClientConfigs.PROJECTOR_UPDATE_DISTANCE.get());
             TvScreenVertexConsumers.setProjecting(true);
-            VertexConsumer vc = tile.getVideoSource().getVideoFrameBuilder(tile, paused ? 1 : partialTick, BUFFERS,
-                    shouldUpdate, screenSize, screenSize, tile.getPlaybackTicks(), paused,
-                    tile.fadeAnimation, tile.endermanLook.animation, tile.showsTime());
+            VertexConsumer vc = tile.getVideoSource().getScreenVertexConsumer(new TvScreenContext(tile, BUFFERS,
+                    paused ? 1 : partialTick, shouldUpdate, screenSize));
             TvScreenVertexConsumers.setProjecting(false);
 
             Vec3[] corners = p.getFarCorners().clone();

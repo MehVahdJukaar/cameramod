@@ -1,14 +1,11 @@
 package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
-import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
-import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,17 +28,12 @@ public class BroadcastVideoSource implements IVideoSource {
     }
 
     @Override
-    public @NotNull VertexConsumer getVideoFrameBuilder(TVBlockEntity tv, float partialTick, MultiBufferSource buffer,
-                                                        boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-                                                        int videoAnimationTick, boolean paused,
-                                                        IntAnimationState switchAnim, IntAnimationState staticAnim,
-                                                        boolean showsTime) {
+    public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
         IVideoSource source = getBroadcastContent();
         if (source != null) {
-            return source.getVideoFrameBuilder(tv, partialTick, buffer, shouldUpdate, screenSize, pixelEffectRes,
-                    videoAnimationTick, paused, switchAnim, staticAnim, showsTime);
+            return source.getScreenVertexConsumer(ctx);
         }
-        return TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+        return ctx.getNoise();
     }
 
     @Override

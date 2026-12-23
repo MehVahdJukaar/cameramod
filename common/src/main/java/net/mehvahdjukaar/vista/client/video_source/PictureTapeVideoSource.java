@@ -1,16 +1,11 @@
 package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
-import net.mehvahdjukaar.vista.client.CrtOverlay;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
-import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.ui.picture_tape.PictureTapeRenderers;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
-import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -29,23 +24,19 @@ public class PictureTapeVideoSource implements IVideoSource {
     }
 
     @Override
-    public @NotNull VertexConsumer getVideoFrameBuilder(
-            TVBlockEntity tv, float partialTick, MultiBufferSource buffer, boolean shouldUpdate, Vec2i screenSize, Vec2i pixelEffectRes,
-            int videoAnimationTick, boolean paused,
-            IntAnimationState switchAnim, IntAnimationState staticAnim, boolean showsTime) {
+    public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
         if (pictures.isEmpty()) {
             this.shownPicture = ItemStack.EMPTY;
-            return TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getNoise();
         }
-        int index = (videoAnimationTick / playSpeed) % pictures.size();
+        int index = (ctx.tv().getPlaybackTicks() / playSpeed) % pictures.size();
         this.shownPicture = pictures.get(index);
         ResourceLocation texture = PictureTapeRenderers.getFrameTexture(shownPicture);
         if (texture == null) {
-            return TvScreenVertexConsumers.getNoiseVC(buffer, pixelEffectRes, switchAnim);
+            return ctx.getNoise();
         }
-        CrtOverlay overlay = paused ? CrtOverlay.PAUSE : CrtOverlay.NONE;
-        return TvScreenVertexConsumers.getSingleTextureVC(buffer, texture, overlay, pixelEffectRes, switchAnim, staticAnim);
+        return ctx.getTexture(texture);
     }
 
     @Override

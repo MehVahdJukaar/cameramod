@@ -7,12 +7,12 @@ import net.mehvahdjukaar.candlelight.api.VirtualOverride;
 import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.client.textures.ScreenFit;
+import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexturesManager;
 import net.mehvahdjukaar.vista.client.video_source.BroadcastVideoSource;
-import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
-import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
@@ -121,11 +121,6 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
             shouldUpdate = !OcclusionChecker.isOccluded(blockEntity, box, dir, partialTick);
         }
 
-        IntAnimationState switchAnim = blockEntity.fadeAnimation;
-        IntAnimationState staticAnim = blockEntity.endermanLook.animation;
-        int videoTicks = blockEntity.getPlaybackTicks();
-        boolean showsTime = blockEntity.showsTime();
-
         IVideoSource videoSource = blockEntity.getVideoSource();
         float quadW = screenSize.x() / 32f;
         float quadH = screenSize.y() / 32f;
@@ -139,9 +134,8 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
 
         if (!seenFromBehind) {
             VertexConsumer vc = videoSource
-                    .getVideoFrameBuilder(blockEntity, paused ? 1 : partialTick, buffer,
-                            shouldUpdate, screenSize, pixelEffectRes,
-                            videoTicks, paused, switchAnim, staticAnim, showsTime);
+                    .getScreenVertexConsumer(new TvScreenContext(blockEntity, buffer,
+                            paused ? 1 : partialTick, shouldUpdate, pixelEffectRes));
 
             //technically not correct as tv could be multiple block. just matters for transition so it's probably ok
             Level level = blockEntity.getLevel();
