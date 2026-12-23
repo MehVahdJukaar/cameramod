@@ -10,7 +10,12 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 public interface ReferenceFrame {
-    Vec3 position(float partialTicks);
+    //offset is from block center
+    Vec3 position(Vec3 offset, float partialTicks);
+
+    default Vec3 position(float partialTicks) {
+        return position(Vec3.ZERO, partialTicks);
+    }
 
     Quaternionf getRotation(float partialTicks);
 

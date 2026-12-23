@@ -16,8 +16,8 @@ public class WorldReferenceFrame implements ReferenceFrame {
     }
 
     @Override
-    public Vec3 position(float partialTicks) {
-        return Vec3.atCenterOf(be.getBlockPos());
+    public Vec3 position(Vec3 offset, float partialTicks) {
+        return Vec3.atCenterOf(be.getBlockPos()).add(offset);
     }
 
     @Override

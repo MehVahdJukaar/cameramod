@@ -420,10 +420,9 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         //offset so not to clip into blocks. video camera model has its lens further forward
         boolean aero = CompatHandler.VISTA_AERO;
         Vector3f offset = this.getBlockState().getValue(ViewFinderBlock.FACING).step()
-                .mul(aero ? 1 / 16f : 0.25f)
-                .rotate(referenceFrame.getRotation(partialTicks));
-        if (aero) offset.add(new Vector3f(0, 0, 6 / 16f).rotate(getWorldOrientation(partialTicks)));
-        return getGlobalPosition(partialTicks).add(offset.x, offset.y, offset.z);
+                .mul(aero ? 1 / 16f : 0.25f);
+        if (aero) offset.add(new Vector3f(0, 0, 6 / 16f).rotate(getLocalOrientation(partialTicks)));
+        return referenceFrame.position(new Vec3(offset), partialTicks);
     }
 
     public Vec3 getGlobalVelocity() {

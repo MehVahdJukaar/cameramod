@@ -13,8 +13,8 @@ import org.joml.Quaternionf;
 public record ContraptionReferenceFrame(Entity contraption, BlockPos localPos) implements ReferenceFrame {
 
     @Override
-    public Vec3 position(float partialTicks) {
-        return CreateCompat.contraptionPosToGlobalPos(contraption, Vec3.atCenterOf(localPos), partialTicks);
+    public Vec3 position(Vec3 offset, float partialTicks) {
+        return CreateCompat.contraptionPosToGlobalPos(contraption, Vec3.atCenterOf(localPos).add(offset), partialTicks);
     }
 
     @Override

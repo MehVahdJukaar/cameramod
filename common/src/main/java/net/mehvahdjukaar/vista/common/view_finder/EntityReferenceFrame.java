@@ -16,8 +16,9 @@ public class EntityReferenceFrame implements ReferenceFrame {
     }
 
     @Override
-    public Vec3 position(float partialTicks) {
-        return entity.getPosition(partialTicks);
+    public Vec3 position(Vec3 offset, float partialTicks) {
+        return entity.getPosition(partialTicks)
+                .add(new Vec3(getRotation(partialTicks).transform(offset.toVector3f())));
     }
 
     @Override

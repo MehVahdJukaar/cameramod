@@ -19,8 +19,8 @@ public class SubLevelReferenceFrame extends WorldReferenceFrame {
     }
 
     @Override
-    public Vec3 position(float partialTicks) {
-        Vec3 plotPos = super.position(partialTicks);
+    public Vec3 position(Vec3 offset, float partialTicks) {
+        Vec3 plotPos = super.position(offset, partialTicks);
         Pose3dc pose = shipPose(partialTicks);
         return pose == null ? plotPos : pose.transformPosition(plotPos);
     }
