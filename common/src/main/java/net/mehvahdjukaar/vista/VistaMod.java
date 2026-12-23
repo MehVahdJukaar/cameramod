@@ -6,11 +6,11 @@ import net.mehvahdjukaar.moonlight.api.misc.*;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
+import net.mehvahdjukaar.vista.api.VideoContent;
 import net.mehvahdjukaar.vista.common.ModLootOverrides;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastLocationType;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
-import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.common.cassette.*;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ExtraChunkViewData;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
@@ -102,7 +102,7 @@ public class VistaMod {
                     () -> LevelBEBroadcastLocation.TYPE, BROADCAST_LOCATION_REGISTRY.key());
 
     public static final Registry<MapCodec<? extends VideoContent>> VIDEO_CONTENT_REGISTRY =
-            RegHelper.registerRegistry(res("video_content"), true);
+            RegHelper.registerRegistry(VideoContent.REGISTRY_KEY, true);
 
     public static final Supplier<MapCodec<? extends VideoContent>> NONE_CONTENT =
             RegHelper.register(res("none"),

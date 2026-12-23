@@ -1,21 +1,30 @@
-package net.mehvahdjukaar.vista.common.broadcast;
+package net.mehvahdjukaar.vista.api;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.cassette.CassetteTape;
-import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.RegistryFixedCodec;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.UUID;
 import java.util.function.Function;
 
-//what to play. server and client data object
-public sealed interface VideoContent {
+/**
+ * what to play. server and client data object
+ * Implement equals or make it a record
+ * register it to the REGISTRY_KEY then register how to play it with VistaClientApi.registerVideoSource
+ */
+public interface VideoContent {
+
+    ResourceKey<Registry<MapCodec<? extends VideoContent>>> REGISTRY_KEY = ResourceKey.createRegistryKey(
+            ResourceLocation.fromNamespaceAndPath(VistaMod.MOD_ID, "video_content"));
 
     VideoContent NONE = new None();
     VideoContent NOISE = new Noise();

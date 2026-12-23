@@ -1,6 +1,6 @@
 package net.mehvahdjukaar.vista.common.cassette;
 
-import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation;
 import net.mehvahdjukaar.vista.common.cable.CableChannel;

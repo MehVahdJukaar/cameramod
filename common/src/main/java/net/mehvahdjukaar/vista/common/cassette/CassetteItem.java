@@ -2,7 +2,8 @@ package net.mehvahdjukaar.vista.common.cassette;
 
 import net.mehvahdjukaar.moonlight.api.util.TextHelper;
 import net.mehvahdjukaar.vista.VistaMod;
-import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
+import net.mehvahdjukaar.vista.api.ITvCassette;
+import net.mehvahdjukaar.vista.api.VideoContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;

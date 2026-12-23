@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
-import net.mehvahdjukaar.vista.client.CrtOverlay;
+import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.client.VistaRenderTypes;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
@@ -50,15 +50,15 @@ public class TvScreenVertexConsumers {
 
     public static VertexConsumer getNoiseVC(MultiBufferSource buffer, Vec2i scale, IntAnimationState switchAnim) {
         return createVC(DUMMY_TEXTURE, scale, 1, 1,
-                CrtOverlay.NONE, switchAnim, IntAnimationState.MAX_ANIM, buffer::getBuffer);
+                ScreenOverlay.NONE, switchAnim, IntAnimationState.MAX_ANIM, buffer::getBuffer);
     }
 
     public static @NotNull VertexConsumer getDownloadingVc(MultiBufferSource buffer, Vec2i scale, int progressPercent, IntAnimationState switchAnim) {
-        return createProgressStripVC(buffer, VistaModClient.DOWNLOADING_SCREEN, scale, progressPercent, CrtOverlay.NONE, switchAnim);
+        return createProgressStripVC(buffer, VistaModClient.DOWNLOADING_SCREEN, scale, progressPercent, ScreenOverlay.NONE, switchAnim);
     }
 
     public static VertexConsumer getWhiteVC(MultiBufferSource buffer, Vec2i scale) {
-        return getSingleTextureVC(buffer, WHITE_TEXTURE, CrtOverlay.NONE, scale, IntAnimationState.NO_ANIM, IntAnimationState.NO_ANIM);
+        return getSingleTextureVC(buffer, WHITE_TEXTURE, ScreenOverlay.NONE, scale, IntAnimationState.NO_ANIM, IntAnimationState.NO_ANIM);
     }
 
     public static boolean isProjecting() {
@@ -66,20 +66,20 @@ public class TvScreenVertexConsumers {
     }
 
     public static VertexConsumer getChannelVC(MultiBufferSource buffer, ResourceLocation assetId, Vec2i scale, int tickCount) {
-        return getAnimatedStripVC(buffer, assetId, scale, tickCount, CrtOverlay.NONE, IntAnimationState.NO_ANIM);
+        return getAnimatedStripVC(buffer, assetId, scale, tickCount, ScreenOverlay.NONE, IntAnimationState.NO_ANIM);
     }
 
     public static VertexConsumer getSmileTapeVC(MultiBufferSource buffer, LivingEntity player) {
         Smile smile = Smile.fromHealth(player);
         ResourceLocation id = SMILES.get(smile);
         Vec2i scale = new Vec2i(12, 12);//always on a 1x1 tv
-        return getAnimatedStripVC(buffer, id, scale, player.tickCount, CrtOverlay.NONE, IntAnimationState.NO_ANIM);
+        return getAnimatedStripVC(buffer, id, scale, player.tickCount, ScreenOverlay.NONE, IntAnimationState.NO_ANIM);
     }
 
     public static VertexConsumer getAnimatedStripVC(MultiBufferSource buffer,
                                                     ResourceLocation id,
                                                     Vec2i scale, int tickCount,
-                                                    CrtOverlay overlay,
+                                                    ScreenOverlay overlay,
                                                     IntAnimationState switchAnim) {
         return createStripVC(buffer, id, scale, tickCount, overlay, switchAnim, false);
     }
@@ -87,7 +87,7 @@ public class TvScreenVertexConsumers {
     private static VertexConsumer createProgressStripVC(MultiBufferSource buffer,
                                                         ResourceLocation id,
                                                         Vec2i scale, int progressPercent,
-                                                        CrtOverlay overlay,
+                                                        ScreenOverlay overlay,
                                                         IntAnimationState switchAnim) {
         return createStripVC(buffer, id, scale, progressPercent, overlay, switchAnim, true);
     }
@@ -95,7 +95,7 @@ public class TvScreenVertexConsumers {
     private static VertexConsumer createStripVC(MultiBufferSource buffer,
                                                 ResourceLocation id,
                                                 Vec2i scale, int value,
-                                                CrtOverlay overlay,
+                                                ScreenOverlay overlay,
                                                 IntAnimationState switchAnim,
                                                 boolean directFrameIndex) {
         AnimatedStripTexture animatedStrip = CassetteTexturesManager.INSTANCE.getAnimatedTexture(id);
@@ -120,7 +120,7 @@ public class TvScreenVertexConsumers {
 
     public static VertexConsumer getSingleTextureVC(MultiBufferSource buffer,
                                                     ResourceLocation textureId,
-                                                    CrtOverlay overlay,
+                                                    ScreenOverlay overlay,
                                                     Vec2i scale,
                                                     IntAnimationState switchAnim,
                                                     IntAnimationState noiseAnim) {
@@ -130,7 +130,7 @@ public class TvScreenVertexConsumers {
 
     public static VertexConsumer createVC(ResourceLocation texture,
                                           Vec2i scale, float frameW, float frameH,
-                                          CrtOverlay overlay,
+                                          ScreenOverlay overlay,
                                           IntAnimationState switchAnim,
                                           IntAnimationState noiseAnim,
                                           Function<RenderType, VertexConsumer> func) {

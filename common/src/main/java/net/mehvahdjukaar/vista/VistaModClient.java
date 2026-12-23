@@ -10,6 +10,9 @@ import net.mehvahdjukaar.moonlight.api.platform.ClientHelper;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
+import net.mehvahdjukaar.vista.api.VideoContent;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.client.AdaptiveUpdateScheduler;
 import net.mehvahdjukaar.vista.client.SuspendedDustParticle;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
@@ -26,11 +29,16 @@ import net.mehvahdjukaar.vista.client.ui.ViewFinderScreen;
 import net.mehvahdjukaar.vista.client.ui.VistaWelcomeScreen;
 import net.mehvahdjukaar.vista.client.ui.picture_tape.MapTapeEntryRenderer;
 import net.mehvahdjukaar.vista.client.ui.picture_tape.PictureTapeScreen;
+import net.mehvahdjukaar.vista.client.video_source.BroadcastVideoSource;
+import net.mehvahdjukaar.vista.client.video_source.CassetteTapeVideoSource;
+import net.mehvahdjukaar.vista.client.video_source.PictureTapeVideoSource;
+import net.mehvahdjukaar.vista.client.video_source.WebUrlVideoSource;
 import net.mehvahdjukaar.vista.client.web.audio.TvSpeakerSoundInstance;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpeg;
 import net.mehvahdjukaar.vista.client.web.ffmpeg.FFmpegManager;
 import net.mehvahdjukaar.vista.common.cassette.BurnedCassetteItem;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ExtraChunkViewData;
+import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
@@ -48,9 +56,11 @@ import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -192,6 +202,17 @@ public class VistaModClient {
 
 
         ClientHelper.addClientSetup(VistaModClient::onClientSetup);
+
+        registerVideoSources();
+    }
+
+    private static void registerVideoSources() {
+        VistaClientApi.registerVideoSource(VideoContent.None.class, c -> IVideoSource.EMPTY);
+        VistaClientApi.registerVideoSource(VideoContent.Noise.class, c -> IVideoSource.NO_SIGNAL);
+        VistaClientApi.registerVideoSource(VideoContent.Live.class, c -> new BroadcastVideoSource(c.feedId()));
+        VistaClientApi.registerVideoSource(VideoContent.Cassette.class, c -> new CassetteTapeVideoSource(c.tape()));
+        VistaClientApi.registerVideoSource(VideoContent.Pictures.class, c -> new PictureTapeVideoSource(c.content()));
+        VistaClientApi.registerVideoSource(VideoContent.Url.class, c -> WebUrlVideoSource.fromUrl(c.url()));
     }
 
     private static void onClientSetup() {
@@ -294,6 +315,18 @@ public class VistaModClient {
         if (p == null) return;
 
         ViewFinderController.onClientTick(minecraft);
+    }
+
+    public static void notifyNearbyDancers(TVBlockEntity tv, boolean playing) {
+        Minecraft mc = Minecraft.getInstance();
+        Level level = tv.getLevel();
+        AABB aabb = tv.getScreenBlocksBox().inflate(3);
+        for (Player player : level.getEntitiesOfClass(Player.class, aabb)) {
+            mc.levelRenderer.notifyNearbyEntities(level, tv.getNearestScreenTile(player.position()), playing);
+        }
+        for (LivingEntity mob : level.getEntitiesOfClass(LivingEntity.class, aabb)) {
+            mob.setRecordPlayingNearby(tv.getNearestScreenTile(mob.position()), playing);
+        }
     }
 
     private static boolean soundsPausedByUs = false;

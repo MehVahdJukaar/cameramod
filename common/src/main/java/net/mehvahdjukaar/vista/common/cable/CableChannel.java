@@ -2,7 +2,7 @@ package net.mehvahdjukaar.vista.common.cable;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
+import net.mehvahdjukaar.vista.api.VideoContent;
 import net.minecraft.core.UUIDUtil;
 
 import java.util.UUID;

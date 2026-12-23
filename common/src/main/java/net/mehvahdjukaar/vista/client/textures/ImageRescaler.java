@@ -4,9 +4,10 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.mehvahdjukaar.moonlight.api.resources.textures.TextureCollager;
 import net.mehvahdjukaar.moonlight.api.resources.textures.TextureImage;
 import net.mehvahdjukaar.moonlight.api.util.math.Rect2D;
+import net.mehvahdjukaar.vista.api.client.ScalingMode;
 
-import static net.mehvahdjukaar.vista.client.textures.ScalingMode.FIT_HEIGHT;
-import static net.mehvahdjukaar.vista.client.textures.ScalingMode.FIT_WIDTH;
+import static net.mehvahdjukaar.vista.api.client.ScalingMode.FIT_HEIGHT;
+import static net.mehvahdjukaar.vista.api.client.ScalingMode.FIT_WIDTH;
 
 public final class ImageRescaler {
 

@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.api;
 
 import net.mehvahdjukaar.vista.api.client.IExtraViewRenderer;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.ViewFinderLens;
 import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
@@ -10,7 +11,10 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * Stable client public api. Use this class to interact with vista internals
@@ -20,6 +24,7 @@ public class VistaClientApi {
 
     private static final List<IExtraViewRenderer> EXTRA_VIEW_RENDERERS = new CopyOnWriteArrayList<>();
     private static final List<ViewFinderLens> LENSES = new CopyOnWriteArrayList<>();
+    private static final Map<Class<?>, Function<VideoContent, IVideoSource>> VIDEO_SOURCES = new ConcurrentHashMap<>();
 
     /**
      * How an item looks as a view finder lens.
@@ -37,6 +42,20 @@ public class VistaClientApi {
             }
         }
         return ViewFinderLens.DEFAULT;
+    }
+
+    /**
+     * How a VideoContent type is played by tvs and projectors.
+     * Call during client init
+     */
+    public static <T extends VideoContent> void registerVideoSource(Class<T> type, Function<T, IVideoSource> factory) {
+        VIDEO_SOURCES.put(type, c -> factory.apply(type.cast(c)));
+    }
+
+    public static IVideoSource createVideoSource(VideoContent content) {
+        var factory = VIDEO_SOURCES.get(content.getClass());
+        if (factory == null) return IVideoSource.NO_SIGNAL;
+        return factory.apply(content);
     }
 
     /**

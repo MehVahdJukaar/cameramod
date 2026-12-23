@@ -7,14 +7,17 @@ import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.moonlight.api.util.math.MthUtils;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.VistaPlatStuff;
-import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
+import net.mehvahdjukaar.vista.api.ITvCassette;
+import net.mehvahdjukaar.vista.api.VideoContent;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
+import net.mehvahdjukaar.vista.client.video_source.IdleVideoSources;
 import net.mehvahdjukaar.vista.common.ScreenRect;
-import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.common.cable.CableChannel;
 import net.mehvahdjukaar.vista.common.cable.CableNetwork;
 import net.mehvahdjukaar.vista.common.cable.ICableReceiver;
-import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.mob_gaze.TVEndermanLook;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
@@ -138,7 +141,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
 
     @NotNull
     public IVideoSource getVideoSource() {
-        if (!this.hasEnergy()) return IVideoSource.NO_ENERGY;
+        if (!this.hasEnergy()) return IdleVideoSources.NO_ENERGY;
         return videoSource;
     }
 
@@ -243,7 +246,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
     private void tickNearbyDancers(boolean playing) {
         boolean playingMusic = playing && this.videoSource.isPlayingMusic(this);
         if (playingMusic != this.wasPlayingMusic || (playingMusic && level.getGameTime() % 20 == 0)) {
-            IVideoSource.notifyNearbyDancers(this, playingMusic);
+            VistaModClient.notifyNearbyDancers(this, playingMusic);
         }
         this.wasPlayingMusic = playingMusic;
     }
@@ -302,7 +305,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
 
     private void recreateVideoSource() {
         this.videoSource.updateAudio(this, false);
-        this.videoSource = IVideoSource.create(this.content);
+        this.videoSource = VistaClientApi.createVideoSource(this.content);
     }
 
     public ItemInteractionResult interactWithPlayerItem(Player player, InteractionHand handIn, ItemStack stack, int slot, BlockHitResult hit) {

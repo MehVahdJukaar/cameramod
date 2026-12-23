@@ -2,7 +2,6 @@ package net.mehvahdjukaar.vista.api.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
-import net.mehvahdjukaar.vista.client.CrtOverlay;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -22,7 +21,7 @@ public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
         return getTexture(texture, getPauseOverlay());
     }
 
-    public VertexConsumer getTexture(ResourceLocation texture, CrtOverlay overlay) {
+    public VertexConsumer getTexture(ResourceLocation texture, ScreenOverlay overlay) {
         return TvScreenVertexConsumers.getSingleTextureVC(buffer, texture, overlay, crtEffectResolution,
                 tv.fadeAnimation, tv.endermanLook.animation);
     }
@@ -34,7 +33,7 @@ public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
         return getAnimation(id, tv.getPlaybackTicks(), getPauseOverlay());
     }
 
-    public VertexConsumer getAnimation(ResourceLocation id, int tick, CrtOverlay overlay) {
+    public VertexConsumer getAnimation(ResourceLocation id, int tick, ScreenOverlay overlay) {
         return TvScreenVertexConsumers.getAnimatedStripVC(buffer, id, crtEffectResolution, tick, overlay, tv.fadeAnimation);
     }
 
@@ -46,10 +45,10 @@ public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
         return TvScreenVertexConsumers.getNoiseVC(buffer, crtEffectResolution, tv.fadeAnimation);
     }
 
-    private CrtOverlay getPauseOverlay() {
+    private ScreenOverlay getPauseOverlay() {
         if (tv.isPaused()) {
-            return CrtOverlay.PAUSE;
+            return ScreenOverlay.PAUSE;
         }
-        return CrtOverlay.NONE;
+        return ScreenOverlay.NONE;
     }
 }

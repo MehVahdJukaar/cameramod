@@ -1,7 +1,7 @@
 package net.mehvahdjukaar.vista.platform;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
-import net.mehvahdjukaar.vista.common.cassette.ITvCassette;
+import net.mehvahdjukaar.vista.api.ITvCassette;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.neoforged.neoforge.energy.IEnergyStorage;

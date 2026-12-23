@@ -2,7 +2,8 @@ package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.vista.VistaModClient;
-import net.mehvahdjukaar.vista.client.CrtOverlay;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
+import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.textures.web.IWebTexture;
 import net.mehvahdjukaar.vista.client.textures.web.WebTexturesManager;
@@ -28,6 +29,13 @@ public class WebUrlVideoSource implements IVideoSource {
         this.uri = UrlUtils.createUri(url);
     }
 
+    public static IVideoSource fromUrl(String url) {
+        if (url.isBlank() || !ClientConfigs.isSafeUrl(url)) {
+            return IVideoSource.NO_SIGNAL;
+        }
+        return new WebUrlVideoSource(url);
+    }
+
     @Override
     public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
 
@@ -40,15 +48,15 @@ public class WebUrlVideoSource implements IVideoSource {
         int playbackTicks = tv.getPlaybackTicks();
         IWebTexture texture = WebTexturesManager.getTexture(uri, tv.getBlockPos(), tv.getScreenPixelSize());
         MediaStatus state = texture.uploadFrameAtTime(playbackTicks, ctx.partialTick(), tv.isPaused());
-        CrtOverlay overlay = CrtOverlay.NONE;
+        ScreenOverlay overlay = ScreenOverlay.NONE;
         if (state == MediaStatus.CLOSED) {
-            overlay = CrtOverlay.DISCONNECT;
+            overlay = ScreenOverlay.DISCONNECT;
         }
 
         if (state == MediaStatus.FAILED) {
             ResourceLocation errorScreen = errorScreen(texture.getError());
             if (errorScreen != null) {
-                return ctx.getAnimation(errorScreen, 0, CrtOverlay.NONE);
+                return ctx.getAnimation(errorScreen, 0, ScreenOverlay.NONE);
             }
             return ctx.getNoise();
         } else if (state == MediaStatus.LOADING) {
@@ -65,15 +73,15 @@ public class WebUrlVideoSource implements IVideoSource {
                 return ctx.getDownloadBar(progress);
             }
             if (texture.isRetrying()) {
-                return ctx.getAnimation(VistaModClient.RETRYING_SCREEN, playbackTicks, CrtOverlay.NONE);
+                return ctx.getAnimation(VistaModClient.RETRYING_SCREEN, playbackTicks, ScreenOverlay.NONE);
             }
-            return ctx.getAnimation(VistaModClient.BLACK_LOADING_SCREEN, playbackTicks, CrtOverlay.NONE);
+            return ctx.getAnimation(VistaModClient.BLACK_LOADING_SCREEN, playbackTicks, ScreenOverlay.NONE);
         }
         if (state == MediaStatus.BUFFERING) {
-            overlay = CrtOverlay.LOADING;
+            overlay = ScreenOverlay.LOADING;
         }
         if (tv.isPaused()) {
-            overlay = CrtOverlay.PAUSE;
+            overlay = ScreenOverlay.PAUSE;
         }
         if (texture.isAudioOnly()) {
             return ctx.getAnimation(VistaModClient.AUDIO_ONLY_SCREEN, playbackTicks, overlay);

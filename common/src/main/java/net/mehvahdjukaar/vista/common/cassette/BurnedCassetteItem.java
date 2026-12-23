@@ -2,8 +2,9 @@ package net.mehvahdjukaar.vista.common.cassette;
 
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.ITvCassette;
+import net.mehvahdjukaar.vista.api.VideoContent;
 import net.mehvahdjukaar.vista.client.ui.WaveGateScreen;
-import net.mehvahdjukaar.vista.common.broadcast.VideoContent;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.network.ServerBoundSyncBurnedCassettePacket;
 import net.minecraft.ChatFormatting;

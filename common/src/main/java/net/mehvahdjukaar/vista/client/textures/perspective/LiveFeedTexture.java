@@ -9,7 +9,7 @@ import com.mojang.blaze3d.vertex.*;
 import net.mehvahdjukaar.moonlight.api.client.PostShadersHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
-import net.mehvahdjukaar.vista.client.CrtOverlay;
+import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.client.SlidingWindowCounter;
 import net.mehvahdjukaar.vista.client.renderer.ScreenDebugText;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
@@ -110,17 +110,17 @@ public class LiveFeedTexture extends PerspectiveTexture {
         references.record(requiresUpdate ? RefType.LIVE : RefType.PAUSED);
     }
 
-    public CrtOverlay getOverlay(boolean wantPaused) {
-        if (isDisconnected()) return CrtOverlay.DISCONNECT;
+    public ScreenOverlay getOverlay(boolean wantPaused) {
+        if (isDisconnected()) return ScreenOverlay.DISCONNECT;
         int paused = references.getCount(RefType.PAUSED);
         int live = references.getCount(RefType.LIVE);
         if (live == 0 && paused != 0) {
-            return CrtOverlay.PAUSE;
+            return ScreenOverlay.PAUSE;
         }
         if (paused == 0 || !wantPaused) {
-            return CrtOverlay.NONE;
+            return ScreenOverlay.NONE;
         }
-        return CrtOverlay.PAUSE_PLAY;
+        return ScreenOverlay.PAUSE_PLAY;
     }
 
     public boolean showsTime() {

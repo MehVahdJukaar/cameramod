@@ -1,10 +1,10 @@
-package net.mehvahdjukaar.vista.client;
+package net.mehvahdjukaar.vista.api.client;
 
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.minecraft.resources.ResourceLocation;
 
-public enum CrtOverlay {
+public enum ScreenOverlay {
     NONE(VistaMod.res("missing")),
     PAUSE(VistaModClient.PAUSE_OVERLAY),
     PAUSE_PLAY(VistaModClient.PAUSE_PLAY_OVERLAY),
@@ -13,7 +13,7 @@ public enum CrtOverlay {
 
     public final ResourceLocation texture;
 
-    CrtOverlay(ResourceLocation texture) {
+    ScreenOverlay(ResourceLocation texture) {
         this.texture = texture;
     }
 }

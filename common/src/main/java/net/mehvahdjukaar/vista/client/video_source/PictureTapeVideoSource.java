@@ -1,7 +1,8 @@
 package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mehvahdjukaar.vista.client.textures.ScreenFit;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
+import net.mehvahdjukaar.vista.api.client.ScreenFit;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.ui.picture_tape.PictureTapeRenderers;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;

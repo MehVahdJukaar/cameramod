@@ -4,8 +4,10 @@ import net.mehvahdjukaar.moonlight.api.client.IScreenProvider;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.VideoContent;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.client.ui.WaveGateScreen;
-import net.mehvahdjukaar.vista.client.video_source.IVideoSource;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
 import net.mehvahdjukaar.vista.common.cable.CableNetwork;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
@@ -104,7 +106,7 @@ public class WaveGateBlockEntity extends BlockEntity implements IScreenProvider,
         this.url = url;
 
         if (PlatHelper.getPhysicalSide().isClient()) {
-            this.videoSource = IVideoSource.fromUrl(url);
+            this.videoSource = VistaClientApi.createVideoSource(new VideoContent.Url(url));
         }
     }
 

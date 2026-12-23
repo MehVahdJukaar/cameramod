@@ -7,6 +7,7 @@ import net.mehvahdjukaar.moonlight.api.client.texture_renderer.DynamicTextureRen
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorBlockEntityRenderer;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorShadowMapRenderer;
 import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
@@ -41,13 +42,13 @@ public class VistaRenderTypes extends RenderType {
 
     private record CrtKey(ResourceLocation texture, float frameW, float frameH, Vec2i scale,
                           IntAnimationState turnOnAnim, IntAnimationState staticAnim,
-                          CrtOverlay overlay) {
+                          ScreenOverlay overlay) {
     }
 
 
     public static RenderType crtRenderType(
             ResourceLocation id, Vec2i scale, float frameW, float frameH,
-            IntAnimationState turnOnAnim, IntAnimationState staticAnim, CrtOverlay overlay) {
+            IntAnimationState turnOnAnim, IntAnimationState staticAnim, ScreenOverlay overlay) {
         CrtKey key = new CrtKey(id, frameW, frameH, scale, turnOnAnim, staticAnim, overlay);
         return CRT_RENDER_TYPE.apply(key);
     }
@@ -56,7 +57,7 @@ public class VistaRenderTypes extends RenderType {
             Util.memoize(k -> {
                 var textureStateBuilder = MultiTextureStateShard.builder()
                         .add(k.texture, false, false);
-                if (k.overlay != CrtOverlay.NONE) {
+                if (k.overlay != ScreenOverlay.NONE) {
                     textureStateBuilder.add(k.overlay.texture, false, false);
                 }
                 CompositeState compositeState = CompositeState.builder()

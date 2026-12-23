@@ -1,9 +1,3 @@
-- added VistaAPI and VistaClientAPI, can be used by mods to interact with vista internal safely
-- view finder lenses are now set by the vista:view_finder_lenses item tag
-- added TFMG power support for tvs and projectors
-- fixed mirrors seen through a view finder reflecting from the player's point of view
-- projector light and shadows now update as soon as blocks change
-- wave gate url field now ignores quotes and extra spaces
-- more attempt at improved iris compat issues
-- improved tv feed loading with chained tvs and across dimensions
-- many internal improvements and refactors. also to accomodate the new upcoming addon Vista Aero
+- even more mod facing api
+- Please stop mixing into vista internals, i can change those at any time
+- 

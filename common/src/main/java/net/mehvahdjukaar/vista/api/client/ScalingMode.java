@@ -1,4 +1,4 @@
-package net.mehvahdjukaar.vista.client.textures;
+package net.mehvahdjukaar.vista.api.client;
 
 public enum ScalingMode {
     STRETCH,

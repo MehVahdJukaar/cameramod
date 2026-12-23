@@ -3,7 +3,8 @@ package net.mehvahdjukaar.vista.client.video_source;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
-import net.mehvahdjukaar.vista.client.CrtOverlay;
+import net.mehvahdjukaar.vista.api.client.IVideoSource;
+import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexturesManager;
@@ -85,7 +86,7 @@ public class LiveFeedVideoSource implements IVideoSource {
 
         VertexConsumer vc = null;
         if (tex != null && tex.hasRendered()) {
-            CrtOverlay overlay = tex.getOverlay(ctx.tv().isPaused());
+            ScreenOverlay overlay = tex.getOverlay(ctx.tv().isPaused());
             ResourceLocation textureLocation = tex.getTextureLocation();
             vc = ctx.getTexture(textureLocation, overlay);
         }
