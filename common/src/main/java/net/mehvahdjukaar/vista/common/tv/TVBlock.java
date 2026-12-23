@@ -132,8 +132,7 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
 
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
-        BlockEntity var5 = level.getBlockEntity(pos);
-        if (var5 instanceof TVBlockEntity tv) {
+        if (findMasterBlockEntity(level, pos, state) instanceof TVBlockEntity tv) {
             return tv.getComparatorOutput();
         } else {
             return 0;

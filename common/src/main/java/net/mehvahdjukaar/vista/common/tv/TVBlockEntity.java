@@ -302,6 +302,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     public void serverSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.serverSideUpdateWhenChanged(registries);
 
+        for (BlockPos tile : this.getCablePositions()) {
+            level.updateNeighbourForOutputSignal(tile, this.getBlockState().getBlock());
+        }
+
         if (this.refreshContent()) {
             this.paused = false;
             this.videoPlaybackTicks = 0;

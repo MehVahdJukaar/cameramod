@@ -4,16 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.mehvahdjukaar.moonlight.api.util.math.ColorUtils;
-import net.mehvahdjukaar.vista.VistaMod;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.ExtraCodecs;
-import net.minecraft.world.item.Item;
 
 import java.util.Optional;
 
@@ -42,9 +39,4 @@ public record CassetteTape(ResourceLocation assetId, int color, Optional<Holder<
                     ByteBufCodecs.optional(ByteBufCodecs.VAR_INT), CassetteTape::soundDuration,
                     ByteBufCodecs.VAR_INT, CassetteTape::comparatorOutput,
                     CassetteTape::new);
-
-
-    public int getRedstoneOutput() {
-        return 0;
-    }
 }

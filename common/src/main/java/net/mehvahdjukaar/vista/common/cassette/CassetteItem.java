@@ -85,7 +85,7 @@ public class CassetteItem extends Item implements ITvCassette {
     public int getAnalogSignalStrengthInTv(ItemStack stack) {
         Holder<CassetteTape> tape = stack.get(VistaMod.CASSETTE_TAPE_COMPONENT.get());
         if (tape != null) {
-            return tape.value().getRedstoneOutput();
+            return tape.value().comparatorOutput();
         }
         return 1;
     }
