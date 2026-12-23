@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.moonlight.api.util.FakePlayerManager;
 import net.mehvahdjukaar.vista.api.VistaApi;
+import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.network.ClientBoundViewFinderSoundPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -61,7 +62,7 @@ public class SoundPacketListener extends ServerGamePacketListenerImpl {
 
     public static void onBroadcast(double x, double y, double z, double radius, ResourceKey<Level> dimension, Packet<?> packet) {
         Set<SoundPacketListener> set = listenersByDimension.get(dimension);
-        if (set == null) {
+        if (set == null || !CommonConfigs.doesViewFinderRecordAudio()) {
             return;
         }
         for (SoundPacketListener l : set) {

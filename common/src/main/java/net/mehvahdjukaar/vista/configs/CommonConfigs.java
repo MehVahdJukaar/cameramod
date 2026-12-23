@@ -39,6 +39,7 @@ public class CommonConfigs {
     public static final Supplier<Integer> SEND_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<Boolean> LOAD_CHUNKS_VIEWED_BY_VIEW_FINDER;
     public static final Supplier<ViewFinderInteraction> VIEW_FINDER_INTERACTION;
+    public static final Supplier<AudioRecording> VIEW_FINDER_RECORD_AUDIO;
     public static final Supplier<EnergyMode> TV_CONSUME_ENERGY;
     public static final Supplier<Integer> TV_ENERGY_CONSUMPTION_RATE;
     public static final Supplier<Boolean> PICTURE_TAPE_ENABLED;
@@ -126,6 +127,9 @@ builder.enableSidePanel();
         VIEW_FINDER_INTERACTION = builder
                 .comment("How right-clicking a view finder behaves. GUI: opens a screen with the lens slot, pitch/yaw angle controls and a 'view' button (sneak to jump straight into viewing). LEGACY: no screen at all - click to look through it directly, and use items on it to insert/remove the lens.")
                 .define("interaction", ViewFinderInteraction.GUI);
+        VIEW_FINDER_RECORD_AUDIO = builder
+                .comment("Makes view finders record nearby sounds and play them on linked TVs. AUTO is off unless Vista Aero is on")
+                .define("record_audio", AudioRecording.AUTO);
         SEND_CHUNKS_VIEWED_BY_VIEW_FINDER = builder
                 .worldReload()
                 .comment("Radius (in chunks) of the extra chunk zone sent to clients for each far-away view finder linked to a nearby TV. Set to 0 to disable client chunk sending.")
@@ -242,6 +246,14 @@ builder.enableSidePanel();
         return VIEW_FINDER_INTERACTION.get() == ViewFinderInteraction.GUI;
     }
 
+    public static boolean doesViewFinderRecordAudio() {
+        return switch (VIEW_FINDER_RECORD_AUDIO.get()) {
+            case ON -> true;
+            case OFF -> false;
+            case AUTO -> CompatHandler.VISTA_AERO;
+        };
+    }
+
     public static boolean isPictureTapeEnabled() {
         return PICTURE_TAPE_ENABLED.get();
     }
@@ -302,6 +314,12 @@ builder.enableSidePanel();
         NEAR,
         FAR,
         BOTH
+    }
+
+    public enum AudioRecording {
+        AUTO,
+        ON,
+        OFF
     }
 
     public enum ViewFinderInteraction {
