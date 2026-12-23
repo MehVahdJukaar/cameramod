@@ -41,7 +41,7 @@ subprojects {
         //    nexus()
         //}
         curseforge {
-            dependencies {
+            if (modLoader != "vista-aero") dependencies {
                 required("selene")
 
                 optional("exposure")
