@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_17",
   "package": "net.mehvahdjukaar.vista.mixins.neoforge",
   "mixins": [
+    "compat.CompatTfmgLegacySelfTvBlockEntityMixin",
     "compat.CompatTfmgSelfTvBlockEntityMixin",
     "compat.EnderWatcherBlockEntityMixin"
   ],

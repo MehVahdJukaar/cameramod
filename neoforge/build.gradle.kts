@@ -95,7 +95,7 @@ dependencies {
     modCompileOnly("curse.maven:create-aeronautics-676721:8240058")
     modRuntimeOnly("maven.modrinth:create:UjX6dr61") // 6.0.10
     modImplementation("maven.modrinth:createaddition:hsjVajlP") // 1.7.2
-    modImplementation("maven.modrinth:create-tfmg:uDi14nbt") // 1.2.0
+    modImplementation("maven.modrinth:tfmg-community-edition:o8aSx7yp") // 1.3.3a community
     modRuntimeOnly("maven.modrinth:sable:fg9dTRz9") // 2.0.6
     modRuntimeOnly("maven.modrinth:create-aeronautics:demX2roU") // 1.3.3
     modRuntimeOnly("curse.maven:immersive-portals-aeronautics-1735987:10297222")

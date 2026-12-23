@@ -37,15 +37,15 @@ public abstract class CompatTfmgSelfTvBlockEntityMixin extends BlockEntity imple
     @Override
     public ElectricBlockValues getData() {
         if (vista$electricData == null) {
-            vista$electricData = new ElectricBlockValues(getPos());
+            vista$electricData = new ElectricBlockValues(getBlockPos().asLong());
             vista$electricData.connectNextTick = true;
         }
         return vista$electricData;
     }
 
     @Override
-    public long getPos() {
-        return this.getBlockPos().asLong();
+    public BlockPos getPos() {
+        return this.getBlockPos();
     }
 
     @Override
