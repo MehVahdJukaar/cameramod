@@ -7,10 +7,8 @@ import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.AdaptiveUpdateScheduler;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
-import net.mehvahdjukaar.vista.integration.sable.SableCompatClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -65,17 +63,7 @@ public class MirrorTextureManager {
 
     public static int distanceLod(MirrorBlockEntity mirror) {
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera;
-        if (SableCompatClient.isOnSubLevel(mirror)) {
-            return distanceLod(SableCompatClient.projectIntoSubLevel(mirror, camera.getPosition()), mirror.getBlockPos());
-        }
         return distanceLod(LOD.at(camera, mirror.getBlockPos()));
-    }
-
-    public static int distanceLod(Vec3 eye, BlockPos mirrorPos) {
-        double distSq = eye.distanceToSqr(Vec3.atCenterOf(mirrorPos));
-        if (distSq <= 24 * 24) return 0;
-        if (distSq <= 40 * 40) return 1;
-        return 2;
     }
 
     private static String chainKey(UUID self, List<UUID> parentChain) {

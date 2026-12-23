@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.common.chunk_tracking;
 
 import com.google.common.collect.ImmutableSet;
+import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.VistaMod;
@@ -11,7 +12,7 @@ import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
 import net.mehvahdjukaar.vista.common.sound.SoundPacketListener;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
-import net.mehvahdjukaar.vista.integration.sable.SableCompat;
+import net.mehvahdjukaar.vista.integration.sable.VistaSableCompat;
 import net.mehvahdjukaar.vista.network.ClientBoundSyncExtraChunksPacket;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
@@ -163,7 +164,7 @@ public class ServerCameraChunkManager {
 
         for (TVBlockEntity tv : loadedTvs) {
             if (tv.isRemoved() || visitedTvs.contains(tv)) continue;
-            ChunkPos tvChunk = SableCompat.projectChunkOutOfSubLevel(level, tv.getBlockPos());
+            ChunkPos tvChunk = VistaSableCompat.projectChunkOutOfSubLevel(level, tv.getBlockPos());
             // TV on a Sable sublevel whose projection no-ops (sublevel held/removed): stale, unreachable
             if (tvChunk == null || !isChunkInArea.test(tvChunk.x, tvChunk.z)) continue;
             visitedTvs.add(tv);
@@ -190,7 +191,7 @@ public class ServerCameraChunkManager {
         //project against the ViewFinder's OWN level (it may be cross-dimension).
         ServerLevel viewFinderLevel = tvLevel.getServer().getLevel(viewFinder.dimension());
         if (viewFinderLevel == null) return viewFinder;
-        ChunkPos chunk = SableCompat.projectChunkOutOfSubLevel(viewFinderLevel, viewFinder.pos());
+        ChunkPos chunk = VistaSableCompat.projectChunkOutOfSubLevel(viewFinderLevel, viewFinder.pos());
         if (chunk == null) return null;
 
         //sable syncs sublevels by 3d distance. one in view distance can still be too high up

@@ -1,7 +1,8 @@
 package net.mehvahdjukaar.vista.client.renderer;
 
+import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
-import net.mehvahdjukaar.vista.integration.sable.SableCompatClient;
+import net.mehvahdjukaar.vista.integration.sable.VistaSableCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.Direction;
@@ -28,6 +29,10 @@ public class OcclusionChecker {
         if (VistaClientApi.isOtherModRenderingExtraView()) {
             return false;
         }
+        //fake level,
+        if (screen.getLevel() != Minecraft.getInstance().level) {
+            return false;
+        }
         //cheap one first
         return isOutsideFrustum(screen, box, partialTicks) || isCulledByGeometry(screen, box, facing, partialTicks);
     }
@@ -35,7 +40,7 @@ public class OcclusionChecker {
     private static boolean isOutsideFrustum(BlockEntity screen, AABB box, float partialTicks) {
         if (mainFrustum == null) return false;
         Vec3 camPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        Vec3 center = SableCompatClient.projectOutOfSubLevel(screen, box.getCenter(), partialTicks);
+        Vec3 center = SableCompat.projectOutOfSubLevel(screen, box.getCenter(), partialTicks);
 
         double distToEye = center.distanceTo(camPos);
         //max size, encapsulating cube
@@ -59,7 +64,7 @@ public class OcclusionChecker {
         double inset = 0.05;
 
         Vec3 faceCenter = box.getCenter().relative(facing, depth / 2 + inset);
-        Vec3 worldCenter = SableCompatClient.projectOutOfSubLevel(be, faceCenter, partialTicks);
+        Vec3 worldCenter = SableCompat.projectOutOfSubLevel(be, faceCenter, partialTicks);
 
         //more rays before here
         double closeRange = 8;
@@ -77,12 +82,12 @@ public class OcclusionChecker {
         Vec3 corner = faceCenter.relative(side, -gridWidth / 2).subtract(0, gridHeight / 2, 0);
 
         AABB rayArea = new AABB(camPos, worldCenter).inflate(width, height, width);
-        var shipSpaces = SableCompatClient.getSubLevelSpacesIn(level, rayArea, partialTicks);
+        var shipSpaces = VistaSableCompat.getSubLevelSpacesIn(level, rayArea, partialTicks);
 
         for (int i = 0; i <= columns; i++) {
             for (int j = 0; j <= rows; j++) {
                 Vec3 target = corner.relative(side, i * stepX).add(0, j * stepY, 0);
-                Vec3 worldTarget = SableCompatClient.projectOutOfSubLevel(be, target, partialTicks);
+                Vec3 worldTarget = SableCompat.projectOutOfSubLevel(be, target, partialTicks);
                 if (!isSightBlocked(level, shipSpaces, camPos, worldTarget)) {
                     return false;
                 }

@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import net.mehvahdjukaar.candlelight.api.VirtualOverride;
 import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.client.util.VertexUtil;
+import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
 import net.mehvahdjukaar.vista.client.VistaRenderTypes;
@@ -16,7 +17,6 @@ import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
-import net.mehvahdjukaar.vista.integration.sable.SableCompatClient;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -77,17 +77,15 @@ public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBloc
         Direction dir = blockEntity.getBlockState().getValue(MirrorBlock.FACING);
         double recession = MirrorBlock.surfaceRecession(blockEntity.getBlockState());
 
-        boolean onSubLevel = SableCompatClient.isOnSubLevel(blockEntity);
-
         LOD lod = LOD.at(blockEntity);
-        if (!onSubLevel && lod.isPlaneCulled(dir, (float) (0.5 - recession), 1.5f, 0f)) return;
+        if (lod.isPlaneCulled(dir, (float) (0.5 - recession), 1.5f, 0f)) return;
 
         Vec3 normal = Vec3.atLowerCornerOf(dir.getNormal());
         Vec3 planePoint = Vec3.atCenterOf(blockEntity.getBlockPos()).add(normal.scale(0.5 - recession));
 
         Minecraft mc = Minecraft.getInstance();
         Camera mainCamera = mc.gameRenderer.mainCamera;
-        Vec3 eyeLocal = SableCompatClient.projectIntoSubLevel(blockEntity, mainCamera.getPosition(), partialTick);
+        Vec3 eyeLocal = SableCompat.projectIntoSubLevel(blockEntity, mainCamera.getPosition(), partialTick);
         MirrorReflection reflection = MirrorReflection.compute(planePoint, normal, eyeLocal);
 
         if (!reflection.viewerInFront()) {
@@ -101,10 +99,8 @@ public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBloc
         if (depth == 0) {
             Vec2i screenSize = blockEntity.getScreenPixelSize();
             Vec3 eye = mainCamera.getPosition().add(VistaLevelRenderer.getMainBobEyeOffset());
-            eye = SableCompatClient.projectIntoSubLevel(blockEntity, eye, partialTick);
-            int texLod = onSubLevel
-                    ? MirrorTextureManager.distanceLod(eyeLocal, blockEntity.getBlockPos())
-                    : MirrorTextureManager.distanceLod(lod);
+            eye = SableCompat.projectIntoSubLevel(blockEntity, eye, partialTick);
+            int texLod = MirrorTextureManager.distanceLod(lod);
             text = MirrorTextureManager.getMirrorTexture(blockEntity, screenSize, eye, texLod);
         } else {
             text = resolveNestedTexture(blockEntity, eyeLocal, depth);

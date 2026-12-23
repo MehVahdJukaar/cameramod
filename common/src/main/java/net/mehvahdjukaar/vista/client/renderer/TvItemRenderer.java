@@ -2,7 +2,6 @@ package net.mehvahdjukaar.vista.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.mehvahdjukaar.candlelight.core.CandleLightExtension;
 import net.mehvahdjukaar.moonlight.api.client.ItemStackRenderer;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.tv.TVItem;
@@ -41,7 +40,10 @@ public class TvItemRenderer extends ItemStackRenderer {
 
             //bugged when looking up. draw shader must be bugged
             float s = 6 / 16f;
-            poseStack.translate(0.5, 0.5, -0.005f);
+            poseStack.translate(0.5, 0.5, 0);
+            if (!TvScreenVertexConsumers.hasSfx()) {
+                poseStack.translate(0, 0, -0.005f);
+            }
             light = LightTexture.pack(15, LightTexture.sky(light));
 
             addQuad(vc, poseStack, -s, -s, s, s, light);

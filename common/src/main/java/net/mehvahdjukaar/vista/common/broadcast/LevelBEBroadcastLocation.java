@@ -1,10 +1,11 @@
 package net.mehvahdjukaar.vista.common.broadcast;
 
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
-import net.mehvahdjukaar.vista.integration.sable.SableCompat;
+import net.mehvahdjukaar.vista.integration.sable.VistaSableCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -111,7 +112,7 @@ public final class LevelBEBroadcastLocation implements IBroadcastLocation {
 
     @Nullable
     private static BlockPos projectToWorldAnchor(Level level, BlockPos plotPos) {
-        ChunkPos chunk = SableCompat.projectChunkOutOfSubLevel(level, plotPos);
+        ChunkPos chunk = VistaSableCompat.projectChunkOutOfSubLevel(level, plotPos);
         return chunk == null ? null : chunk.getWorldPosition();
     }
 

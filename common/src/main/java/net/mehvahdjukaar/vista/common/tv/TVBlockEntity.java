@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.common.tv;
 
 import net.mehvahdjukaar.candlelight.api.VirtualOverride;
 import net.mehvahdjukaar.moonlight.api.block.ItemDisplayTile;
+import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.moonlight.api.util.math.MthUtils;
@@ -26,7 +27,6 @@ import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeMaps;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
-import net.mehvahdjukaar.vista.integration.sable.SableCompatClient;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -92,6 +92,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
 
     protected TVBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+        this.wasScreenOn = this.isPowered();
     }
 
     @Override
@@ -624,6 +625,6 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     }
 
     public Vec3 getSpeakerSourcePos() {
-        return SableCompatClient.projectOutOfSubLevel(this, this.getScreenRect().center());
+        return SableCompat.projectOutOfSubLevel(level, this.getScreenRect().center());
     }
 }
