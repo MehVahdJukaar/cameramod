@@ -218,6 +218,8 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
 
         private ItemStack cassetteTransfer = null;
         private UUID tunedTransfer = null;
+        private int ticksTransfer = 0;
+        private boolean pausedTransfer = false;
 
         public TVGridAccess(Level level, BlockPos pos, BlockState state, Block owner) {
             super(level, pos, state, owner);
@@ -255,6 +257,8 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
             if (level.getBlockEntity(target) instanceof TVBlockEntity tv) {
                 cassetteTransfer = tv.getDisplayedItem().copy();
                 tunedTransfer = tv.getTunedChannelId();
+                ticksTransfer = tv.getPlaybackTicks();
+                pausedTransfer = tv.isPaused();
                 tv.clearContent();
                 tv.setConnectionSize(Vec2i.ONE);
             }
@@ -268,6 +272,9 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
                 tv.setChanged();
                 tv.setConnectionSize(rect.getSize());
                 tv.refreshSpeaker();
+                if (cassetteTransfer != null) {
+                    tv.restorePlayback(ticksTransfer, pausedTransfer);
+                }
             }
         }
     }

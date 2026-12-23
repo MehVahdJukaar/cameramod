@@ -374,6 +374,12 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
         return videoPlaybackTicks;
     }
 
+    public void restorePlayback(int ticks, boolean paused) {
+        this.videoPlaybackTicks = ticks;
+        this.paused = paused;
+        this.setChanged();
+    }
+
     @VirtualOverride("neoforge")
     public void onLoad() {
         ServerCameraChunkManager.trackTv(this);

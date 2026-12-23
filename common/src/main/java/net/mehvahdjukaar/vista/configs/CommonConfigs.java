@@ -168,7 +168,7 @@ builder.enableSidePanel();
         builder.push("misc");
         TV_CONSUME_ENERGY = builder
                 .worldReload()
-                .comment("What powers TVs and projectors. AUTO picks the first available source and only works when Vista Aeron is on. OFF needs no power")
+                .comment("What powers TVs and projectors. AUTO picks the first available source and only works when Vista Aero is on. OFF needs no power")
                 .defineObject("consume_energy", () -> EnergyMode.AUTO, EnergyMode.CODEC);
         TV_ENERGY_CONSUMPTION_RATE = fabric ? () -> 0 : builder
                 .comment("Energy consumption rate per tick when a TV or projector is powered and has a cassette.")
