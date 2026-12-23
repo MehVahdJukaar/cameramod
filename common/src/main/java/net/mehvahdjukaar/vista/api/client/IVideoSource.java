@@ -1,13 +1,14 @@
 package net.mehvahdjukaar.vista.api.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.client.video_source.IdleVideoSources;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import org.jetbrains.annotations.NotNull;
 
 /**
  * How to play something. client only
  * Register with VistaClientApi.registerVideoSource
+ * a new one is made on every tv update, even pause, so keep heavy stuff somewhere else
  */
 public interface IVideoSource {
 
@@ -21,10 +22,10 @@ public interface IVideoSource {
      * Called every client tick, even if the screen isnt visible.
      * Stop your sounds when not playing, its also called like that when the tv is done with this
      */
-    default void updateAudio(TVBlockEntity tv, boolean playing) {
+    default void updateAudio(ITvAccess tv, boolean playing) {
     }
 
-    default boolean isPlayingMusic(TVBlockEntity tv) {
+    default boolean isPlayingMusic(ITvAccess tv) {
         return false;
     }
 

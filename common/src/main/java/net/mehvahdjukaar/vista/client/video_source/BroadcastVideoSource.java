@@ -1,11 +1,11 @@
 package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.cassette.IBroadcastSource;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -38,7 +38,7 @@ public class BroadcastVideoSource implements IVideoSource {
     }
 
     @Override
-    public void updateAudio(TVBlockEntity tv, boolean playing) {
+    public void updateAudio(ITvAccess tv, boolean playing) {
         IVideoSource source = getBroadcastContent();
         if (lastSource != null && lastSource != source) lastSource.updateAudio(tv, false);
         this.lastSource = source;
@@ -46,7 +46,7 @@ public class BroadcastVideoSource implements IVideoSource {
     }
 
     @Override
-    public boolean isPlayingMusic(TVBlockEntity tv) {
+    public boolean isPlayingMusic(ITvAccess tv) {
         return lastSource != null && lastSource.isPlayingMusic(tv);
     }
 

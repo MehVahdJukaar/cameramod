@@ -9,6 +9,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.VistaPlatStuff;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.api.ITvCassette;
 import net.mehvahdjukaar.vista.api.VideoContent;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
@@ -44,6 +45,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -57,7 +59,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
+public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, ITvAccess {
 
     private static final UUID OWN_CASSETTE = new UUID(0, 0);
 
@@ -133,6 +135,16 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver {
         if (this.refreshContent() && level != null && level.isClientSide) {
             this.recreateVideoSource();
         }
+    }
+
+    @Override
+    public Level getTvLevel() {
+        return this.getLevel();
+    }
+
+    @Override
+    public BlockEntity asBlockEntity() {
+        return this;
     }
 
     public boolean showsTime() {

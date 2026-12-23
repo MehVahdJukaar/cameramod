@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.api.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -11,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
  * @param crtEffectResolution resolution of the crt pixels, not of your image. Tv only
  * @param shouldUpdate false when paused, too far or hidden
  */
-public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
+public record TvScreenContext(ITvAccess tv, MultiBufferSource buffer,
                               float partialTick, boolean shouldUpdate, Vec2i crtEffectResolution) {
 
     /**
@@ -23,7 +24,7 @@ public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
 
     public VertexConsumer getTexture(ResourceLocation texture, ScreenOverlay overlay) {
         return TvScreenVertexConsumers.getSingleTextureVC(buffer, texture, overlay, crtEffectResolution,
-                tv.fadeAnimation, tv.endermanLook.animation);
+                getTile().fadeAnimation, getTile().endermanLook.animation);
     }
 
     /**
@@ -34,15 +35,15 @@ public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
     }
 
     public VertexConsumer getAnimation(ResourceLocation id, int tick, ScreenOverlay overlay) {
-        return TvScreenVertexConsumers.getAnimatedStripVC(buffer, id, crtEffectResolution, tick, overlay, tv.fadeAnimation);
+        return TvScreenVertexConsumers.getAnimatedStripVC(buffer, id, crtEffectResolution, tick, overlay, getTile().fadeAnimation);
     }
 
     public VertexConsumer getDownloadBar(int percent) {
-        return TvScreenVertexConsumers.getDownloadingVc(buffer, crtEffectResolution, percent, tv.fadeAnimation);
+        return TvScreenVertexConsumers.getDownloadingVc(buffer, crtEffectResolution, percent, getTile().fadeAnimation);
     }
 
     public VertexConsumer getNoise() {
-        return TvScreenVertexConsumers.getNoiseVC(buffer, crtEffectResolution, tv.fadeAnimation);
+        return TvScreenVertexConsumers.getNoiseVC(buffer, crtEffectResolution, getTile().fadeAnimation);
     }
 
     private ScreenOverlay getPauseOverlay() {
@@ -50,5 +51,9 @@ public record TvScreenContext(TVBlockEntity tv, MultiBufferSource buffer,
             return ScreenOverlay.PAUSE;
         }
         return ScreenOverlay.NONE;
+    }
+
+    private TVBlockEntity getTile() {
+        return (TVBlockEntity) tv;
     }
 }

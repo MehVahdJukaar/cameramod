@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
@@ -10,7 +11,6 @@ import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexturesManager;
 import net.mehvahdjukaar.vista.client.textures.web.IWebTexture;
 import net.mehvahdjukaar.vista.common.sound.ViewFinderSoundQueue;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
@@ -32,7 +32,7 @@ public class LiveFeedVideoSource implements IVideoSource {
     private LiveFeedTexturesManager.Handle textureHandle;
     private Vec2i lastScreenSize = Vec2i.ZERO;
     private ResourceLocation postShader = null;
-    private final Map<TVBlockEntity, Long> soundCursorByTv = new WeakHashMap<>();
+    private final Map<ITvAccess, Long> soundCursorByTv = new WeakHashMap<>();
 
     public LiveFeedVideoSource(ViewFinderBlockEntity viewFinder) {
         this.viewFinder = viewFinder;
@@ -49,7 +49,7 @@ public class LiveFeedVideoSource implements IVideoSource {
 
 
     @Override
-    public void updateAudio(TVBlockEntity tv, boolean playing) {
+    public void updateAudio(ITvAccess tv, boolean playing) {
         //forgor the cursor so a tv that comes back doesnt replay old sounds
         if (!playing || !ClientConfigs.AUDIO_MODE.get().isOn(tv.hasSpeaker())) {
             soundCursorByTv.remove(tv);

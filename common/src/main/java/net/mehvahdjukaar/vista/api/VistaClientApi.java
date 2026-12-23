@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.api;
 
+import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.api.client.IExtraViewRenderer;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.ViewFinderLens;
@@ -49,7 +50,10 @@ public class VistaClientApi {
      * Call during client init
      */
     public static <T extends VideoContent> void registerVideoSource(Class<T> type, Function<T, IVideoSource> factory) {
-        VIDEO_SOURCES.put(type, c -> factory.apply(type.cast(c)));
+        var previous = VIDEO_SOURCES.put(type, c -> factory.apply(type.cast(c)));
+        if (previous != null) {
+            VistaMod.LOGGER.warn("Video source for {} was registered twice", type.getName());
+        }
     }
 
     public static IVideoSource createVideoSource(VideoContent content) {

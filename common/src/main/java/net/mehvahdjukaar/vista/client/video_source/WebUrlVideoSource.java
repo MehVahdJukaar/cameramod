@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
@@ -44,9 +45,9 @@ public class WebUrlVideoSource implements IVideoSource {
             return ctx.getNoise();
         }
 
-        TVBlockEntity tv = ctx.tv();
+        ITvAccess tv = ctx.tv();
         int playbackTicks = tv.getPlaybackTicks();
-        IWebTexture texture = WebTexturesManager.getTexture(uri, tv.getBlockPos(), tv.getScreenPixelSize());
+        IWebTexture texture = WebTexturesManager.getTexture(uri, tv.asBlockEntity().getBlockPos(), tv.getScreenPixelSize());
         MediaStatus state = texture.uploadFrameAtTime(playbackTicks, ctx.partialTick(), tv.isPaused());
         ScreenOverlay overlay = ScreenOverlay.NONE;
         if (state == MediaStatus.CLOSED) {
@@ -94,12 +95,12 @@ public class WebUrlVideoSource implements IVideoSource {
     }
 
     @Override
-    public void updateAudio(TVBlockEntity tv, boolean playing) {
+    public void updateAudio(ITvAccess tv, boolean playing) {
         if (uri == null) return;
         //only what the renderer already made, a tv that never drew must not start a download from here
-        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.getBlockPos(), tv.getScreenPixelSize());
+        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.asBlockEntity().getBlockPos(), tv.getScreenPixelSize());
         boolean audible = playing && ClientConfigs.AUDIO_MODE.get().isOn(tv.hasSpeaker()) && !isSoundMuted();
-        if (texture != null) texture.updateAudio(tv, audible);
+        if (texture != null) texture.updateAudio((TVBlockEntity) tv, audible);
     }
 
     private static boolean isSoundMuted() {
@@ -108,9 +109,9 @@ public class WebUrlVideoSource implements IVideoSource {
     }
 
     @Override
-    public boolean isPlayingMusic(TVBlockEntity tv) {
+    public boolean isPlayingMusic(ITvAccess tv) {
         if (uri == null) return false;
-        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.getBlockPos(), tv.getScreenPixelSize());
+        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.asBlockEntity().getBlockPos(), tv.getScreenPixelSize());
         return texture != null && texture.isPlayingLoudAudio();
     }
 

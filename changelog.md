@@ -1,3 +1,3 @@
 - even more mod facing api
 - Please stop mixing into vista internals, i can change those at any time
-- 
+- added Burned Cassette, a cassette verson of wave gate. Default off.

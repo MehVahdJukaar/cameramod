@@ -1,5 +1,7 @@
 package net.mehvahdjukaar.vista.api.client;
 
+import org.jetbrains.annotations.ApiStatus;
+
 public record ScreenFit(ScalingMode mode, float frameAspectRatio) {
 
     public static final ScreenFit FILL = new ScreenFit(ScalingMode.STRETCH, 0);
@@ -8,6 +10,7 @@ public record ScreenFit(ScalingMode mode, float frameAspectRatio) {
         public static final Bounds FULL = new Bounds(1, 1, 1, 1);
     }
 
+    @ApiStatus.Internal
     public Bounds computeBounds(float screenAspectRatio) {
         if (mode == ScalingMode.STRETCH || frameAspectRatio <= 0 || screenAspectRatio <= 0) return Bounds.FULL;
         // above 1 when the frame is wider than the screen

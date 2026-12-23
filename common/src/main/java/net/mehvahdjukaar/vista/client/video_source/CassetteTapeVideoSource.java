@@ -2,13 +2,14 @@ package net.mehvahdjukaar.vista.client.video_source;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
 import net.mehvahdjukaar.vista.common.cassette.CassetteTape;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 public class CassetteTapeVideoSource implements IVideoSource {
@@ -23,7 +24,7 @@ public class CassetteTapeVideoSource implements IVideoSource {
     }
 
     @Override
-    public void updateAudio(TVBlockEntity tv, boolean playing) {
+    public void updateAudio(ITvAccess tv, boolean playing) {
         if (!playing) {
             lastSoundLoop = -1;
             return;
@@ -33,12 +34,13 @@ public class CassetteTapeVideoSource implements IVideoSource {
         if (loop == lastSoundLoop) return;
         lastSoundLoop = loop;
         SoundEvent sound = tape.value().soundEvent().map(Holder::value).orElseGet(VistaMod.TV_STATIC_SOUND);
-        tv.getLevel().playLocalSound(tv.getBlockPos(), sound, SoundSource.BLOCKS, 1, 1, false);
+        Vec3 pos = tv.getSpeakerSourcePos();
+        tv.getTvLevel().playLocalSound(pos.x, pos.y, pos.z, sound, SoundSource.BLOCKS, 1, 1, false);
     }
 
     //static noise isnt music
     @Override
-    public boolean isPlayingMusic(TVBlockEntity tv) {
+    public boolean isPlayingMusic(ITvAccess tv) {
         return tape.value().soundEvent().filter(sound -> sound.value() != VistaMod.TV_STATIC_SOUND.get()).isPresent();
     }
 
