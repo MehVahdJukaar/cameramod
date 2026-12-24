@@ -177,9 +177,14 @@ public class ViewFinderController {
         if (isAdventureViewOnly()) return true;
 
         if (scrollDelta != 0) {
-            int newZoom = (Math.clamp((int) (viewFinder.getZoomLevel() + scrollDelta), 1, ViewFinderBlockEntity.MAX_ZOOM));
-            int oldZoom = viewFinder.getZoomLevel();
-            if (newZoom != oldZoom) {
+            int steps;
+            if (scrollDelta > 0) {
+                steps = Math.max(1, (int) scrollDelta);
+            } else {
+                steps = Math.min(-1, (int) scrollDelta);
+            }
+            int newZoom = Math.clamp(viewFinderZoom + steps, 1, ViewFinderBlockEntity.MAX_ZOOM);
+            if (newZoom != viewFinderZoom) {
                 viewFinderZoom = newZoom;
                 needsToUpdateServer = true;
                 if (newZoom % 4 == 0) playZoomClick();
