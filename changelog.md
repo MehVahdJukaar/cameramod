@@ -1,2 +1,1 @@
-- updated compat to TFMG to use newer fork. Works with both old mod and community edition
-- CHeck out previous changelog to see the Mod API changes there, for mods that depend on Vista internals
+- improved backward compat

@@ -10,4 +10,9 @@ public interface ITvCassette {
     int getAnalogSignalStrengthInTv(ItemStack stack);
 
     VideoContent getVideoContent(ItemStack stack);
+
+    // argb color of the label, for blocks that show the inserted cassette
+    default int getLabelColor(ItemStack stack) {
+        return 0xffddd3bb;
+    }
 }

@@ -102,6 +102,11 @@ public class HollowCassetteItem extends Item implements  ITvCassette {
     }
 
     @Override
+    public int getLabelColor(ItemStack stack) {
+        return 0xff009295;
+    }
+
+    @Override
     public VideoContent getVideoContent(ItemStack stack) {
         UUID feed = stack.get(VistaMod.LINKED_FEED_COMPONENT.get());
         return feed == null ? VideoContent.NOISE : new VideoContent.Live(feed);

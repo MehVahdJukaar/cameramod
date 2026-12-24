@@ -91,6 +91,13 @@ public class CassetteItem extends Item implements ITvCassette {
     }
 
     @Override
+    public int getLabelColor(ItemStack stack) {
+        var tape = stack.get(VistaMod.CASSETTE_TAPE_COMPONENT.get());
+        if (tape != null) return 0xff000000 | tape.value().color();
+        return ITvCassette.super.getLabelColor(stack);
+    }
+
+    @Override
     public VideoContent getVideoContent(ItemStack stack) {
         var tape = stack.get(VistaMod.CASSETTE_TAPE_COMPONENT.get());
         return tape == null ? VideoContent.NOISE : new VideoContent.Cassette(tape);

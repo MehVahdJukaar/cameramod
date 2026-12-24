@@ -210,6 +210,11 @@ public class PictureTapeItem extends Item implements ITvCassette {
     }
 
     @Override
+    public int getLabelColor(ItemStack stack) {
+        return 0xffd9d9d9;
+    }
+
+    @Override
     public VideoContent getVideoContent(ItemStack stack) {
         return new VideoContent.Pictures(getContent(stack));
     }

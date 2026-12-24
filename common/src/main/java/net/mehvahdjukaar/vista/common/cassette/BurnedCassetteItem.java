@@ -67,6 +67,11 @@ public class BurnedCassetteItem extends Item implements ITvCassette {
     }
 
     @Override
+    public int getLabelColor(ItemStack stack) {
+        return 0xff625773;
+    }
+
+    @Override
     public VideoContent getVideoContent(ItemStack stack) {
         String url = getUrl(stack);
         if (url.isEmpty()) return VideoContent.NOISE;
