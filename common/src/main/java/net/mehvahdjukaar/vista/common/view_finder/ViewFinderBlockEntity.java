@@ -5,6 +5,7 @@ import net.mehvahdjukaar.moonlight.api.block.IOneUserInteractable;
 import net.mehvahdjukaar.moonlight.api.block.ItemDisplayTile;
 import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.moonlight.api.misc.OrientationRig;
+import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.math.EntityAngles;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
@@ -65,6 +66,8 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     private YawPitchRestraint restraint = YawPitchRestraint.UNBOUND;
 
 
+    // client only
+    @Nullable
     private final LiveFeedVideoSource videoSource;
     private final ViewFinderSoundQueue soundQueue = new ViewFinderSoundQueue();
     @Nullable
@@ -81,7 +84,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         super(VistaMod.VIEWFINDER_TILE.get(), pos, state);
 
         this.myUUID = UUID.randomUUID();
-        this.videoSource = new LiveFeedVideoSource(this);
+        this.videoSource = PlatHelper.getPhysicalSide().isClient() ? new LiveFeedVideoSource(this) : null;
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, ViewFinderBlockEntity tile) {
