@@ -71,6 +71,13 @@ public class VistaForge {
     }
 
     @SubscribeEvent
+    public void onPlayerClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer sp) {
+            ServerCameraChunkManager.onPlayerLeave(sp);
+        }
+    }
+
+    @SubscribeEvent
     public void onServerPlayerTick(PlayerTickEvent.Post event) {
         Player entity = event.getEntity();
         if (entity instanceof ServerPlayer sp) VistaMod.onServerPlayerTick(sp);

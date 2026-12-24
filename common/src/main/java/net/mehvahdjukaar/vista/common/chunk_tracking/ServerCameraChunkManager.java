@@ -17,10 +17,7 @@ import net.mehvahdjukaar.vista.network.ClientBoundSyncExtraChunksPacket;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ChunkMap;
-import net.minecraft.server.level.ChunkTrackingView;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.*;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -34,6 +31,10 @@ public class ServerCameraChunkManager {
     private static final int SEND_INTERVAL = 5;
     private static final int MAX_TV_CHAIN_DEPTH = 2;
     private static final int CHAINED_TV_SCAN_RADIUS = 4;
+
+    private static final TicketType<ChunkPos> VIEW_FINDER_TICKET =
+            TicketType.create("vista_view_finder", Comparator.comparingLong(ChunkPos::toLong));
+    private static final int ENTITY_TICKING_TICKET_RADIUS = 2;
 
     private static final Map<ResourceKey<Level>, Set<TVBlockEntity>> loadedTvsByDimension = new HashMap<>();
     private static final Map<GlobalPos, Integer> forceLoadRefCountByViewFinder = new HashMap<>();
@@ -72,6 +73,7 @@ public class ServerCameraChunkManager {
         ServerExtraChunkViewData viewData = VistaMod.EXTRA_VIEW_AREAS.getOrCreate(player);
         Set<GlobalPos> wanted = findViewFindersWatchedBy(player);
         ResourceKey<Level> dimension = player.level().dimension();
+        if (forceLoadsChunks) dontFreezeDimensionsLookedAt(player.getServer(), wanted);
 
         if (viewData.isWatching(wanted, dimension)) return;
         Set<GlobalPos> watched = viewData.getWatchedViewFinders();
@@ -206,9 +208,18 @@ public class ServerCameraChunkManager {
         return GlobalPos.of(viewFinder.dimension(), chunk.getWorldPosition());
     }
 
+    //levels without plyears stop ticking entities after 300 ticks tickets dont count for that. Mainly for cross dim viewing
+    private static void dontFreezeDimensionsLookedAt(MinecraftServer server, Set<GlobalPos> viewFinders) {
+        for (GlobalPos viewFinder : viewFinders) {
+            ServerLevel l = server.getLevel(viewFinder.dimension());
+
+            if (l != null) l.resetEmptyTime();
+        }
+    }
+
     private static void acquireForceLoad(MinecraftServer server, GlobalPos viewFinder, int zoneRadius) {
         int refs = forceLoadRefCountByViewFinder.merge(viewFinder, 1, Integer::sum);
-        if (refs == 1) setZoneChunksForced(server, viewFinder, zoneRadius, true);
+        if (refs == 1) setZoneTickets(server, viewFinder, zoneRadius, true);
     }
 
     private static void releaseForceLoad(MinecraftServer server, GlobalPos viewFinder, int zoneRadius) {
@@ -218,31 +229,40 @@ public class ServerCameraChunkManager {
             forceLoadRefCountByViewFinder.put(viewFinder, refs - 1);
         } else {
             forceLoadRefCountByViewFinder.remove(viewFinder);
-            setZoneChunksForced(server, viewFinder, zoneRadius, false);
+            setZoneTickets(server, viewFinder, zoneRadius, false);
         }
     }
 
-    private static void setZoneChunksForced(MinecraftServer server, GlobalPos viewFinder, int zoneRadius, boolean forced) {
+    //a ticket is named and prevents chunk unload
+    private static void setZoneTickets(MinecraftServer server, GlobalPos viewFinder, int zoneRadius, boolean add) {
         ServerLevel level = server.getLevel(viewFinder.dimension());
         if (level == null) return;
-        var zone = new ExtraChunkViewData.Zone(new ChunkPos(viewFinder.pos()), (byte) zoneRadius);
+        ChunkPos center = new ChunkPos(viewFinder.pos());
+        var zone = new ExtraChunkViewData.Zone(center, (byte) zoneRadius);
         for (ChunkPos pos : zone.chunks()) {
-            level.setChunkForced(pos.x, pos.z, forced);
+            ServerChunkCache cs = level.getChunkSource();
+            if (add) {
+                cs.addRegionTicket(VIEW_FINDER_TICKET, pos, ENTITY_TICKING_TICKET_RADIUS, center);
+            } else {
+                cs.removeRegionTicket(VIEW_FINDER_TICKET, pos, ENTITY_TICKING_TICKET_RADIUS, center);
+            }
         }
     }
 
     public static void onPlayerLeave(ServerPlayer player) {
         VistaApi.notifyUnsentViewFindersChanged(player, ImmutableSet.of(), 0);
         int zoneRadius = CommonConfigs.SEND_CHUNKS_VIEWED_BY_VIEW_FINDER.get();
-        for (GlobalPos viewFinder : VistaMod.EXTRA_VIEW_AREAS.getOrCreate(player).getWatchedViewFinders()) {
+        ServerExtraChunkViewData viewData = VistaMod.EXTRA_VIEW_AREAS.getOrCreate(player);
+        for (GlobalPos viewFinder : viewData.getWatchedViewFinders()) {
             releaseForceLoad(player.getServer(), viewFinder, zoneRadius);
         }
+        viewData.clearWatched();
     }
 
     public static void clearAll(MinecraftServer server) {
         int zoneRadius = CommonConfigs.SEND_CHUNKS_VIEWED_BY_VIEW_FINDER.get();
         for (GlobalPos viewFinder : forceLoadRefCountByViewFinder.keySet()) {
-            setZoneChunksForced(server, viewFinder, zoneRadius, false);
+            setZoneTickets(server, viewFinder, zoneRadius, false);
         }
         forceLoadRefCountByViewFinder.clear();
         loadedTvsByDimension.clear();

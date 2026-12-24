@@ -40,6 +40,13 @@ public class ServerExtraChunkViewData extends ExtraChunkViewData {
         watchedFromDimension = fromDimension;
     }
 
+    public void clearWatched() {
+        clearZones();
+
+        watchedViewFinders.clear();
+        watchedFromDimension = null;
+    }
+
     public boolean isZoneChunkQueued(ChunkPos pos) {
         return queuedZoneChunks.contains(pos.toLong());
     }

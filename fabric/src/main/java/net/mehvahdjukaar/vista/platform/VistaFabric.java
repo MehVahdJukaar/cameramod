@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.platform;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -23,6 +24,10 @@ public class VistaFabric implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerCameraChunkManager.onPlayerLeave(handler.player);
+        });
+
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
+            ServerCameraChunkManager.onPlayerLeave(oldPlayer);
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {

@@ -1,1 +1,1 @@
-- improved backward compat
+- hotfix view finder not brokable on dedicated servers
