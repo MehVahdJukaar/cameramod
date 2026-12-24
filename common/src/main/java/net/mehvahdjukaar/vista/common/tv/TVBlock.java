@@ -217,6 +217,9 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
 
         private ItemStack cassetteTransfer = null;
         private UUID tunedTransfer = null;
+        //private TVBlockEntity settingsTransfer = null;
+        //private ItemStack displayedTransfer = ItemStack.EMPTY;
+        private boolean showsTimeTransfer = false;
         private int ticksTransfer = 0;
         private boolean pausedTransfer = false;
 
@@ -251,23 +254,55 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
         @Override
         public void planBeMove(@Nullable Rect2D fromRec, Rect2D toRec) {
             super.planBeMove(fromRec, toRec);
-            if (fromRec == null) return;
-            BlockPos target = targetPos(fromRec.bottomLeft());
-            if (level.getBlockEntity(target) instanceof TVBlockEntity tv) {
+            TVBlockEntity tv;
+            if (fromRec != null) {
+                tv = getTv(fromRec.bottomLeft());
+            } else {
+                tv = findTvWithSettingsToMove(toRec);
+            }
+            if (tv != null) {
                 cassetteTransfer = tv.getDisplayedItem().copy();
                 tunedTransfer = tv.getTunedChannelId();
+                showsTimeTransfer = tv.showsTime();
                 ticksTransfer = tv.getPlaybackTicks();
                 pausedTransfer = tv.isPaused();
                 tv.clearContent();
+                tv.setTunedChannelId(null);
+                tv.setShowsTime(false);
                 tv.setConnectionSize(Vec2i.ONE);
             }
+        }
+
+        @Nullable
+        private TVBlockEntity getTv(Vec2i key) {
+            return level.getBlockEntity(targetPos(key)) instanceof TVBlockEntity tv ? tv : null;
+        }
+
+        //single tvs without a cassette arent in the from rect but can still be tuned
+        @Nullable
+        private TVBlockEntity findTvWithSettingsToMove(Rect2D toRec) {
+            TVBlockEntity master = getTv(toRec.bottomLeft());
+            if (master != null && hasSettings(master)) return null;
+            var points = toRec.iteratePoints();
+            while (points.hasNext()) {
+                TVBlockEntity tv = getTv(points.next());
+                if (tv != null && hasSettings(tv)) return tv;
+            }
+            return null;
+        }
+
+        private static boolean hasSettings(TVBlockEntity tv) {
+            return tv.getTunedChannelId() != null || tv.showsTime();
         }
 
         @Override
         protected void onMasterApplied(BlockPos target, Rect2D rect) {
             if (level.getBlockEntity(target) instanceof TVBlockEntity tv) {
-                if (cassetteTransfer != null) tv.setDisplayedItem(cassetteTransfer);
-                tv.setTunedChannelId(tunedTransfer);
+                if (cassetteTransfer != null) {
+                    tv.setDisplayedItem(cassetteTransfer);
+                    tv.setTunedChannelId(tunedTransfer);
+                    tv.setShowsTime(showsTimeTransfer);
+                }
                 tv.setChanged();
                 tv.setConnectionSize(rect.getSize());
                 tv.refreshSpeaker();

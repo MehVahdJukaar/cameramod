@@ -54,6 +54,7 @@ import java.util.Optional;
 public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IRotatable, IAnalogRotatable, SimpleWaterloggedBlock {
 
     public static final EnumProperty<Rotation> ROTATE_TILE = EnumProperty.create("rotate_tile", Rotation.class);
+    public static final BooleanProperty MIRROR_TILE = BooleanProperty.create("mirror_tile");
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     public static final MapCodec<ViewFinderBlock> CODEC = simpleCodec(ViewFinderBlock::new);
     protected static final EnumMap<Direction, VoxelShape> SHAPES = MthUtils.getAllRotatedVoxelShapes(
@@ -64,6 +65,7 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.UP)
                 .setValue(ROTATE_TILE, Rotation.NONE)
+                .setValue(MIRROR_TILE, false)
                 .setValue(WATERLOGGED, false));
     }
 
@@ -89,7 +91,7 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(FACING, ROTATE_TILE, WATERLOGGED);
+        builder.add(FACING, ROTATE_TILE, MIRROR_TILE, WATERLOGGED);
     }
 
     @Override
@@ -138,8 +140,11 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
 
     @Override
     public BlockState mirror(BlockState state, Mirror mirrorIn) {
-        return state.rotate(mirrorIn.getRotation(state.getValue(FACING)));
-        //  .setValue(ROTATE_TILE, mirrorIn.ro(Rotation.CLOCKWISE_180)); //todo: bug here
+        if (mirrorIn == Mirror.NONE) return state;
+        int rot = mirrorIn.mirror(state.getValue(ROTATE_TILE).ordinal(), 4);
+        return state.setValue(FACING, mirrorIn.mirror(state.getValue(FACING)))
+                .setValue(ROTATE_TILE, Rotation.values()[rot])
+                .cycle(MIRROR_TILE);
     }
 
     @Override

@@ -330,9 +330,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     }
 
     public void setLocalOrientation(Quaternionf localRot) {
-        //remove structure rot
-        Quaternionf structureRot = getStructureAdditionalRotation();
-        Quaternionf cannonRot = localRot.premul(structureRot.invert(new Quaternionf()));
+        Quaternionf cannonRot = removeStructureTransform(this.getBlockState(), localRot);
         //clamp
         this.orientation.orient(this.restraint.clamp(cannonRot));
     }
@@ -345,9 +343,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
     }
 
     public Quaternionf getLocalOrientation(float partialTicks) {
-        Quaternionf rot = orientation.getRotation(partialTicks);
-        Quaternionf additionalRot = getStructureAdditionalRotation();
-        return rot.premul(additionalRot);
+        return addStructureTransform(this.getBlockState(), orientation.getRotation(partialTicks));
     }
 
     public Quaternionf getWorldOrientation(float partialTicks) {
@@ -363,21 +359,40 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         this.locked = locked;
     }
 
-    private Quaternionf getStructureAdditionalRotation() {
-        return getStructureAdditionalRotation(this.getBlockState());
-    }
-
     private static Quaternionf getStructureAdditionalRotation(BlockState state) {
         return Axis.YP.rotationDegrees(-state.getValue(ViewFinderBlock.ROTATE_TILE).ordinal() * 90);
     }
+
+    private static Quaternionf addStructureTransform(BlockState state, Quaternionf rot) {
+        Quaternionf q;
+        if (state.getValue(ViewFinderBlock.MIRROR_TILE)) {
+            q = mirrorX(rot);
+        } else {
+            q = new Quaternionf(rot);
+        }
+        return q.premul(getStructureAdditionalRotation(state));
+    }
+
+    private static Quaternionf removeStructureTransform(BlockState state, Quaternionf rot) {
+        Quaternionf q = rot.premul(getStructureAdditionalRotation(state).invert(), new Quaternionf());
+        if (state.getValue(ViewFinderBlock.MIRROR_TILE)) {
+            return mirrorX(q);
+        } else {
+            return q;
+        }
+    }
+
+    private static Quaternionf mirrorX(Quaternionf q) {
+        return new Quaternionf(q.x, -q.y, -q.z, q.w);
+    }
+
 
     /**
      * Bakes a view finder's aim into save NBT (matching saveAdditional/loadAdditional) without a live BE
      * used to persist aim into a Create contraption's stored block data
      */
-    public static CompoundTag buildAimNbt(CompoundTag base, BlockState state, Quaternionf localRot, int zoom, boolean locked) {
-        Quaternionf additional = getStructureAdditionalRotation(state);
-        Quaternionf rig = localRot.premul(additional.invert(new Quaternionf()), new Quaternionf());
+    public static CompoundTag saveAimInNBT(CompoundTag base, BlockState state, Quaternionf localRot, int zoom, boolean locked) {
+        Quaternionf rig = removeStructureTransform(state, localRot);
         base.put("orientation", ExtraCodecs.QUATERNIONF.encodeStart(NbtOps.INSTANCE, rig).getOrThrow());
         base.putInt("zoom", zoom);
         base.putBoolean("locked", locked);
@@ -436,20 +451,18 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         return restraint.rotated(dir);
     }
 
-    private Quaternionf getWantedLocalOrientation() {
-        Quaternionf rot = orientation.getWantedRotation();
-        Quaternionf additionalRot = getStructureAdditionalRotation();
-        return rot.premul(additionalRot);
+    private Quaternionf getWantedLocalRotation() {
+        return addStructureTransform(this.getBlockState(), orientation.getWantedRotation());
     }
 
 
     public void syncToServer(boolean removeOwner, Player playerWhoChangedIt) {
-        referenceFrame.syncToServer(this.getWantedLocalOrientation(), this.zoom, this.locked, removeOwner, playerWhoChangedIt);
+        referenceFrame.syncToServer(this.getWantedLocalRotation(), this.zoom, this.locked, removeOwner, playerWhoChangedIt);
     }
 
     public void syncToClients() {
         if (level instanceof ServerLevel sl) {
-            referenceFrame.syncToCLients(sl, this.getWantedLocalOrientation(), this.zoom, this.locked);
+            referenceFrame.syncToCLients(sl, this.getWantedLocalRotation(), this.zoom, this.locked);
         }
     }
 

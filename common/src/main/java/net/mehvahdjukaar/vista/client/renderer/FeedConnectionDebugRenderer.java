@@ -72,7 +72,7 @@ public class FeedConnectionDebugRenderer implements DebugRenderer.SimpleDebugRen
                 if (feedProv != null) {
                     j = feedProv.equals(feedId) ? j : 0xffff0000;
                     DebugRenderer.renderFloatingText(poseStack, buffer,
-                            String.valueOf(feedId.getLeastSignificantBits()),
+                            String.valueOf(feedProv.getLeastSignificantBits()),
                             (double) pos.getX() + (double) 0.5F,
                             (double) pos.getY() + (double) 1.25F + (offset * 4 + 0.2),
                             (double) pos.getZ() + (double) 0.5F, j);

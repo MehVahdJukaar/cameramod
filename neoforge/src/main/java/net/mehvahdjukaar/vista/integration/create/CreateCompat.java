@@ -156,7 +156,7 @@ public class CreateCompat {
         if (info == null) return;
         CompoundTag nbt = info.nbt() != null ? info.nbt().copy() : new CompoundTag();
         // common owns the NBT format; the stored block gets rebuilt into a render BE via its normal loadAdditional
-        ViewFinderBlockEntity.buildAimNbt(nbt, info.state(), localRot, zoom, locked);
+        ViewFinderBlockEntity.saveAimInNBT(nbt, info.state(), localRot, zoom, locked);
         c.getBlocks().put(localPos, new StructureBlockInfo(info.pos(), info.state(), nbt));
     }
 }

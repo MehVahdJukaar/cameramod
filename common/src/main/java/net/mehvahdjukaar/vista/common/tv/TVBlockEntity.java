@@ -152,6 +152,11 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
         return showsTime;
     }
 
+    public void setShowsTime(boolean showsTime) {
+        this.showsTime = showsTime;
+        setChanged();
+    }
+
     @NotNull
     public IVideoSource getVideoSource() {
         if (!this.hasEnergy()) return IdleVideoSources.NO_ENERGY;
@@ -423,9 +428,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     @Override
     public void setRemoved() {
         super.setRemoved();
-        if (PlatHelper.getPlatform().isFabric()) {
-            ServerCameraChunkManager.untrackTv(this);
-        }
+        ServerCameraChunkManager.untrackTv(this);
         if (level.isClientSide) {
             this.videoSource.updateAudio(this, false);
             this.tickNearbyDancers(false);
