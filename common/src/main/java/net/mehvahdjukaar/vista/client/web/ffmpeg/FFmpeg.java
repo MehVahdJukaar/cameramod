@@ -31,6 +31,18 @@ public final class FFmpeg {
         return runFFmpeg(args.toArray(String[]::new));
     }
 
+    public Process encode(int width, int height, int fps, String output) throws IOException {
+        return runFFmpeg("-hide_banner", "-loglevel", "error", "-y",
+                "-f", "rawvideo", "-pix_fmt", "rgb0", "-s", width + "x" + height, "-r", "" + fps, "-i", "-",
+                "-pix_fmt", "yuv420p", output);
+    }
+
+    public Process addAudio(String video, String pcm, int sampleRate, String output) throws IOException {
+        return runFFmpeg("-hide_banner", "-loglevel", "error", "-y", "-i", video,
+                "-f", "s16le", "-ar", "" + sampleRate, "-ac", "1", "-i", pcm,
+                "-c:v", "copy", "-c:a", "aac", output);
+    }
+
     public static List<String> inputArgs(String input) {
         if (input.startsWith("http://") || input.startsWith("https://")) {
             return List.of("-user_agent", "Mozilla/5.0", "-reconnect", "1", "-reconnect_streamed", "1", "-i", input);

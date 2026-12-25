@@ -140,6 +140,14 @@ public class VistaModClient {
         }
     }
 
+    @Nullable
+    public static FFmpeg getFFmpegIfReady() {
+        if (isFFmpegDownloading()) {
+            return null;
+        }
+        return awaitFFmpeg();
+    }
+
     public static synchronized boolean isFFmpegDownloading() {
         return ffmpegFuture != null && !ffmpegFuture.isDone();
     }
