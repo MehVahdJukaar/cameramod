@@ -66,22 +66,23 @@ public class TvScreenVertexConsumers {
     }
 
     public static VertexConsumer getChannelVC(MultiBufferSource buffer, ResourceLocation assetId, Vec2i scale, int tickCount) {
-        return getAnimatedStripVC(buffer, assetId, scale, tickCount, ScreenOverlay.NONE, IntAnimationState.NO_ANIM);
+        return getAnimatedStripVC(buffer, assetId, scale, tickCount, ScreenOverlay.NONE, IntAnimationState.NO_ANIM, IntAnimationState.NO_ANIM);
     }
 
     public static VertexConsumer getSmileTapeVC(MultiBufferSource buffer, LivingEntity player) {
         Smile smile = Smile.fromHealth(player);
         ResourceLocation id = SMILES.get(smile);
         Vec2i scale = new Vec2i(12, 12);//always on a 1x1 tv
-        return getAnimatedStripVC(buffer, id, scale, player.tickCount, ScreenOverlay.NONE, IntAnimationState.NO_ANIM);
+        return getAnimatedStripVC(buffer, id, scale, player.tickCount, ScreenOverlay.NONE, IntAnimationState.NO_ANIM, IntAnimationState.NO_ANIM);
     }
 
     public static VertexConsumer getAnimatedStripVC(MultiBufferSource buffer,
                                                     ResourceLocation id,
                                                     Vec2i scale, int tickCount,
                                                     ScreenOverlay overlay,
-                                                    IntAnimationState switchAnim) {
-        return createStripVC(buffer, id, scale, tickCount, overlay, switchAnim, false);
+                                                    IntAnimationState switchAnim,
+                                                    IntAnimationState noiseAnim) {
+        return createStripVC(buffer, id, scale, tickCount, overlay, switchAnim, noiseAnim, false);
     }
 
     private static VertexConsumer createProgressStripVC(MultiBufferSource buffer,
@@ -89,7 +90,7 @@ public class TvScreenVertexConsumers {
                                                         Vec2i scale, int progressPercent,
                                                         ScreenOverlay overlay,
                                                         IntAnimationState switchAnim) {
-        return createStripVC(buffer, id, scale, progressPercent, overlay, switchAnim, true);
+        return createStripVC(buffer, id, scale, progressPercent, overlay, switchAnim, IntAnimationState.NO_ANIM, true);
     }
 
     private static VertexConsumer createStripVC(MultiBufferSource buffer,
@@ -97,6 +98,7 @@ public class TvScreenVertexConsumers {
                                                 Vec2i scale, int value,
                                                 ScreenOverlay overlay,
                                                 IntAnimationState switchAnim,
+                                                IntAnimationState noiseAnim,
                                                 boolean directFrameIndex) {
         AnimatedStripTexture animatedStrip = CassetteTexturesManager.INSTANCE.getAnimatedTexture(id);
         if (animatedStrip == null) {
@@ -108,7 +110,7 @@ public class TvScreenVertexConsumers {
         int frameIndex = directFrameIndex ? progressToFrameIndex(stripData, value) : value;
 
         return createVC(textureId, scale, stripData.frameRelativeW(), stripData.frameRelativeH(),
-                overlay, switchAnim, IntAnimationState.NO_ANIM, rt ->
+                overlay, switchAnim, noiseAnim, rt ->
                         new AnimatedStripVertexConsumer(frameIndex, stripData, buffer.getBuffer(rt), directFrameIndex));
     }
 

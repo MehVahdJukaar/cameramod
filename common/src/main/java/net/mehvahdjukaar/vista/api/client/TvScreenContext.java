@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
+import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +25,7 @@ public record TvScreenContext(ITvAccess tv, MultiBufferSource buffer,
 
     public VertexConsumer getTexture(ResourceLocation texture, ScreenOverlay overlay) {
         return TvScreenVertexConsumers.getSingleTextureVC(buffer, texture, overlay, crtEffectResolution,
-                getTile().fadeAnimation, getTile().endermanLook.animation);
+                getTile().fadeAnimation, getNoiseAnimation());
     }
 
     /**
@@ -35,7 +36,8 @@ public record TvScreenContext(ITvAccess tv, MultiBufferSource buffer,
     }
 
     public VertexConsumer getAnimation(ResourceLocation id, int tick, ScreenOverlay overlay) {
-        return TvScreenVertexConsumers.getAnimatedStripVC(buffer, id, crtEffectResolution, tick, overlay, getTile().fadeAnimation);
+        return TvScreenVertexConsumers.getAnimatedStripVC(buffer, id, crtEffectResolution, tick, overlay,
+                getTile().fadeAnimation, getNoiseAnimation());
     }
 
     public VertexConsumer getDownloadBar(int percent) {
@@ -51,6 +53,15 @@ public record TvScreenContext(ITvAccess tv, MultiBufferSource buffer,
             return ScreenOverlay.PAUSE;
         }
         return ScreenOverlay.NONE;
+    }
+
+    private IntAnimationState getNoiseAnimation() {
+        IntAnimationState look = getTile().endermanLook.animation;
+        IntAnimationState signal = getTile().signalNoiseAnimation;
+        if (signal.getValue(partialTick) > look.getValue(partialTick)) {
+            return signal;
+        }
+        return look;
     }
 
     private TVBlockEntity getTile() {

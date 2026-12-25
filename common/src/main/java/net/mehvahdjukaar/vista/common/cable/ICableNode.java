@@ -13,4 +13,9 @@ public interface ICableNode {
     default boolean canConnectFrom(Level level, BlockPos pos, BlockState state, BlockPos from) {
         return true;
     }
+
+    //0 to 1. 1 is connection without noise
+    default float getConnectionStrength(Level level, BlockPos pos, BlockState state, BlockPos to) {
+        return 1;
+    }
 }

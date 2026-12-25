@@ -122,6 +122,12 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
                 }
             } else return true;
         }
+        if (id == 2) {
+            if (level.isClientSide && level.getBlockEntity(pos) instanceof TVBlockEntity tile) {
+                tile.onSignalNoiseEvent(param);
+            }
+            return true;
+        }
         return super.triggerEvent(state, level, pos, id, param);
     }
 

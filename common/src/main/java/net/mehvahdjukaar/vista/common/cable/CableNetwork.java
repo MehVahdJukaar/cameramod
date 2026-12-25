@@ -38,7 +38,7 @@ public class CableNetwork {
         if (dirty == null) return;
 
         Map<BlockPos, Network> networks = new HashMap<>();
-        Set<ICableReceiver> receivers = new LinkedHashSet<>();
+        Set<ICableConsumer> receivers = new LinkedHashSet<>();
         for (BlockPos pos : dirty) {
             //removing a node could split the network so start from every side
             addReceiversAt(level, pos, networks, receivers);
@@ -47,15 +47,17 @@ public class CableNetwork {
             }
         }
 
-        for (ICableReceiver r : receivers) {
+        for (ICableConsumer r : receivers) {
             Map<UUID, CableChannel> channels = new TreeMap<>();
-            if (collectReceiverInputs(level, r, networks, channels)) {
+            Map<UUID, Float> strength = new HashMap<>();
+            if (collectReceiverInputs(level, r, networks, channels, strength)) {
                 r.setCableChannels(new ArrayList<>(channels.values()));
+                r.setChannelStrength(strength);
             }
         }
     }
 
-    private static void addReceiversAt(ServerLevel level, BlockPos pos, Map<BlockPos, Network> networks, Set<ICableReceiver> receivers) {
+    private static void addReceiversAt(ServerLevel level, BlockPos pos, Map<BlockPos, Network> networks, Set<ICableConsumer> receivers) {
         if (!level.isLoaded(pos)) {
             return;
         }
@@ -63,21 +65,21 @@ public class CableNetwork {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof ICableNode) {
             for (BlockPos p : getNetwork(level, pos, networks).devices()) {
-                if (getDevice(level, p, level.getBlockState(p)) instanceof ICableReceiver r) {
+                if (getDevice(level, p, level.getBlockState(p)) instanceof ICableConsumer r) {
                     receivers.add(r);
                 }
             }
-        } else if (getDevice(level, pos, state) instanceof ICableReceiver r) {
+        } else if (getDevice(level, pos, state) instanceof ICableConsumer r) {
             receivers.add(r);
         }
     }
 
     //false if some of it is unloaded. we keep the old channels then
-    private static boolean collectReceiverInputs(ServerLevel level, ICableReceiver r, Map<BlockPos, Network> networks,
-                                                 Map<UUID, CableChannel> out) {
+    private static boolean collectReceiverInputs(ServerLevel level, ICableConsumer r, Map<BlockPos, Network> networks,
+                                                 Map<UUID, CableChannel> out, Map<UUID, Float> outStrength) {
         List<CableChannel> found = new ArrayList<>();
         boolean complete = true;
-        for (BlockPos tile : r.getCablePositions()) {
+        for (BlockPos tile : r.getPossibleCablePositions()) {
             for (Direction dir : Direction.values()) {
                 BlockPos side = tile.relative(dir);
                 if (!level.isLoaded(side)) {
@@ -94,13 +96,27 @@ public class CableNetwork {
                     if (!network.complete()) {
                         complete = false;
                     }
+                    Map<BlockPos, Float> strength;
+                    if (network.atLeastOneDeviceHasPoorConnection()) {
+                        strength = getStrengthFrom(level, side);
+                    } else {
+                        strength = Map.of();
+                    }
                     for (BlockPos p : network.devices()) {
                         if (getDevice(level, p, level.getBlockState(p)) instanceof ICableSource source) {
+                            int first = found.size();
                             source.addChannels(found);
+                            for (CableChannel c : found.subList(first, found.size())) {
+                                outStrength.merge(c.id(), strength.getOrDefault(p, 1f), Math::max);
+                            }
                         }
                     }
                 } else if (getDevice(level, side, state) instanceof ICableSource source) {
+                    int first = found.size();
                     source.addChannels(found);
+                    for (CableChannel c : found.subList(first, found.size())) {
+                        outStrength.put(c.id(), 1f);
+                    }
                 }
             }
         }
@@ -117,6 +133,7 @@ public class CableNetwork {
         Set<BlockPos> nodes = new HashSet<>();
         Set<BlockPos> devices = new LinkedHashSet<>();
         boolean complete = true;
+        boolean weak = false;
         List<BlockPos> links = new ArrayList<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
         queue.add(start);
@@ -136,6 +153,9 @@ public class CableNetwork {
                     complete = false;
                     continue;
                 }
+                if (node.getConnectionStrength(level, pos, state, p) < 1) {
+                    weak = true;
+                }
                 BlockState other = level.getBlockState(p);
                 if (other.getBlock() instanceof ICableNode o) {
                     if ((o.canConnectFrom(level, p, other, pos)) && nodes.add(p)) {
@@ -143,18 +163,52 @@ public class CableNetwork {
                     }
                 } else {
                     Object be = getDevice(level, p, other);
-                    if (be instanceof ICableSource || be instanceof ICableReceiver) {
+                    if (be instanceof ICableSource || be instanceof ICableConsumer) {
                         devices.add(p);
                     }
                 }
             }
         }
 
-        Network network = new Network(devices, complete);
+        Network network = new Network(devices, complete, weak);
         for (BlockPos n : nodes) {
             networks.put(n, network);
         }
         return network;
+    }
+
+    private static Map<BlockPos, Float> getStrengthFrom(ServerLevel level, BlockPos start) {
+        Map<BlockPos, Float> strength = new HashMap<>();
+        List<BlockPos> links = new ArrayList<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        queue.add(start);
+        strength.put(start, 1f);
+        while (!queue.isEmpty()) {
+            BlockPos pos = queue.poll();
+            BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof ICableNode node)) {
+                continue;
+            }
+
+
+            links.clear();
+            node.addConnectedPositions(level, pos, state, links);
+
+            for (BlockPos p : links) {
+                if (level.isLoaded(p)) {
+                    BlockState other = level.getBlockState(p);
+                    if (other.getBlock() instanceof ICableNode o && !o.canConnectFrom(level, p, other, pos)) {
+                        continue;
+                    }
+                    float s = Math.min(strength.get(pos), node.getConnectionStrength(level, pos, state, p));
+                    if (s > strength.getOrDefault(p, -1f)) {
+                        strength.put(p, s);
+                        queue.add(p);
+                    }
+                }
+            }
+        }
+        return strength;
     }
 
     @Nullable
@@ -163,7 +217,8 @@ public class CableNetwork {
                 b.getCableDevice(level, pos, state) : level.getBlockEntity(pos);
     }
 
-    private record Network(Set<BlockPos> devices, boolean complete) {
+    private record Network(Set<BlockPos> devices, boolean complete,
+                           boolean atLeastOneDeviceHasPoorConnection) {
     }
 
 }

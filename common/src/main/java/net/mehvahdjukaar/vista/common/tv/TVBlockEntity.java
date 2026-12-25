@@ -19,7 +19,7 @@ import net.mehvahdjukaar.vista.client.video_source.IdleVideoSources;
 import net.mehvahdjukaar.vista.common.ScreenRect;
 import net.mehvahdjukaar.vista.common.cable.CableChannel;
 import net.mehvahdjukaar.vista.common.cable.CableNetwork;
-import net.mehvahdjukaar.vista.common.cable.ICableReceiver;
+import net.mehvahdjukaar.vista.common.cable.ICableConsumer;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.mob_gaze.TVEndermanLook;
 import net.mehvahdjukaar.vista.common.picture_tape.PictureTapeContent;
@@ -57,11 +57,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, ITvAccess {
+public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, ITvAccess {
 
     private static final UUID OWN_CASSETTE = new UUID(0, 0);
+    private static final int NOISE_STEPS = 16;
 
     private boolean paused = false;
     private int videoPlaybackTicks = 0;
@@ -69,8 +71,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     private int lastSentMapFrame = -1;
     private VideoContent content = VideoContent.NONE;
     private List<CableChannel> cableChannels = List.of();
+    private Map<UUID, Float> channelStrength = Map.of();
     @Nullable
     private UUID tunedChannel;
+    private int currentSignalNoise = 0;
 
     //client, I think
     private IVideoSource videoSource = IVideoSource.EMPTY;
@@ -78,6 +82,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     private Vec2i connectedTvsAmount = Vec2i.ONE;
 
     public final IntAnimationState fadeAnimation = new IntAnimationState(3, 9);
+    public final IntAnimationState signalNoiseAnimation = new IntAnimationState(NOISE_STEPS, NOISE_STEPS);
     public final TVEndermanLook endermanLook = new TVEndermanLook();
     private boolean wasScreenOn = false;
     private boolean wasPlayingMusic = false;
@@ -105,6 +110,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
         compound.putBoolean("ShowsTime", showsTime);
         compound.putBoolean("HasEnergy", hasEnergy);
         compound.putBoolean("HasSpeaker", hasSpeaker);
+        compound.putInt("SignalNoise", currentSignalNoise);
         if (!cableChannels.isEmpty()) {
             compound.put("CableChannels", CableChannel.CODEC.listOf()
                     .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), cableChannels).getOrThrow());
@@ -129,6 +135,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
         this.showsTime = tag.getBoolean("ShowsTime");
         this.hasEnergy = tag.getBoolean("HasEnergy");
         this.hasSpeaker = tag.getBoolean("HasSpeaker");
+        this.currentSignalNoise = tag.getInt("SignalNoise");
         this.cableChannels = !tag.contains("CableChannels") ? List.of() : CableChannel.CODEC.listOf()
                 .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("CableChannels"))
                 .result().orElse(List.of());
@@ -174,7 +181,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
 
     protected void markCablesChanged() {
         if (level == null || level.isClientSide) return;
-        for (BlockPos tile : this.getCablePositions()) {
+        for (BlockPos tile : this.getPossibleCablePositions()) {
             CableNetwork.markChanged(level, tile);
         }
     }
@@ -184,6 +191,32 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
         if (channels.equals(cableChannels)) return;
         this.cableChannels = List.copyOf(channels);
         this.setChanged();
+    }
+
+    @Override
+    public void setChannelStrength(Map<UUID, Float> strength) {
+        this.channelStrength = strength;
+        this.updateSignalNoise();
+    }
+
+    private void updateSignalNoise() {
+        CableChannel tuned = getTunedChannel();
+        int noise;
+        if (tuned == null) {
+            noise = 0;
+        } else {
+            noise = Math.round((1 - channelStrength.getOrDefault(tuned.id(), 1f)) * NOISE_STEPS);
+        }
+        if (noise != currentSignalNoise) {
+            this.currentSignalNoise = noise;
+            level.blockEntityChanged(worldPosition);
+            //a full update would restart the video
+            level.blockEvent(worldPosition, getBlockState().getBlock(), 2, noise);
+        }
+    }
+
+    public void onSignalNoiseEvent(int noise) {
+        this.currentSignalNoise = noise;
     }
 
     //our own cassette is a channel only we can see
@@ -209,7 +242,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     }
 
     @Override
-    public List<BlockPos> getCablePositions() {
+    public List<BlockPos> getPossibleCablePositions() {
         Direction facing = this.getBlockState().getValue(TVBlock.FACING);
         List<BlockPos> tiles = new ArrayList<>();
         for (int x = 0; x < connectedTvsAmount.x(); x++) {
@@ -307,7 +340,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
     public void serverSideUpdateWhenChanged(HolderLookup.Provider registries) {
         super.serverSideUpdateWhenChanged(registries);
 
-        for (BlockPos tile : this.getCablePositions()) {
+        for (BlockPos tile : this.getPossibleCablePositions()) {
             level.updateNeighbourForOutputSignal(tile, this.getBlockState().getBlock());
         }
 
@@ -315,6 +348,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
             this.paused = false;
             this.videoPlaybackTicks = 0;
         }
+        this.updateSignalNoise();
     }
 
     @Override
@@ -517,6 +551,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableReceiver, IT
                 if (!tv.hasEnergy()) return;
             }
             tv.endermanLook.clientTick();
+            tv.signalNoiseAnimation.moveTowards(tv.currentSignalNoise);
         } else {
             if (!tv.hasEnergy()) return;
 

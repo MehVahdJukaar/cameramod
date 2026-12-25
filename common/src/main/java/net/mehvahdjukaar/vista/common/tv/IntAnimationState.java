@@ -98,6 +98,12 @@ public class IntAnimationState {
         currentTick = Math.max(0, currentTick - backwardStep);
     }
 
+    public void moveTowards(int tick) {
+        if (currentTick < tick) increment();
+        else if (currentTick > tick) decrement();
+        else prevTick = currentTick;
+    }
+
     public float getValue(float partialTick) {
         float interpolated = prevTick + (currentTick - prevTick) * partialTick;
         return (interpolated / maxTick) * valueScale;
@@ -106,7 +112,8 @@ public class IntAnimationState {
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof IntAnimationState that)) return false;
-        return currentTick == that.currentTick && prevTick == that.prevTick;
+        return currentTick == that.currentTick && prevTick == that.prevTick
+                && maxTick == that.maxTick && valueScale == that.valueScale;
     }
 
     @Override

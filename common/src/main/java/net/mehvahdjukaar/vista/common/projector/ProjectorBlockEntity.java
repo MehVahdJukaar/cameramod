@@ -82,7 +82,7 @@ public class ProjectorBlockEntity extends TVBlockEntity {
     }
 
     @Override
-    public List<BlockPos> getCablePositions() {
+    public List<BlockPos> getPossibleCablePositions() {
         return List.of(worldPosition);
     }
 
