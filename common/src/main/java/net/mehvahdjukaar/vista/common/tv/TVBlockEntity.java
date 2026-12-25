@@ -32,6 +32,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +64,7 @@ import java.util.UUID;
 public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, ITvAccess {
 
     private static final UUID OWN_CASSETTE = new UUID(0, 0);
+    private static final UUID DIRECT_CONTENT = new UUID(0, 1);
     private static final int NOISE_STEPS = 16;
 
     private boolean paused = false;
@@ -72,6 +74,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     private VideoContent content = VideoContent.NONE;
     private List<CableChannel> cableChannels = List.of();
     private Map<UUID, Float> channelStrength = Map.of();
+    private VideoContent directContent = VideoContent.NONE;
+    @Nullable
+    private BlockPos directContentSource;
     @Nullable
     private UUID tunedChannel;
     private int currentSignalNoise = 0;
@@ -118,6 +123,11 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         if (tunedChannel != null) {
             compound.putUUID("TunedChannel", tunedChannel);
         }
+        if (directContentSource != null) {
+            compound.put("DirectContentSource", NbtUtils.writeBlockPos(directContentSource));
+            compound.put("DirectContent", VideoContent.CODEC
+                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), directContent).getOrThrow());
+        }
     }
 
     @Override
@@ -140,6 +150,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
                 .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("CableChannels"))
                 .result().orElse(List.of());
         this.tunedChannel = tag.hasUUID("TunedChannel") ? tag.getUUID("TunedChannel") : null;
+        this.directContentSource = NbtUtils.readBlockPos(tag, "DirectContentSource").orElse(null);
+        this.directContent = directContentSource == null ? VideoContent.NONE : VideoContent.CODEC
+                .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("DirectContent"))
+                .result().orElse(VideoContent.NONE);
         if (this.refreshContent() && level != null && level.isClientSide) {
             this.recreateVideoSource();
         }
@@ -199,6 +213,16 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         this.updateSignalNoise();
     }
 
+    //bad. darn display linksskip  antenna
+    public void setDirectContent(@Nullable BlockPos source, VideoContent content) {
+        this.directContentSource = source;
+        if (!content.equals(directContent)) {
+            this.directContent = content;
+            this.setChanged();
+        }
+    }
+
+
     private void updateSignalNoise() {
         CableChannel tuned = getTunedChannel();
         int noise;
@@ -222,12 +246,17 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     //our own cassette is a channel only we can see
     private List<CableChannel> getChannels() {
         VideoContent held = VideoContent.of(this.getDisplayedItem());
-        if (held == VideoContent.NONE) {
+        if (held == VideoContent.NONE && directContent == VideoContent.NONE) {
             return cableChannels;
         }
 
         List<CableChannel> channels = new ArrayList<>();
-        channels.add(new CableChannel(OWN_CASSETTE, held));
+        if (held != VideoContent.NONE) {
+            channels.add(new CableChannel(OWN_CASSETTE, held));
+        }
+        if (directContent != VideoContent.NONE) {
+            channels.add(new CableChannel(DIRECT_CONTENT, directContent));
+        }
         channels.addAll(cableChannels);
         return channels;
     }
@@ -553,6 +582,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
             tv.endermanLook.clientTick();
             tv.signalNoiseAnimation.moveTowards(tv.currentSignalNoise);
         } else {
+            BlockPos source = tv.directContentSource;
+            if (source != null && world.getGameTime() % 20 == 0 && world.isLoaded(source) && world.getBlockEntity(source) == null) {
+                tv.setDirectContent(null, VideoContent.NONE);
+            }
             if (!tv.hasEnergy()) return;
 
             tv.pushSlideshowMaps(world, pos, powered);

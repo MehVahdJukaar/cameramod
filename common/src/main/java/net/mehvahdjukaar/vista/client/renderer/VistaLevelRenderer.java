@@ -49,7 +49,8 @@ public class VistaLevelRenderer {
     private static final Deque<RenderFrame> RENDER_STACK = new ArrayDeque<>();
     private static final List<DummyCamera> DUMMY_CAMERA_POOL = new ArrayList<>();
     private static final Map<SectionOcclusionGraph, Vec3> LAST_OFF_AXIS_EYE = new WeakHashMap<>();
-    private static final DummyCamera VIEW_FINDER_VIEWER = new DummyCamera();
+    //lazy
+    private static DummyCamera viewFinderViewer = null;
 
     private static ResourceKey<Level> lastLevel = null;
     private static Vec3 mainBobEyeOffset = Vec3.ZERO;
@@ -177,8 +178,7 @@ public class VistaLevelRenderer {
 
     public static void clear() {
         DUMMY_CAMERA_POOL.clear();
-        VIEW_FINDER_VIEWER.entity = null;
-        VIEW_FINDER_VIEWER.level = null;
+        viewFinderViewer = null;
         LAST_OFF_AXIS_EYE.clear();
         LevelRendererFrustumState.clearManaged();
         RENDER_STACK.clear();
@@ -435,7 +435,10 @@ public class VistaLevelRenderer {
     }
 
     private static Camera placeViewFinderViewer(Level level, Vec3 eye) {
-        Camera camera = VIEW_FINDER_VIEWER;
+        if (viewFinderViewer == null) {
+            viewFinderViewer = new DummyCamera();
+        }
+        Camera camera = viewFinderViewer;
 
         camera.initialized = true;
         camera.level = level;

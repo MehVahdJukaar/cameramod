@@ -39,6 +39,13 @@ dependencies {
     modImplementation("maven.modrinth:joy-of-painting:1.21.1-2.0.1")
     modImplementation("maven.modrinth:freeze-frame:2.2-1.21")
     modRuntimeOnly("maven.modrinth:executive:ClNUR2iQ") // 0.3.6.5
+    modRuntimeOnly("maven.modrinth:small-ships:vJnFZ5fQ")
+    modRuntimeOnly("maven.modrinth:small-ships-viking-addon:HZvsIA2F")
+    modRuntimeOnly("maven.modrinth:small-ships-heraldry:J4x1yhTu")
+    modRuntimeOnly("maven.modrinth:architectury-api:WklfM1A0")
+    modRuntimeOnly("maven.modrinth:forge-config-api-port:N5qzq0XV")
+    runtimeOnly("com.electronwill.night-config:core:3.8.0")
+    runtimeOnly("com.electronwill.night-config:toml:3.8.0")
     modCompileOnly("curse.maven:haunted-harvest-541753:8332283")
     modCompileOnly("curse.maven:distant-horizons-508933:8908517")
     modCompileOnly("maven.modrinth:sodium:mc1.21.1-0.8.14-beta.2-fabric")

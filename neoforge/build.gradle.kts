@@ -116,6 +116,10 @@ dependencies {
     modRuntimeOnly("maven.modrinth:curios:yohfFbgD")
     modRuntimeOnly("maven.modrinth:playeranimator:HJZB6bmA")
 
+    modRuntimeOnly("maven.modrinth:simple-radio:L8SiUelt")
+    modRuntimeOnly("maven.modrinth:simple-voice-chat:1xbK8gcD")
+    modRuntimeOnly("maven.modrinth:lexiconfig:gwSEA3qm")
+
     api("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
 
