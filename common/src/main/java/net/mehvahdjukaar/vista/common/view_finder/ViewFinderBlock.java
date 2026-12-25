@@ -11,6 +11,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.MthUtils;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
+import net.mehvahdjukaar.vista.common.cable.ICableSupport;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.network.ClientBoundControlViewFinderPacket;
 import net.minecraft.core.BlockPos;
@@ -51,7 +52,7 @@ import org.joml.Vector3f;
 import java.util.EnumMap;
 import java.util.Optional;
 
-public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IRotatable, IAnalogRotatable, SimpleWaterloggedBlock {
+public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IRotatable, IAnalogRotatable, SimpleWaterloggedBlock, ICableSupport {
 
     public static final EnumProperty<Rotation> ROTATE_TILE = EnumProperty.create("rotate_tile", Rotation.class);
     public static final BooleanProperty MIRROR_TILE = BooleanProperty.create("mirror_tile");
@@ -59,6 +60,8 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
     public static final MapCodec<ViewFinderBlock> CODEC = simpleCodec(ViewFinderBlock::new);
     protected static final EnumMap<Direction, VoxelShape> SHAPES = MthUtils.getAllRotatedVoxelShapes(
             Block.box(2.0, 2.0, 0.0, 14, 14, 2.0));
+    private static final EnumMap<Direction, VoxelShape> HITBOXES = MthUtils.getAllRotatedVoxelShapes(
+            Block.box(1, 1, 0, 15, 15, 15));
 
     public ViewFinderBlock(Properties properties) {
         super(properties);
@@ -308,6 +311,16 @@ public class ViewFinderBlock extends DirectionalBlock implements EntityBlock, IR
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return HITBOXES.get(state.getValue(FACING).getOpposite());
+    }
+
+    @Override
+    public boolean canSupportCable(BlockState state, Direction side) {
+        return true;
     }
 
     @Override

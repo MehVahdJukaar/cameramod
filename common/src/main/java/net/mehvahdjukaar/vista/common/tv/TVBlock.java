@@ -8,6 +8,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.Rect2D;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.cable.ICableDeviceProvider;
+import net.mehvahdjukaar.vista.common.cable.ICableSupport;
 import net.mehvahdjukaar.vista.common.connection.*;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.minecraft.core.BlockPos;
@@ -37,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, Equipable, IOptionalEntityBlock, WorldlyContainerHolder, IConnectedBlock, ICableDeviceProvider {
+public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, Equipable, IOptionalEntityBlock, WorldlyContainerHolder, IConnectedBlock, ICableDeviceProvider, ICableSupport {
 
     public static final MapCodec<TVBlock> CODEC = simpleCodec(TVBlock::new);
     public static final EnumProperty<PowerState> POWER_STATE = EnumProperty.create("powered", PowerState.class);
@@ -194,6 +195,11 @@ public class TVBlock extends HorizontalDirectionalBlock implements EntityBlock, 
     @Override
     public Object getCableDevice(Level level, BlockPos pos, BlockState state) {
         return findMasterBlockEntity(level, pos, state);
+    }
+
+    @Override
+    public boolean canSupportCable(BlockState state, Direction side) {
+        return side != state.getValue(FACING);
     }
 
     @Override

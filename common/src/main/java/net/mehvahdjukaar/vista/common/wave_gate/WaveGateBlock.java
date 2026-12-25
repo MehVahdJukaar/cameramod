@@ -6,6 +6,7 @@ import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
 import net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation;
+import net.mehvahdjukaar.vista.common.cable.ICableSupport;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,7 +35,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class WaveGateBlock extends WaterBlock implements EntityBlock {
+public class WaveGateBlock extends WaterBlock implements EntityBlock, ICableSupport {
 
     public static final MapCodec<WaveGateBlock> CODEC = simpleCodec(WaveGateBlock::new);
     public static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 7, 16);
@@ -79,6 +80,11 @@ public class WaveGateBlock extends WaterBlock implements EntityBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE;
+    }
+
+    @Override
+    public boolean canSupportCable(BlockState state, Direction side) {
+        return side != Direction.UP;
     }
 
     @Override

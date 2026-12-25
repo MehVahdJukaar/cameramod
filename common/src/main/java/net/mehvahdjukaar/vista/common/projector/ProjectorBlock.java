@@ -3,6 +3,7 @@ package net.mehvahdjukaar.vista.common.projector;
 import com.mojang.serialization.MapCodec;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.common.cable.ICableSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.FrontAndTop;
@@ -31,7 +32,7 @@ import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-public class ProjectorBlock extends Block implements EntityBlock {
+public class ProjectorBlock extends Block implements EntityBlock, ICableSupport {
 
     public static final MapCodec<ProjectorBlock> CODEC = simpleCodec(ProjectorBlock::new);
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
@@ -136,6 +137,11 @@ public class ProjectorBlock extends Block implements EntityBlock {
             return tile.getComparatorOutput();
         }
         return 0;
+    }
+
+    @Override
+    public boolean canSupportCable(BlockState state, Direction side) {
+        return side != state.getValue(ORIENTATION).front();
     }
 
     @Override

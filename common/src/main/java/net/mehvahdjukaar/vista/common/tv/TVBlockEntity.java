@@ -213,6 +213,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         this.updateSignalNoise();
     }
 
+    public VideoContent getDirectContent() {
+        return directContent;
+    }
+
     //bad. darn display linksskip  antenna
     public void setDirectContent(@Nullable BlockPos source, VideoContent content) {
         this.directContentSource = source;
