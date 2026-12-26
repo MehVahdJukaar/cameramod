@@ -1,1 +1,3 @@
-- hotfix view finder not brokable on dedicated servers
+- improved compat with spyglass mods
+- misc fixes
+- more internal changes to accomodate vista-aero mod stuff
