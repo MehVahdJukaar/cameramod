@@ -13,6 +13,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.api.client.ScreenFit;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
+import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.VistaRenderTypes;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.common.projector.ProjectorBlockEntity;
@@ -87,7 +88,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             if (VistaModClient.PROJECTOR_SHADER.get() == GameRenderer.getRendertypeEntityTranslucentEmissiveShader()) {
                 return;
             }
-            LOD lod = LOD.at(tile);
+            LOD lod = ViewFinderController.getDistanceLod(tile);
             float length = p.getFocusedPictureSize().lengthSquared();
             if (length <= 1 && !lod.isMedium()) {
                 return;
@@ -197,7 +198,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             shader.safeGetUniform("PictureScale").set(scrFit.quadScaleX() / scrFit.uScale(), scrFit.quadScaleY() / scrFit.vScale());
 
             boolean paused = tile.isPaused();
-            boolean shouldUpdate = !paused && LOD.at(tile)
+            boolean shouldUpdate = !paused && ViewFinderController.getDistanceLod(tile)
                     .within(ClientConfigs.PROJECTOR_UPDATE_DISTANCE.get());
             TvScreenVertexConsumers.setProjecting(true);
             VertexConsumer vc = tile.getVideoSource().getScreenVertexConsumer(new TvScreenContext(tile, BUFFERS,
