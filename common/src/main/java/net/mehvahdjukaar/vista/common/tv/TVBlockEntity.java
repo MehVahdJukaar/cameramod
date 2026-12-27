@@ -56,11 +56,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 
 public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, ITvAccess {
 
@@ -471,6 +467,18 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         this.setChanged();
     }
 
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (level.isClientSide) {
+            this.recreateVideoSource();
+        }
+        if (PlatHelper.getPlatform().isFabric()) {
+            ServerCameraChunkManager.trackTv(this);
+            this.markCablesChanged();
+        }
+    }
+
     @VirtualOverride("neoforge")
     public void onLoad() {
         ServerCameraChunkManager.trackTv(this);
@@ -480,15 +488,6 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     @VirtualOverride("neoforge")
     public void onChunkUnloaded() {
         ServerCameraChunkManager.untrackTv(this);
-    }
-
-    @Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        if (PlatHelper.getPlatform().isFabric()) {
-            ServerCameraChunkManager.trackTv(this);
-            this.markCablesChanged();
-        }
     }
 
     @Override
