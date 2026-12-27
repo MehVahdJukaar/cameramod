@@ -1,3 +1,1 @@
-- improved compat with spyglass mods
-- misc fixes
 - more internal changes to accomodate vista-aero mod stuff
