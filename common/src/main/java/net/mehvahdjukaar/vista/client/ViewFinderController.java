@@ -291,13 +291,8 @@ public class ViewFinderController {
         return isZooming() && !VistaLevelRenderer.isRenderingExtraView();
     }
 
-    // MAX has no camera, dont use this for plane culling
-    public static LOD getDistanceLod(BlockEntity tile) {
-        if (isZoomingMainView()) {
-            return LOD.MAX;
-        } else {
-            return LOD.at(tile);
-        }
+    public static LOD ignoreDistanceIfZooming(LOD lod) {
+        return isZoomingMainView() ? lod.ignoringDistance() : lod;
     }
 
     private static void toggleLock() {

@@ -88,7 +88,7 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             if (VistaModClient.PROJECTOR_SHADER.get() == GameRenderer.getRendertypeEntityTranslucentEmissiveShader()) {
                 return;
             }
-            LOD lod = ViewFinderController.getDistanceLod(tile);
+            LOD lod = ViewFinderController.ignoreDistanceIfZooming(LOD.at(tile));
             float length = p.getFocusedPictureSize().lengthSquared();
             if (length <= 1 && !lod.isMedium()) {
                 return;
@@ -198,7 +198,8 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
             shader.safeGetUniform("PictureScale").set(scrFit.quadScaleX() / scrFit.uScale(), scrFit.quadScaleY() / scrFit.vScale());
 
             boolean paused = tile.isPaused();
-            boolean shouldUpdate = !paused && ViewFinderController.getDistanceLod(tile)
+            //TODO: change ignoreDistanceIfZooming to take a block entity instead
+            boolean shouldUpdate = !paused && ViewFinderController.ignoreDistanceIfZooming(LOD.at(tile))
                     .within(ClientConfigs.PROJECTOR_UPDATE_DISTANCE.get());
             TvScreenVertexConsumers.setProjecting(true);
             VertexConsumer vc = tile.getVideoSource().getScreenVertexConsumer(new TvScreenContext(tile, BUFFERS,

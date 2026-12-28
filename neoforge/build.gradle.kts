@@ -105,7 +105,7 @@ dependencies {
     modRuntimeOnly("curse.maven:immersive-portals-aeronautics-1735987:10502738")
     modRuntimeOnly("maven.modrinth:veil:3EpovVRv")
     modRuntimeOnly("net.mehvahdjukaar:veil_bonk-neoforge:1.21.1-0.3.2") { isTransitive = false }
-    modRuntimeOnly("maven.modrinth:suit-yourself:VnArf2UD") // 0.1.0
+    modRuntimeOnly("maven.modrinth:suit-yourself:aH8BZhDd") // 0.2.0
     modRuntimeOnly("maven.modrinth:pym:EIED8zlc")
     modRuntimeOnly("maven.modrinth:creature-feature:WSnoKdtT") // 1.3.0
     modRuntimeOnly("maven.modrinth:blueprint:4uSapKaS") // 8.2.2

@@ -86,8 +86,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
 
         Direction dir = blockEntity.getBlockState().getValue(TVBlock.FACING);
 
-        LOD lod = LOD.at(blockEntity);
-        LOD distLod = ViewFinderController.getDistanceLod(blockEntity);
+        LOD lod = ViewFinderController.ignoreDistanceIfZooming(LOD.at(blockEntity));
         Vec2i screenSize = blockEntity.getScreenPixelSize();
 
         Vec2 screenCenter = blockEntity.getScreenBlockCenter();
@@ -99,10 +98,10 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         if (seenFromBehind && glow == 0) return;
         float length = blockEntity.getConnectedCount().lengthSquared();
 
-        if (length <= 1 && !distLod.isMedium()) {
+        if (length <= 1 && !lod.isMedium()) {
             return;
         }
-        if (length <= 4 && !distLod.isFar()) {
+        if (length <= 4 && !lod.isFar()) {
             return;
         }
 
@@ -116,7 +115,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         Vec2i pixelEffectRes = ClientConfigs.SCALE_PIXELS.get() ? screenSize : TVBlockEntity.MIN_SCREEN_PIXEL_SIZE_VEC;
 
         boolean paused = blockEntity.isPaused();
-        boolean shouldUpdate = !paused && distLod.within(ClientConfigs.UPDATE_DISTANCE.get());
+        boolean shouldUpdate = !paused && lod.within(ClientConfigs.UPDATE_DISTANCE.get());
 
         if (shouldUpdate && !VistaLevelRenderer.isRenderingExtraView()) {
             AABB box = getTvBounds(blockEntity);
