@@ -1,1 +1,1 @@
-- more internal changes to accomodate vista-aero mod stuff
+- improved API, added method to react to all watched view finders & also one to see which chunks vista is force loading

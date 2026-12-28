@@ -84,7 +84,7 @@ dependencies {
     modCompileOnly("curse.maven:camera-mod-289310:6715623")
 
     modCompileOnly("foundry.veil:veil-neoforge-1.21.1:4.4.1")
-    modCompileOnly("maven.modrinth:sable:fg9dTRz9") // 2.0.6
+    modCompileOnly("maven.modrinth:sable:vmXpTRHT")
 
     modCompileOnly("curse.maven:spotlights-or-something-1565038:8429512")
     modCompileOnly("curse.maven:headlight-1190219:6282140") // 2.0.1
@@ -96,13 +96,17 @@ dependencies {
     modRuntimeOnly("maven.modrinth:create:UjX6dr61") // 6.0.10
     modImplementation("maven.modrinth:createaddition:hsjVajlP") // 1.7.2
     modImplementation("maven.modrinth:tfmg-community-edition:o8aSx7yp") // 1.3.3a community
-    modRuntimeOnly("maven.modrinth:sable:fg9dTRz9") // 2.0.6
+    modRuntimeOnly("maven.modrinth:power-grid:jCkPHjmP")
+    modRuntimeOnly("curse.maven:architectury-api-419699:8492726") // for power grid
+    modRuntimeOnly("maven.modrinth:create-electro-energetics:BY2BpwBL") // 1.1.5
+    modRuntimeOnly("maven.modrinth:create-aeronautics-gadgets-and-gizmos:w3qG0M47") // 2.2.4
+    modRuntimeOnly("maven.modrinth:sable:vmXpTRHT")
     modRuntimeOnly("maven.modrinth:create-aeronautics:demX2roU") // 1.3.3
-    modRuntimeOnly("curse.maven:immersive-portals-aeronautics-1735987:10297222")
-    modRuntimeOnly("maven.modrinth:veil:IpGnlNgK") // 4.5.2
+    modRuntimeOnly("curse.maven:immersive-portals-aeronautics-1735987:10502738")
+    modRuntimeOnly("maven.modrinth:veil:3EpovVRv")
     modRuntimeOnly("net.mehvahdjukaar:veil_bonk-neoforge:1.21.1-0.3.2") { isTransitive = false }
     modRuntimeOnly("maven.modrinth:suit-yourself:VnArf2UD") // 0.1.0
-    modRuntimeOnly("maven.modrinth:pym:TSTQQVIV") // 0.8.0
+    modRuntimeOnly("maven.modrinth:pym:EIED8zlc")
     modRuntimeOnly("maven.modrinth:creature-feature:WSnoKdtT") // 1.3.0
     modRuntimeOnly("maven.modrinth:blueprint:4uSapKaS") // 8.2.2
     modRuntimeOnly("maven.modrinth:entityculling:pp9lpd91") // 1.12.3

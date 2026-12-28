@@ -38,7 +38,8 @@ public class CompatHandler {
     public static final boolean SUPERNATURAL = PlatHelper.isModLoaded("supernatural");
     public static final boolean CREATE = PlatHelper.isModLoaded("create");
     public static final boolean CREATE_ADDITION = PlatHelper.isModLoaded("createaddition");
-    public static final boolean CREATE_NEW_AGE = PlatHelper.isModLoaded("create_new_age");
+    public static final boolean POWER_GRID = PlatHelper.isModLoaded("powergrid");
+    public static final boolean ELECTRO_ENERGETICS = PlatHelper.isModLoaded("electroenergetics");
     public static final boolean TFMG = PlatHelper.isModLoaded("tfmg");
     public static final boolean AERONAUTICS = PlatHelper.isModLoaded("aeronautics");
     public static final boolean JOY_OF_PAINTING = PlatHelper.isModLoaded("xercapaint");
@@ -50,7 +51,7 @@ public class CompatHandler {
     public static final boolean WATERMEDIA = PlatHelper.isModLoaded("watermedia");
 
     public static boolean hasForgeEnergyMod() {
-        return CREATE_ADDITION || CREATE_NEW_AGE;
+        return CREATE_ADDITION || POWER_GRID || ELECTRO_ENERGETICS;
     }
 
     public static void init() {

@@ -31,7 +31,7 @@ public class CompatSodiumWOrldRenderMixin {
         Vector3d mainPos = this.lastCameraPos;
         original.call(camera, viewport, spectator, updateChunksImmediately);
 
-        if (mainPos != null && VistaLevelRenderer.isRenderingMirrorReflection()) {
+        if (mainPos != null && VistaLevelRenderer.skipsTranslucencySorting()) {
             this.lastCameraPos = mainPos;
         }
     }
@@ -39,7 +39,7 @@ public class CompatSodiumWOrldRenderMixin {
     @ModifyArg(method = "setupTerrain", at = @At(value = "INVOKE",
             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;prepareFrame(Lorg/joml/Vector3dc;)V"))
     private Vector3dc vista$sortForMainCamera(Vector3dc pos) {
-        if (lastCameraPos != null && VistaLevelRenderer.isRenderingMirrorReflection()) {
+        if (lastCameraPos != null && VistaLevelRenderer.skipsTranslucencySorting()) {
             return lastCameraPos;
         }
         return pos;
@@ -48,6 +48,6 @@ public class CompatSodiumWOrldRenderMixin {
     @WrapWithCondition(method = "setupTerrain", at = @At(value = "INVOKE",
             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;processGFNIMovement(Lnet/caffeinemc/mods/sodium/client/render/chunk/translucent_sorting/trigger/CameraMovement;)V"))
     private boolean vista$skipTranslucencySort(RenderSectionManager instance, CameraMovement movement) {
-        return !VistaLevelRenderer.isRenderingMirrorReflection();
+        return !VistaLevelRenderer.skipsTranslucencySorting();
     }
 }

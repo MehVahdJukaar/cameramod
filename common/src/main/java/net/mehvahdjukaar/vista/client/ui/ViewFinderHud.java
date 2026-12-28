@@ -2,8 +2,11 @@ package net.mehvahdjukaar.vista.client.ui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.mehvahdjukaar.vista.VistaMod;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.ViewFinderLens;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
+import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -47,6 +50,11 @@ public class ViewFinderHud implements LayeredDraw.Layer {
 
             renderSpyglassOverlay(graphics, this.scopeScale);
             renderBar(graphics, screenWidth, screenHeight, tile.getZoomLevel(), deltaTracker.getGameTimeDeltaPartialTick(false));
+
+            Camera camera = mc.gameRenderer.getMainCamera();
+            ViewFinderLens lens = VistaClientApi.getLensFor(tile.getDisplayedItem());
+            lens.renderOverlay(graphics, tile, camera.getPosition(), camera.rotation(),
+                    mc.options.fov().get() * tile.getFOVModifier(), screenWidth, screenHeight, false);
 
             restoreOverlayRenderState();
         }

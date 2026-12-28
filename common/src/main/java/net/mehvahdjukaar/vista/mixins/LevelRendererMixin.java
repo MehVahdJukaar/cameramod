@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.ryanhcode.sable.companion.SableCompanion;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.chunk_tracking.ILevelRendererExt;
@@ -17,6 +18,7 @@ import net.mehvahdjukaar.vista.integration.entity_culling.EntityCullingCompat;
 import net.mehvahdjukaar.vista.integration.supernatural.SupernaturalCompat;
 import net.mehvahdjukaar.vista.integration.vampirism.VampirismCompat;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -97,7 +99,8 @@ public class LevelRendererMixin implements ILevelRendererExt {
         if (!mirror && !tv) return;
 
         boolean hidden = (mirror && entity.getType().is(VistaMod.CANT_SEE_THROUGH_MIRROR))
-                || (tv && entity.getType().is(VistaMod.CANT_SEE_THROUGH_TV));
+                || (tv && entity.getType().is(VistaMod.CANT_SEE_THROUGH_TV))
+                || vista$isPastRenderDistance(entity, camX, camY, camZ);
 
         if (!hidden && entity instanceof LivingEntity living) {
             hidden = (CompatHandler.SUPERNATURAL && SupernaturalCompat.isVampire(living))
@@ -108,6 +111,15 @@ public class LevelRendererMixin implements ILevelRendererExt {
         else if (CompatHandler.ENTITYCULLING) {
             EntityCullingCompat.markSeen(entity);
         }
+    }
+
+    @Unique
+    private static boolean vista$isPastRenderDistance(Entity entity, double camX, double camY, double camZ) {
+        if (SableCompanion.INSTANCE.isInPlotGrid(entity.level(), entity.blockPosition())) return false;
+
+        float dist = Minecraft.getInstance().gameRenderer.getRenderDistance();
+        return !entity.getBoundingBoxForCulling().intersects(camX - dist, camY - dist, camZ - dist,
+                camX + dist, camY + dist, camZ + dist);
     }
 
     @Inject(method = "setupRender", at = @At("HEAD"), cancellable = true)

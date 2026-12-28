@@ -4,12 +4,16 @@ import net.mehvahdjukaar.moonlight.api.set.BlocksColorAPI;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.VistaRenderTypes;
+import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
 import java.util.function.Function;
 
@@ -39,5 +43,12 @@ public class ViewFinderLens {
      */
     public ResourceLocation getTexture(ItemStack stack) {
         return TEXTURES_BY_ITEM.apply(stack.getItem());
+    }
+
+    /**
+     * Draws over the picture
+     */
+    public void renderOverlay(GuiGraphics graphics, ViewFinderBlockEntity tile, Vec3 eye, Quaternionf cameraRot,
+                              float fov, int width, int height, boolean onFeed) {
     }
 }

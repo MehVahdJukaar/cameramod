@@ -65,6 +65,7 @@ public class ClientConfigs {
     public static final Supplier<Boolean> NO_VEIL_WARN;
     public static final Supplier<Boolean> SKIP_MOD_RENDER_EVENTS;
     public static final Supplier<Boolean> SKIP_PARTICLES;
+    public static final Supplier<Boolean> SKIP_TRANSLUCENCY_SORTING;
     public static Pattern safeRegex;
 
 
@@ -223,6 +224,9 @@ public class ClientConfigs {
         SKIP_PARTICLES = builder
                 .comment("Skip particles in mirrors and live feeds")
                 .define("skip_particles", true);
+        SKIP_TRANSLUCENCY_SORTING = builder
+                .comment("Don't sort translucent blocks for tv and mirrors. Faster, but overlapping translucent geometry can look wrong")
+                .define("skip_translucency_sorting", true);
         builder.pop();
 
         if (CompatHandler.IRIS || CompatHandler.VEIL) {

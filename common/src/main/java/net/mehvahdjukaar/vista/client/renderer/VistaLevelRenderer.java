@@ -105,6 +105,10 @@ public class VistaLevelRenderer {
         return isRenderingVistaPass() && ClientConfigs.SKIP_PARTICLES.get();
     }
 
+    public static boolean skipsTranslucencySorting() {
+        return isRenderingVistaPass() && ClientConfigs.SKIP_TRANSLUCENCY_SORTING.get();
+    }
+
 
     //a mirror seen from the player camera
     public static boolean isRenderingMirrorOfMainView() {

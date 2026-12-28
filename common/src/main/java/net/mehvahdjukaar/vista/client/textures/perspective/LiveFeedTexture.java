@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.*;
 import net.mehvahdjukaar.moonlight.api.client.PostShadersHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
+import net.mehvahdjukaar.vista.api.VistaClientApi;
 import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.client.SlidingWindowCounter;
 import net.mehvahdjukaar.vista.client.renderer.ScreenDebugText;
@@ -20,12 +21,16 @@ import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -33,6 +38,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class LiveFeedTexture extends PerspectiveTexture {
 
@@ -92,6 +98,8 @@ public class LiveFeedTexture extends PerspectiveTexture {
 
         if (!VistaLevelRenderer.render(this, vf)) return;
         hasRendered = true;
+
+        drawLensOverlay(this, vf);
 
         if (showsTime() || VistaMod.isFunny()) {
             LocalDateTime now = LocalDateTime.now();
@@ -208,13 +216,27 @@ public class LiveFeedTexture extends PerspectiveTexture {
         }
     }
 
+    private static void drawLensOverlay(LiveFeedTexture target, ViewFinderBlockEntity vf) {
+        float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        Vec3 eye = vf.getCameraEyePos(partialTicks);
+        Quaternionf cameraRot = new Quaternionf(vf.getWorldOrientation(partialTicks)).rotateY(Mth.PI);
+        drawOnCanvas(target, graphics -> VistaClientApi.getLensFor(vf.getDisplayedItem()).renderOverlay(graphics, vf,
+                eye, cameraRot, vf.getFOV(), target.getWidth(), target.getHeight(), true));
+    }
+
     private static void drawText(LiveFeedTexture target, String text,
                                  int x, int y, boolean shadow, boolean background) {
+        int backColor = !background ? 0 : (int) (0.25F * 255.0F) << 24;
+
+        drawOnCanvas(target, graphics -> Minecraft.getInstance().font.drawInBatch(text, x, y, -1, shadow, new Matrix4f(),
+                graphics.bufferSource(), Font.DisplayMode.NORMAL, backColor, LightTexture.FULL_BRIGHT));
+    }
+
+    private static void drawOnCanvas(LiveFeedTexture target, Consumer<GuiGraphics> drawer) {
         Minecraft mc = Minecraft.getInstance();
         RenderTarget oldTarget = mc.getMainRenderTarget();
         target.getRenderTarget().bindWrite(true);
 
-        Font font = mc.font;
         MultiBufferSource.BufferSource bf = mc.renderBuffers().bufferSource();
 
         RenderSystem.backupProjectionMatrix();
@@ -226,10 +248,7 @@ public class LiveFeedTexture extends PerspectiveTexture {
         GlStateManager._disableCull(); //since we render backwards or something
 
         Lighting.setupFor3DItems();
-        int backColor = !background ? 0 : (int) (0.25F * 255.0F) << 24;
-
-        font.drawInBatch(text, x, y, -1, shadow, new Matrix4f(),
-                bf, Font.DisplayMode.NORMAL, backColor, LightTexture.FULL_BRIGHT);
+        drawer.accept(new GuiGraphics(mc, bf));
 
         bf.endBatch();
 
