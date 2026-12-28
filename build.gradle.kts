@@ -71,7 +71,7 @@ subprojects {
             }
         }
         modrinth {
-            dependencies {
+            if (modLoader != "vista-aero") dependencies {
                 required("moonlight")
 
                 optional("exposure")

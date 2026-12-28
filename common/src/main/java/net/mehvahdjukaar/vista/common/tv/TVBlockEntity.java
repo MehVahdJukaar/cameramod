@@ -167,6 +167,21 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         return this;
     }
 
+    @Override
+    public IntAnimationState getFadeAnimation() {
+        return fadeAnimation;
+    }
+
+    @Override
+    public IntAnimationState getNoiseAnimation(float partialTick) {
+        IntAnimationState look = endermanLook.animation;
+        if (signalNoiseAnimation.getValue(partialTick) > look.getValue(partialTick)) {
+            return signalNoiseAnimation;
+        }
+
+        return look;
+    }
+
     public boolean showsTime() {
         return showsTime;
     }

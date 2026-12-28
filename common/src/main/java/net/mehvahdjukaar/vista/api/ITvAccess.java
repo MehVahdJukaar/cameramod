@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.api;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
+import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
@@ -30,4 +31,10 @@ public interface ITvAccess {
     boolean isPaused();
 
     boolean showsTime();
+
+    @ApiStatus.Internal
+    IntAnimationState getFadeAnimation();
+
+    @ApiStatus.Internal
+    IntAnimationState getNoiseAnimation(float partialTick);
 }
