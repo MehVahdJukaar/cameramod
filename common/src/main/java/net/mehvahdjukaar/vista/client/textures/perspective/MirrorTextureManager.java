@@ -5,6 +5,7 @@ import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.AdaptiveUpdateScheduler;
+import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Camera;
@@ -56,6 +57,9 @@ public class MirrorTextureManager {
     // Texture resolution LOD, halving per level. Does not touch MIRROR_RENDER_DISTANCE.
     //a distant mirror still renders its full scene, just into a smaller target.
     public static int distanceLod(LOD lod) {
+        if (ViewFinderController.isZooming()) {
+            return 0;
+        }
         if (lod.within(24)) return 0;
         if (lod.within(40)) return 1;
         return 2;

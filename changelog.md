@@ -1,1 +1,1 @@
-- hotfix view finder not brokable on dedicated servers
+- more internal changes to accomodate vista-aero mod stuff

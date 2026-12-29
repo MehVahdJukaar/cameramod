@@ -14,6 +14,7 @@ import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
 import net.mehvahdjukaar.vista.integration.sable.VistaSableCompat;
 import net.mehvahdjukaar.vista.network.ClientBoundSyncExtraChunksPacket;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -102,6 +103,7 @@ public class ServerCameraChunkManager {
             }
         }
         VistaApi.notifyUnsentViewFindersChanged(player, otherDimension.build(), zoneRadius);
+        VistaApi.notifyWatchedViewFindersChanged(player, ImmutableSet.copyOf(wanted), zoneRadius);
 
         NetworkHelper.sendToClientPlayer(player, new ClientBoundSyncExtraChunksPacket(viewData));
         VistaMod.LOGGER.debug("{} now watches {} view finders, {} in its dimension",
@@ -233,6 +235,11 @@ public class ServerCameraChunkManager {
         }
     }
 
+    public static boolean isForceLoaded(GlobalPos viewFinder) {
+        BlockPos corner = new ChunkPos(viewFinder.pos()).getWorldPosition();
+        return forceLoadRefCountByViewFinder.containsKey(GlobalPos.of(viewFinder.dimension(), corner));
+    }
+
     //a ticket is named and prevents chunk unload
     private static void setZoneTickets(MinecraftServer server, GlobalPos viewFinder, int zoneRadius, boolean add) {
         ServerLevel level = server.getLevel(viewFinder.dimension());
@@ -251,6 +258,7 @@ public class ServerCameraChunkManager {
 
     public static void onPlayerLeave(ServerPlayer player) {
         VistaApi.notifyUnsentViewFindersChanged(player, ImmutableSet.of(), 0);
+        VistaApi.notifyWatchedViewFindersChanged(player, ImmutableSet.of(), 0);
         int zoneRadius = CommonConfigs.SEND_CHUNKS_VIEWED_BY_VIEW_FINDER.get();
         ServerExtraChunkViewData viewData = VistaMod.EXTRA_VIEW_AREAS.getOrCreate(player);
         for (GlobalPos viewFinder : viewData.getWatchedViewFinders()) {

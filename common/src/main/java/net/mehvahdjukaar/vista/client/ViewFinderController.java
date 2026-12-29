@@ -1,10 +1,12 @@
 package net.mehvahdjukaar.vista.client;
 
 import net.mehvahdjukaar.moonlight.api.client.PostShadersHelper;
+import net.mehvahdjukaar.moonlight.api.client.util.LOD;
 import net.mehvahdjukaar.moonlight.api.misc.EventCalled;
 import net.mehvahdjukaar.moonlight.api.util.math.EntityAngles;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -283,6 +285,19 @@ public class ViewFinderController {
             return viewFinder.getZoomLevel() > 1;
         }
         return false;
+    }
+
+    public static boolean isZoomingMainView() {
+        return isZooming() && !VistaLevelRenderer.isRenderingExtraView();
+    }
+
+    // MAX has no camera, dont use this for plane culling
+    public static LOD getDistanceLod(BlockEntity tile) {
+        if (isZoomingMainView()) {
+            return LOD.MAX;
+        } else {
+            return LOD.at(tile);
+        }
     }
 
     private static void toggleLock() {

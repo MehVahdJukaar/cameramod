@@ -10,6 +10,7 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.api.client.IVideoSource;
 import net.mehvahdjukaar.vista.api.client.ScreenFit;
 import net.mehvahdjukaar.vista.api.client.TvScreenContext;
+import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.textures.TvScreenVertexConsumers;
 import net.mehvahdjukaar.vista.client.textures.perspective.LiveFeedTexturesManager;
 import net.mehvahdjukaar.vista.client.video_source.BroadcastVideoSource;
@@ -86,6 +87,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         Direction dir = blockEntity.getBlockState().getValue(TVBlock.FACING);
 
         LOD lod = LOD.at(blockEntity);
+        LOD distLod = ViewFinderController.getDistanceLod(blockEntity);
         Vec2i screenSize = blockEntity.getScreenPixelSize();
 
         Vec2 screenCenter = blockEntity.getScreenBlockCenter();
@@ -97,10 +99,10 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         if (seenFromBehind && glow == 0) return;
         float length = blockEntity.getConnectedCount().lengthSquared();
 
-        if (length <= 1 && !lod.isMedium()) {
+        if (length <= 1 && !distLod.isMedium()) {
             return;
         }
-        if (length <= 4 && !lod.isFar()) {
+        if (length <= 4 && !distLod.isFar()) {
             return;
         }
 
@@ -114,7 +116,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         Vec2i pixelEffectRes = ClientConfigs.SCALE_PIXELS.get() ? screenSize : TVBlockEntity.MIN_SCREEN_PIXEL_SIZE_VEC;
 
         boolean paused = blockEntity.isPaused();
-        boolean shouldUpdate = !paused && lod.within(ClientConfigs.UPDATE_DISTANCE.get());
+        boolean shouldUpdate = !paused && distLod.within(ClientConfigs.UPDATE_DISTANCE.get());
 
         if (shouldUpdate && !VistaLevelRenderer.isRenderingExtraView()) {
             AABB box = getTvBounds(blockEntity);

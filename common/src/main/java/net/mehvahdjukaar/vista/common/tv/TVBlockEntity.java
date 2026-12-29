@@ -56,15 +56,12 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, ITvAccess {
 
-    private static final UUID OWN_CASSETTE = new UUID(0, 0);
-    private static final UUID DIRECT_CONTENT = new UUID(0, 1);
+    private static final UUID CASSETTE_CHANNEL = new UUID(0, 0);
+    private static final UUID DISPLAY_LINK_CHANNEL = new UUID(0, 1);
     private static final int NOISE_STEPS = 16;
 
     private boolean paused = false;
@@ -74,9 +71,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     private VideoContent content = VideoContent.NONE;
     private List<CableChannel> cableChannels = List.of();
     private Map<UUID, Float> channelStrength = Map.of();
-    private VideoContent directContent = VideoContent.NONE;
     @Nullable
-    private BlockPos directContentSource;
+    private CableChannel linkedChannel;
+    @Nullable
+    private BlockPos linkPos;
     @Nullable
     private UUID tunedChannel;
     private int currentSignalNoise = 0;
@@ -123,10 +121,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         if (tunedChannel != null) {
             compound.putUUID("TunedChannel", tunedChannel);
         }
-        if (directContentSource != null) {
-            compound.put("DirectContentSource", NbtUtils.writeBlockPos(directContentSource));
-            compound.put("DirectContent", VideoContent.CODEC
-                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), directContent).getOrThrow());
+        if (linkedChannel != null && linkPos != null) {
+            compound.put("LinkPos", NbtUtils.writeBlockPos(linkPos));
+            compound.put("LinkedChannel", CableChannel.CODEC
+                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), linkedChannel).getOrThrow());
         }
     }
 
@@ -150,10 +148,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
                 .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("CableChannels"))
                 .result().orElse(List.of());
         this.tunedChannel = tag.hasUUID("TunedChannel") ? tag.getUUID("TunedChannel") : null;
-        this.directContentSource = NbtUtils.readBlockPos(tag, "DirectContentSource").orElse(null);
-        this.directContent = directContentSource == null ? VideoContent.NONE : VideoContent.CODEC
-                .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("DirectContent"))
-                .result().orElse(VideoContent.NONE);
+        this.linkPos = NbtUtils.readBlockPos(tag, "LinkPos").orElse(null);
+        this.linkedChannel = linkPos == null ? null : CableChannel.CODEC
+                .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("LinkedChannel"))
+                .result().orElse(null);
         if (this.refreshContent() && level != null && level.isClientSide) {
             this.recreateVideoSource();
         }
@@ -214,10 +212,11 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     }
 
     //bad. darn display linksskip  antenna. TODO: rethink, maybe connect to antennas
-    public void setDirectContent(@Nullable BlockPos source, VideoContent content) {
-        this.directContentSource = source;
-        if (!content.equals(directContent)) {
-            this.directContent = content;
+    public void setLinkedContent(@Nullable BlockPos source, VideoContent content) {
+        this.linkPos = source;
+        CableChannel channel = content == VideoContent.NONE ? null : new CableChannel(DISPLAY_LINK_CHANNEL, content);
+        if (!Objects.equals(channel, linkedChannel)) {
+            this.linkedChannel = channel;
             this.setChanged();
         }
     }
@@ -246,16 +245,16 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     //our own cassette is a channel only we can see
     private List<CableChannel> getChannels() {
         VideoContent held = VideoContent.of(this.getDisplayedItem());
-        if (held == VideoContent.NONE && directContent == VideoContent.NONE) {
+        if (held == VideoContent.NONE && linkedChannel == null) {
             return cableChannels;
         }
 
         List<CableChannel> channels = new ArrayList<>();
         if (held != VideoContent.NONE) {
-            channels.add(new CableChannel(OWN_CASSETTE, held));
+            channels.add(new CableChannel(CASSETTE_CHANNEL, held));
         }
-        if (directContent != VideoContent.NONE) {
-            channels.add(new CableChannel(DIRECT_CONTENT, directContent));
+        if (linkedChannel != null) {
+            channels.add(linkedChannel);
         }
         channels.addAll(cableChannels);
         return channels;
@@ -302,7 +301,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         int next = (channels.indexOf(getTunedChannel()) + 1) % channels.size();
         UUID id = channels.get(next).id();
         //null so ejecting it falls back to cables
-        this.tunedChannel = (id.equals(OWN_CASSETTE)) ? null : id;
+        this.tunedChannel = (id.equals(CASSETTE_CHANNEL)) ? null : id;
         this.setChanged();
         level.playSound(null, worldPosition, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.6f, 1.4f);
         player.displayClientMessage(Component.translatable("message.vista.television.channel",
@@ -468,6 +467,18 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         this.setChanged();
     }
 
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (level.isClientSide) {
+            this.recreateVideoSource();
+        }
+        if (PlatHelper.getPlatform().isFabric()) {
+            ServerCameraChunkManager.trackTv(this);
+            this.markCablesChanged();
+        }
+    }
+
     @VirtualOverride("neoforge")
     public void onLoad() {
         ServerCameraChunkManager.trackTv(this);
@@ -477,15 +488,6 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     @VirtualOverride("neoforge")
     public void onChunkUnloaded() {
         ServerCameraChunkManager.untrackTv(this);
-    }
-
-    @Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        if (PlatHelper.getPlatform().isFabric()) {
-            ServerCameraChunkManager.trackTv(this);
-            this.markCablesChanged();
-        }
     }
 
     @Override
@@ -582,9 +584,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
             tv.endermanLook.clientTick();
             tv.signalNoiseAnimation.moveTowards(tv.currentSignalNoise);
         } else {
-            BlockPos source = tv.directContentSource;
+            BlockPos source = tv.linkPos;
             if (source != null && world.getGameTime() % 20 == 0 && world.isLoaded(source) && world.getBlockEntity(source) == null) {
-                tv.setDirectContent(null, VideoContent.NONE);
+                tv.setLinkedContent(null, VideoContent.NONE);
             }
             if (!tv.hasEnergy()) return;
 

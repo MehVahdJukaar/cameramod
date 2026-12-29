@@ -140,50 +140,50 @@ public class VistaMod {
             RegHelper.registerCreativeModeTab(res("vista"), c -> c.title(Component.translatable("tab.vista.vista"))
                     .icon(() -> VistaMod.TV.get().asItem().getDefaultInstance()));
 
-    public static final Supplier<Block> TV = RegHelper.registerBlock(res("television"),
+    public static final RegSupplier<Block> TV = RegHelper.registerBlock(res("television"),
             () -> new TVBlock(Block.Properties.of()
                     .sound(SoundType.WOOD)
                     .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)
                     .mapColor(MapColor.COLOR_BROWN)
                     .strength(1.5f)));
 
-    public static final Supplier<BlockItem> TV_ITEM = RegHelper.registerItem(res("television"),
+    public static final RegSupplier<BlockItem> TV_ITEM = RegHelper.registerItem(res("television"),
             () -> new TVItem(TV.get(), new Item.Properties()));
 
-    public final static Supplier<BlockEntityType<TVBlockEntity>> TV_TILE = RegHelper.registerBlockEntityType(
+    public final static RegSupplier<BlockEntityType<TVBlockEntity>> TV_TILE = RegHelper.registerBlockEntityType(
             res("television"), TVBlockEntity::new, TV);
 
-    public static final Supplier<Block> VIEWFINDER = RegHelper.registerBlockWithItem(res("viewfinder"),
+    public static final RegSupplier<Block> VIEWFINDER = RegHelper.registerBlockWithItem(res("viewfinder"),
             () -> new ViewFinderBlock(Block.Properties.of()
                     .strength(1.5f)
                     .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)
                     .forceSolidOff()
                     .noOcclusion()));
 
-    public static final Supplier<BlockEntityType<ViewFinderBlockEntity>> VIEWFINDER_TILE = RegHelper.registerBlockEntityType(
+    public static final RegSupplier<BlockEntityType<ViewFinderBlockEntity>> VIEWFINDER_TILE = RegHelper.registerBlockEntityType(
             res("viewfinder"), ViewFinderBlockEntity::new, VIEWFINDER);
 
-    public static final Supplier<MenuType<ViewFinderMenu>> VIEWFINDER_MENU = RegHelper.registerMenuType(
+    public static final RegSupplier<MenuType<ViewFinderMenu>> VIEWFINDER_MENU = RegHelper.registerMenuType(
             res("viewfinder"), ViewFinderMenu::create);
 
-    public static final Supplier<Block> PROJECTOR = RegHelper.registerBlockWithItem(res("projector"),
+    public static final RegSupplier<Block> PROJECTOR = RegHelper.registerBlockWithItem(res("projector"),
             () -> new ProjectorBlock(Block.Properties.of()
                     .sound(SoundType.STONE)
                     .mapColor(MapColor.STONE)
                     .strength(8f)
                     .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)));
 
-    public static final Supplier<BlockEntityType<ProjectorBlockEntity>> PROJECTOR_TILE = RegHelper.registerBlockEntityType(
+    public static final RegSupplier<BlockEntityType<ProjectorBlockEntity>> PROJECTOR_TILE = RegHelper.registerBlockEntityType(
             res("projector"), ProjectorBlockEntity::new, PROJECTOR);
 
-    public static final Supplier<Block> MIRROR = RegHelper.registerBlockWithItem(res("mirror"),
+    public static final RegSupplier<Block> MIRROR = RegHelper.registerBlockWithItem(res("mirror"),
             () -> new MirrorBlock(Block.Properties.of()
                     .sound(SoundType.GLASS)
                     .mapColor(MapColor.METAL)
                     .strength(0.3f)
                     .noOcclusion()), new Item.Properties().rarity(Rarity.RARE));
 
-    public static final Supplier<BlockEntityType<MirrorBlockEntity>> MIRROR_TILE = RegHelper.registerBlockEntityType(
+    public static final RegSupplier<BlockEntityType<MirrorBlockEntity>> MIRROR_TILE = RegHelper.registerBlockEntityType(
             res("mirror"), MirrorBlockEntity::new, MIRROR);
 
     public static final RegSupplier<WaveGateBlock> WAVE_GATE =

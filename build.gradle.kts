@@ -15,7 +15,6 @@ mod {
     additional.add("mod_authors")
     additional.add("mod_github")
     additional.add("moonlight_min_version")
-    additional.add("vista_min_version")
 }
 
 

@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.api;
 
 import com.google.common.collect.ImmutableSet;
+import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +27,12 @@ public class VistaApi {
         EXTRA_CHUNK_VIEWS.add(view);
     }
 
+    /**
+     * True if Vista itself is keeping the chunks around this view finder loaded
+     */
+    public static boolean isChunkLoadedByVista(GlobalPos viewFinder) {
+        return ServerCameraChunkManager.isForceLoaded(viewFinder);
+    }
 
     @ApiStatus.Internal
     public static boolean hasExtraChunkViews() {
@@ -50,6 +57,14 @@ public class VistaApi {
         }
     }
 
+    @ApiStatus.Internal
+    public static void notifyWatchedViewFindersChanged(ServerPlayer player, ImmutableSet<GlobalPos> viewFinders,
+                                                       int chunkRadius) {
+        for (var v : EXTRA_CHUNK_VIEWS) {
+            v.onWatchedViewFindersChanged(player, viewFinders, chunkRadius);
+        }
+    }
+
     public interface ExtraChunkView {
         /**
          * True if the player sees this chunk through something other than their own view distance
@@ -63,6 +78,13 @@ public class VistaApi {
          */
         default void onUnsentViewFindersChanged(ServerPlayer player, ImmutableSet<GlobalPos> viewFinders,
                                                 int chunkRadius) {
+        }
+
+        /**
+         * Same as above but gives all the far away ones
+         */
+        default void onWatchedViewFindersChanged(ServerPlayer player, ImmutableSet<GlobalPos> viewFinders,
+                                                 int chunkRadius) {
         }
     }
 }

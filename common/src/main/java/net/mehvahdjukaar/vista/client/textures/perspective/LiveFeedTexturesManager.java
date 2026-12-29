@@ -102,8 +102,7 @@ public class LiveFeedTexturesManager {
     public static void clear() {
         ScreenDebugText.clear();
         resetScheduler();
-        //TODO: change just invalidate our own
-        DynamicTextureRenderer.clearCache();
+        DynamicTextureRenderer.clearCache(VistaMod.MOD_ID);
     }
 
     public static void onRenderTickEnd() {
