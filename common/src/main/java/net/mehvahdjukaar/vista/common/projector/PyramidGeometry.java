@@ -32,11 +32,14 @@ public class PyramidGeometry {
     public final Vec3 forward;
     public final Vec3 up;
     public final Vec3 right;
+    public final Vec3 beamForward;
 
     //in degrees. like vanilla 
     public final float fov;
     //pre caculated tangent of half  the fov. distance from of center of image to the left edge when distance from camera is 1 
     public final float tanHalfFov;
+    public final float skewX;
+    public final float skewY;
     //width / height
     public final float aspectRatio;
     public final float maxDepth;
@@ -53,7 +56,7 @@ public class PyramidGeometry {
     private final float centerDepth;
     private boolean stale;
 
-    public PyramidGeometry(Level level, Vec3 origin, Quaternionfc rotation, float fov,
+    public PyramidGeometry(Level level, Vec3 origin, Quaternionfc rotation, float fov, float yaw, float pitch,
                            float aspectRatio, float maxDepth, int depthRaysCount) {
         this.rotation = new Quaternionf(rotation);
         this.forward = new Vec3(rotation.transform(new Vector3f(0, 0, 1)));
@@ -62,6 +65,9 @@ public class PyramidGeometry {
         this.origin = origin;
         this.fov = fov;
         this.tanHalfFov = (float) Math.tan(fov * Mth.DEG_TO_RAD * 0.5f);
+        this.skewX = (float) Math.tan(yaw * Mth.DEG_TO_RAD);
+        this.skewY = (float) Math.tan(pitch * Mth.DEG_TO_RAD);
+        this.beamForward = forward.add(right.scale(skewX)).add(up.scale(skewY));
 
         this.aspectRatio = aspectRatio;
         this.maxDepth = maxDepth;
@@ -86,6 +92,7 @@ public class PyramidGeometry {
         Matrix4f rotation = new Matrix4f(basis.transpose());
         //projection matrixof the lens.TODO:check near plane matches projector block
         return new Matrix4f().perspectiveLH(fov * Mth.DEG_TO_RAD, aspectRatio, LENS_NEAR, maxDepth)
+                .mul(new Matrix4f().m20(-skewX).m21(-skewY))
                 .mul(rotation);
     }
 
@@ -122,7 +129,7 @@ public class PyramidGeometry {
     //u and v are go from -1 to 1 so 0,0 shoots aer ray from the center
     //same as the level one but only of my geometry
     public BlockHitResult clip(BlockGetter level, float u, float v) {
-        Vec3 dir = forward.add(right.scale(u * tanHalfFov * aspectRatio)).add(up.scale(v * tanHalfFov));
+        Vec3 dir = beamForward.add(right.scale(u * tanHalfFov * aspectRatio)).add(up.scale(v * tanHalfFov));
         Vec3 from = origin;
         Vec3 to = origin.add(dir.scale(maxDepth));
         return BlockGetter.traverseBlocks(from, to, this, (pyramid, pos) -> {
@@ -137,7 +144,7 @@ public class PyramidGeometry {
     }
 
     private Vec3[] calculateFarCorners() {
-        return cornersAround(origin.add(forward.scale(maxDepth)), tanHalfFov * aspectRatio * maxDepth, tanHalfFov * maxDepth);
+        return cornersAround(origin.add(beamForward.scale(maxDepth)), tanHalfFov * aspectRatio * maxDepth, tanHalfFov * maxDepth);
     }
 
     //counter clockwise from bottom left
@@ -152,13 +159,12 @@ public class PyramidGeometry {
     }
 
     private Plane[] calculateSides() {
-        Vec3 diagW = forward.scale(tanHalfFov * aspectRatio);
-        Vec3 diagH = forward.scale(tanHalfFov);
+        float tanHalfW = tanHalfFov * aspectRatio;
         return new Plane[]{
-                Plane.of(right.subtract(diagW)),
-                Plane.of(right.reverse().subtract(diagW)),
-                Plane.of(up.subtract(diagH)),
-                Plane.of(up.reverse().subtract(diagH))
+                Plane.of(right.subtract(forward.scale(tanHalfW + skewX))),
+                Plane.of(right.reverse().subtract(forward.scale(tanHalfW - skewX))),
+                Plane.of(up.subtract(forward.scale(tanHalfFov + skewY))),
+                Plane.of(up.reverse().subtract(forward.scale(tanHalfFov - skewY)))
         };
     }
 
@@ -193,7 +199,7 @@ public class PyramidGeometry {
         if (depth > depthRays[i * depthRaysCount + j]) return null;
 
         float h = tanHalfFov * depth;
-        return origin.add(forward.scale(depth))
+        return origin.add(beamForward.scale(depth))
                 .add(right.scale(u * h * aspectRatio))
                 .add(up.scale(v * h));
     }
@@ -269,7 +275,7 @@ public class PyramidGeometry {
     private AABB crossSectionAt(double depth) {
         double halfW = tanHalfFov * aspectRatio * depth;
         double halfH = tanHalfFov * depth;
-        return AABB.ofSize(origin.add(forward.scale(depth)),
+        return AABB.ofSize(origin.add(beamForward.scale(depth)),
                 2 * (Math.abs(right.x) * halfW + Math.abs(up.x) * halfH),
                 2 * (Math.abs(right.y) * halfW + Math.abs(up.y) * halfH),
                 2 * (Math.abs(right.z) * halfW + Math.abs(up.z) * halfH));
