@@ -70,8 +70,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     private boolean showsTime = false;
     private int lastSentMapFrame = -1;
     private VideoContent content = VideoContent.NONE;
-    private List<CableChannel> cableChannels = List.of();
-    private Map<UUID, Float> channelStrength = Map.of();
+    private List<CableSignal> cableSignals = List.of();
     @Nullable
     private CableChannel linkedChannel;
     @Nullable
@@ -115,9 +114,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         compound.putBoolean("HasEnergy", hasEnergy);
         compound.putBoolean("HasSpeaker", hasSpeaker);
         compound.putInt("SignalNoise", currentSignalNoise);
-        if (!cableChannels.isEmpty()) {
-            compound.put("CableChannels", CableChannel.CODEC.listOf()
-                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), cableChannels).getOrThrow());
+        if (!cableSignals.isEmpty()) {
+            compound.put("CableChannels", CableSignal.CODEC.listOf()
+                    .encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), cableSignals).getOrThrow());
         }
         if (tunedChannel != null) {
             compound.putUUID("TunedChannel", tunedChannel);
@@ -145,7 +144,7 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         this.hasEnergy = tag.getBoolean("HasEnergy");
         this.hasSpeaker = tag.getBoolean("HasSpeaker");
         this.currentSignalNoise = tag.getInt("SignalNoise");
-        this.cableChannels = !tag.contains("CableChannels") ? List.of() : CableChannel.CODEC.listOf()
+        this.cableSignals = !tag.contains("CableChannels") ? List.of() : CableSignal.CODEC.listOf()
                 .parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get("CableChannels"))
                 .result().orElse(List.of());
         this.tunedChannel = tag.hasUUID("TunedChannel") ? tag.getUUID("TunedChannel") : null;
@@ -221,15 +220,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
 
     @Override
     public void setCableChannels(List<CableSignal> signals) {
-        List<CableChannel> channels = new ArrayList<>();
-        Map<UUID, Float> strength = new HashMap<>();
-        for (CableSignal s : signals) {
-            channels.add(s.channel());
-            strength.put(s.channel().id(), s.strength());
-        }
-        this.channelStrength = strength;
-        if (!channels.equals(cableChannels)) {
-            this.cableChannels = channels;
+        List<CableChannel> oldChannels = cableSignals.stream().map(CableSignal::channel).toList();
+        this.cableSignals = signals;
+        if (!signals.stream().map(CableSignal::channel).toList().equals(oldChannels)) {
             this.setChanged();
         }
         this.updateSignalNoise();
@@ -247,12 +240,12 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
 
 
     private void updateSignalNoise() {
-        CableChannel tuned = getTunedChannel();
+        CableSignal tuned = getTunedSignal();
         int noise;
         if (tuned == null) {
             noise = 0;
         } else {
-            noise = Math.round((1 - channelStrength.getOrDefault(tuned.id(), 1f)) * NOISE_STEPS);
+            noise = Math.round((1 - tuned.strength()) * NOISE_STEPS);
         }
         if (noise != currentSignalNoise) {
             this.currentSignalNoise = noise;
@@ -267,21 +260,21 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     }
 
     //our own cassette is a channel only we can see
-    private List<CableChannel> getChannels() {
+    private List<CableSignal> getSignals() {
         VideoContent held = VideoContent.of(this.getDisplayedItem());
         if (held == VideoContent.NONE && linkedChannel == null) {
-            return cableChannels;
+            return cableSignals;
         }
 
-        List<CableChannel> channels = new ArrayList<>();
+        List<CableSignal> signals = new ArrayList<>();
         if (held != VideoContent.NONE) {
-            channels.add(new CableChannel(CASSETTE_CHANNEL, held));
+            signals.add(new CableSignal(new CableChannel(CASSETTE_CHANNEL, held), 1));
         }
         if (linkedChannel != null) {
-            channels.add(linkedChannel);
+            signals.add(new CableSignal(linkedChannel, 1));
         }
-        channels.addAll(cableChannels);
-        return channels;
+        signals.addAll(cableSignals);
+        return signals;
     }
 
     @Override
@@ -306,14 +299,14 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     }
 
     @Nullable
-    private CableChannel getTunedChannel() {
+    private CableSignal getTunedSignal() {
         // if (cableChannels.isEmpty()) return null;
-        List<CableChannel> channels = getChannels();
+        List<CableSignal> signals = getSignals();
         if (tunedChannel == null) {
-            return channels.isEmpty() ? null : channels.getFirst();
+            return signals.isEmpty() ? null : signals.getFirst();
         }
-        for (CableChannel f : channels) {
-            if (f.id().equals(tunedChannel)) {
+        for (CableSignal f : signals) {
+            if (f.channel().id().equals(tunedChannel)) {
                 return f;
             }
         }
@@ -321,15 +314,15 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     }
 
     private void cycleChannel(Player player) {
-        List<CableChannel> channels = getChannels();
-        int next = (channels.indexOf(getTunedChannel()) + 1) % channels.size();
-        UUID id = channels.get(next).id();
+        List<CableSignal> signals = getSignals();
+        int next = (signals.indexOf(getTunedSignal()) + 1) % signals.size();
+        UUID id = signals.get(next).channel().id();
         //null so ejecting it falls back to cables
         this.tunedChannel = (id.equals(CASSETTE_CHANNEL)) ? null : id;
         this.setChanged();
         level.playSound(null, worldPosition, SoundEvents.COMPARATOR_CLICK, SoundSource.BLOCKS, 0.6f, 1.4f);
         player.displayClientMessage(Component.translatable("message.vista.television.channel",
-                next + 1, channels.size()), true);
+                next + 1, signals.size()), true);
     }
 
     @Nullable
@@ -428,9 +421,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
             return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
         }
 
-        List<CableChannel> channels = getChannels();
-        boolean manyChannels = channels.size() > 1;
-        boolean switchesChannel = (manyChannels || isEmpty && !channels.isEmpty()) &&
+        List<CableSignal> signals = getSignals();
+        boolean manyChannels = signals.size() > 1;
+        boolean switchesChannel = (manyChannels || isEmpty && !signals.isEmpty()) &&
                 !player.isSecondaryUseActive() && !canPlaceItem(0, stack);
         if (switchesChannel) {
             if (!level.isClientSide) {
@@ -674,10 +667,10 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
 
     //true if it changed
     private boolean refreshContent() {
-        CableChannel channel = getTunedChannel();
+        CableSignal signal = getTunedSignal();
         VideoContent current;
-        if (channel != null) current = channel.content();
-        else current = getChannels().isEmpty() ? VideoContent.NONE : VideoContent.NOISE;
+        if (signal != null) current = signal.channel().content();
+        else current = getSignals().isEmpty() ? VideoContent.NONE : VideoContent.NOISE;
 
         boolean changed = !current.equals(this.content);
         this.content = current;
