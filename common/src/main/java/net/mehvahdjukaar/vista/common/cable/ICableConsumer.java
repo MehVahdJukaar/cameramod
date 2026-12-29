@@ -7,6 +7,9 @@ import java.util.List;
 //tv or projector
 public interface ICableConsumer {
 
+    BlockPos getReceiverPos();
+
+    //or nodes it reaches directly
     List<BlockPos> getPossibleCablePositions();
 
     void setCableChannels(List<CableSignal> signals);

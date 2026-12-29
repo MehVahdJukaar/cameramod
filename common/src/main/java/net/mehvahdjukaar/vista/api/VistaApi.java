@@ -2,14 +2,19 @@ package net.mehvahdjukaar.vista.api;
 
 import com.google.common.collect.ImmutableSet;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.ApiStatus;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Function;
 
 /**
  * Stable public api. Use this class to interact with vista internals
@@ -18,6 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class VistaApi {
 
     private static final List<ExtraChunkView> EXTRA_CHUNK_VIEWS = new CopyOnWriteArrayList<>();
+    private static final List<Function<ServerLevel, List<FeedViewer>>> FEED_VIEWERS = new CopyOnWriteArrayList<>();
 
     /**
      * For mods that let players see chunks vanilla chunk tracking doesnt know about
@@ -28,10 +34,26 @@ public class VistaApi {
     }
 
     /**
+     * For anything that shows a live feed, register here so linked cameras chunks will be sent
+     */
+    public static void registerFeedViewers(Function<ServerLevel, List<FeedViewer>> viewers) {
+        FEED_VIEWERS.add(viewers);
+    }
+
+    /**
      * True if Vista itself is keeping the chunks around this view finder loaded
      */
     public static boolean isChunkLoadedByVista(GlobalPos viewFinder) {
         return ServerCameraChunkManager.isForceLoaded(viewFinder);
+    }
+
+    @ApiStatus.Internal
+    public static List<FeedViewer> getFeedViewers(ServerLevel level) {
+        List<FeedViewer> found = new ArrayList<>();
+        for (var v : FEED_VIEWERS) {
+            found.addAll(v.apply(level));
+        }
+        return found;
     }
 
     @ApiStatus.Internal
@@ -63,6 +85,9 @@ public class VistaApi {
         for (var v : EXTRA_CHUNK_VIEWS) {
             v.onWatchedViewFindersChanged(player, viewFinders, chunkRadius);
         }
+    }
+
+    public record FeedViewer(BlockPos pos, UUID feedId) {
     }
 
     public interface ExtraChunkView {

@@ -7,6 +7,7 @@ import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.platform.RegHelper;
 import net.mehvahdjukaar.moonlight.api.platform.network.NetworkHelper;
 import net.mehvahdjukaar.vista.api.VideoContent;
+import net.mehvahdjukaar.vista.api.VistaApi;
 import net.mehvahdjukaar.vista.common.ModLootOverrides;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastLocationType;
 import net.mehvahdjukaar.vista.common.broadcast.BroadcastManager;
@@ -340,6 +341,8 @@ public class VistaMod {
         CompatHandler.init();
 
         RegHelper.addItemsToTabsRegistration(VistaMod::addItemsToTabs);
+        VistaApi.registerFeedViewers(ServerCameraChunkManager::getTvViewers);
+
         RegHelper.registerSimpleRecipeCondition(VistaMod.res("flag"),
                 s -> switch (s) {
                     case "wave_gate" -> CommonConfigs.isWaveGateCraftable();

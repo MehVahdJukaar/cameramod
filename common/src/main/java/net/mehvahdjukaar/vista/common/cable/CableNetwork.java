@@ -15,31 +15,40 @@ import java.util.*;
 //Other mods can add stuff here and use this. normally only vista-aero does
 public class CableNetwork {
 
-    private static final Map<ServerLevel, Set<BlockPos>> CHANGED_POSITIONS = new WeakHashMap<>();
+    private static final Map<ServerLevel, Changes> CHANGES = new WeakHashMap<>();
 
     public static void markChanged(Level level, BlockPos pos) {
-        if (!CompatHandler.VISTA_AERO || !(level instanceof ServerLevel sl)) {
-            return;
+        if (CompatHandler.VISTA_AERO && level instanceof ServerLevel sl) {
+            getOrScheduleChanges(sl).positions.add(pos.immutable());
         }
-        Set<BlockPos> dirty = CHANGED_POSITIONS.computeIfAbsent(sl, l -> new HashSet<>());
-        if (dirty.isEmpty()) {
-            MinecraftServer server = sl.getServer();
-            server.tell(new TickTask(server.getTickCount(), () -> update(sl)));
+    }
+
+    //for consumers that move around
+    public static void markChanged(Level level, ICableConsumer consumer) {
+        if (CompatHandler.VISTA_AERO && level instanceof ServerLevel sl) {
+            getOrScheduleChanges(sl).consumers.add(consumer);
         }
-        dirty.add(pos.immutable());
     }
 
     // all private below
 
 
+    private static Changes getOrScheduleChanges(ServerLevel level) {
+        return CHANGES.computeIfAbsent(level, l -> {
+            MinecraftServer server = l.getServer();
+            server.tell(new TickTask(server.getTickCount(), () -> update(l)));
+            return new Changes(new HashSet<>(), new LinkedHashSet<>());
+        });
+    }
+
     //flush changes and update
     private static void update(ServerLevel level) {
-        Set<BlockPos> dirty = CHANGED_POSITIONS.remove(level);
-        if (dirty == null) return;
+        Changes changes = CHANGES.remove(level);
+        if (changes == null) return;
 
         Map<BlockPos, Network> networks = new HashMap<>();
-        Set<ICableConsumer> receivers = new LinkedHashSet<>();
-        for (BlockPos pos : dirty) {
+        Set<ICableConsumer> receivers = changes.consumers;
+        for (BlockPos pos : changes.positions) {
             //removing a node could split the network so start from every side
             addReceiversAt(level, pos, networks, receivers);
             for (Direction dir : Direction.values()) {
@@ -49,9 +58,8 @@ public class CableNetwork {
 
         for (ICableConsumer r : receivers) {
             Map<UUID, CableSignal> signals = new TreeMap<>();
-            if (collectReceiverInputs(level, r, networks, signals)) {
-                r.setCableChannels(new ArrayList<>(signals.values()));
-            }
+            collectReceiverInputs(level, r, networks, signals);
+            r.setCableChannels(new ArrayList<>(signals.values()));
         }
     }
 
@@ -72,44 +80,47 @@ public class CableNetwork {
         }
     }
 
-    //false if some of it is unloaded. we keep the old channels then
-    private static boolean collectReceiverInputs(ServerLevel level, ICableConsumer r, Map<BlockPos, Network> networks,
-                                                 Map<UUID, CableSignal> out) {
-        boolean complete = true;
+    private static void collectReceiverInputs(ServerLevel level, ICableConsumer r, Map<BlockPos, Network> networks,
+                                              Map<UUID, CableSignal> out) {
         for (BlockPos tile : r.getPossibleCablePositions()) {
+            if (!level.isLoaded(tile)) continue;
+
+            BlockState tileState = level.getBlockState(tile);
+            if (tileState.getBlock() instanceof ICableNode node) {
+                float strength = node.getConnectionStrength(level, tile, tileState, r.getReceiverPos());
+                addSignalsFromNode(level, tile, strength, networks, out);
+                continue;
+            }
             for (Direction dir : Direction.values()) {
                 BlockPos side = tile.relative(dir);
-                if (!level.isLoaded(side)) {
-                    complete = false;
-                    continue;
-                }
+                if (!level.isLoaded(side)) continue;
 
                 BlockState state = level.getBlockState(side);
                 if (state.getBlock() instanceof ICableNode node) {
-                    if (!node.canConnectFrom(level, side, state, tile)) {
-                        continue;
-                    }
-                    Network network = getNetwork(level, side, networks);
-                    if (!network.complete()) {
-                        complete = false;
-                    }
-                    Map<BlockPos, Float> strength;
-                    if (network.atLeastOneDeviceHasPoorConnection()) {
-                        strength = getStrengthFrom(level, side);
-                    } else {
-                        strength = Map.of();
-                    }
-                    for (BlockPos p : network.devices()) {
-                        if (getDevice(level, p, level.getBlockState(p)) instanceof ICableSource source) {
-                            addSignals(source, strength.getOrDefault(p, 1f), out);
-                        }
+                    if (node.canConnectFrom(level, side, state, tile)) {
+                        addSignalsFromNode(level, side, 1, networks, out);
                     }
                 } else if (getDevice(level, side, state) instanceof ICableSource source) {
                     addSignals(source, 1, out);
                 }
             }
         }
-        return complete;
+    }
+
+    private static void addSignalsFromNode(ServerLevel level, BlockPos node, float nodeStrength, Map<BlockPos, Network> networks,
+                                           Map<UUID, CableSignal> out) {
+        Network network = getNetwork(level, node, networks);
+        Map<BlockPos, Float> strength;
+        if (network.atLeastOneDeviceHasPoorConnection()) {
+            strength = getStrengthFrom(level, node);
+        } else {
+            strength = Map.of();
+        }
+        for (BlockPos p : network.devices()) {
+            if (getDevice(level, p, level.getBlockState(p)) instanceof ICableSource source) {
+                addSignals(source, Math.min(nodeStrength, strength.getOrDefault(p, 1f)), out);
+            }
+        }
     }
 
     private static void addSignals(ICableSource source, float strength, Map<UUID, CableSignal> out) {
@@ -129,7 +140,6 @@ public class CableNetwork {
 
         Set<BlockPos> nodes = new HashSet<>();
         Set<BlockPos> devices = new LinkedHashSet<>();
-        boolean complete = true;
         boolean weak = false;
         List<BlockPos> links = new ArrayList<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -146,10 +156,7 @@ public class CableNetwork {
             node.addConnectedPositions(level, pos, state, links);
 
             for (BlockPos p : links) {
-                if (!level.isLoaded(p)) {
-                    complete = false;
-                    continue;
-                }
+                if (!level.isLoaded(p)) continue;
                 if (node.getConnectionStrength(level, pos, state, p) < 1) {
                     weak = true;
                 }
@@ -167,7 +174,7 @@ public class CableNetwork {
             }
         }
 
-        Network network = new Network(devices, complete, weak);
+        Network network = new Network(devices, weak);
         for (BlockPos n : nodes) {
             networks.put(n, network);
         }
@@ -214,8 +221,10 @@ public class CableNetwork {
                 b.getCableDevice(level, pos, state) : level.getBlockEntity(pos);
     }
 
-    private record Network(Set<BlockPos> devices, boolean complete,
-                           boolean atLeastOneDeviceHasPoorConnection) {
+    private record Changes(Set<BlockPos> positions, Set<ICableConsumer> consumers) {
+    }
+
+    private record Network(Set<BlockPos> devices, boolean atLeastOneDeviceHasPoorConnection) {
     }
 
 }

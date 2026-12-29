@@ -57,7 +57,10 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, ITvAccess {
 
@@ -211,13 +214,6 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         this.markCablesChanged();
     }
 
-    protected void markCablesChanged() {
-        if (level == null || level.isClientSide) return;
-        for (BlockPos tile : this.getPossibleCablePositions()) {
-            CableNetwork.markChanged(level, tile);
-        }
-    }
-
     @Override
     public void setCableChannels(List<CableSignal> signals) {
         List<CableChannel> oldChannels = cableSignals.stream().map(CableSignal::channel).toList();
@@ -284,6 +280,18 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
             this.tunedChannel = null;
         }
         super.setItem(slot, stack);
+    }
+
+    protected void markCablesChanged() {
+        if (level == null || level.isClientSide) return;
+        for (BlockPos tile : this.getPossibleCablePositions()) {
+            CableNetwork.markChanged(level, tile);
+        }
+    }
+
+    @Override
+    public BlockPos getReceiverPos() {
+        return worldPosition;
     }
 
     @Override
