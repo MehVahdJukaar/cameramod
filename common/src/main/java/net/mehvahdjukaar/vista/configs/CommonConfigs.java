@@ -110,7 +110,7 @@ builder.enableSidePanel();
         builder.affectsDynamicPacks()
                 .worldReload()
                 .comment("Cassette that plays a URL. Conflicts with Wave Gate so only enable one for best experience");
-        BURNED_CASSETTE_ENABLED = builder.mainFeature(false);
+        BURNED_CASSETTE_ENABLED = builder.mainFeature();
         BURNED_CASSETTE_CRAFTABLE = builder
                 .affectsDynamicPacks()
                 .worldReload()
