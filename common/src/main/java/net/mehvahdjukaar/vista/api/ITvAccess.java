@@ -18,6 +18,11 @@ public interface ITvAccess {
     @Nullable
     BlockEntity asBlockEntity();
 
+    /**
+     * Unique per screen. Lowercase, so it can go in a texture id
+     */
+    String getScreenId();
+
     Level getTvLevel();
 
     int getPlaybackTicks();

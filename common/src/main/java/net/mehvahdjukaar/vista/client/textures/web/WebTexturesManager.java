@@ -13,7 +13,6 @@ import net.mehvahdjukaar.vista.client.web.UrlUtils;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
 import net.mehvahdjukaar.vista.integration.watermedia.WatermediaSession;
-import net.minecraft.core.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
 import java.net.URI;
@@ -63,7 +62,7 @@ public class WebTexturesManager {
     private static final AtomicInteger TEXTURE_ID_COUNTER = new AtomicInteger();
 
     //one texture per screen
-    public static IWebTexture getTexture(URI uri, BlockPos tvPos, Vec2i screenSize) {
+    public static IWebTexture getTexture(URI uri, String screenId, Vec2i screenSize) {
         IMediaSession session = SESSION_CACHE.asMap()
                 .computeIfAbsent(new SessionKey(uri, screenSize.x(), screenSize.y()), key -> {
                     int imageW = ClientConfigs.WEB_RESOLUTION_SCALE.get() * screenSize.x();
@@ -71,7 +70,7 @@ public class WebTexturesManager {
                     return createMediaSession(uri, imageW, imageH);
                 });
 
-        TextureKey textureKey = new TextureKey(uri, tvPos.immutable(), screenSize.x(), screenSize.y());
+        TextureKey textureKey = new TextureKey(uri, screenId, screenSize.x(), screenSize.y());
         IWebTexture wt = TEXTURE_CACHE.asMap()
                 .computeIfAbsent(textureKey, key -> {
                     IWebTexture texture = session.createTextureView(VistaMod.res("web_feed/" + TEXTURE_ID_COUNTER.incrementAndGet()));
@@ -85,9 +84,9 @@ public class WebTexturesManager {
     }
 
     @Nullable
-    public static IWebTexture getTextureIfPresent(URI uri, BlockPos tvPos, Vec2i screenSize) {
+    public static IWebTexture getTextureIfPresent(URI uri, String screenId, Vec2i screenSize) {
         SESSION_CACHE.getIfPresent(new SessionKey(uri, screenSize.x(), screenSize.y())); //keeps session from expiring
-        return TEXTURE_CACHE.getIfPresent(new TextureKey(uri, tvPos, screenSize.x(), screenSize.y()));
+        return TEXTURE_CACHE.getIfPresent(new TextureKey(uri, screenId, screenSize.x(), screenSize.y()));
     }
 
     public static void tick() {
@@ -141,6 +140,6 @@ public class WebTexturesManager {
     private record SessionKey(URI uri, int width, int height) {
     }
 
-    private record TextureKey(URI uri, BlockPos tvPos, int width, int height) {
+    private record TextureKey(URI uri, String screenId, int width, int height) {
     }
 }

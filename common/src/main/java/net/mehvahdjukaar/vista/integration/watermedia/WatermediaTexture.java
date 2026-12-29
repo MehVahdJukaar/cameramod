@@ -2,7 +2,7 @@ package net.mehvahdjukaar.vista.integration.watermedia;
 
 import net.mehvahdjukaar.vista.client.textures.web.IWebTexture;
 import net.mehvahdjukaar.vista.client.web.MediaStatus;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -93,7 +93,7 @@ public class WatermediaTexture extends AbstractTexture implements IWebTexture {
     }
 
     @Override
-    public void updateAudio(TVBlockEntity tv, boolean playing) {
+    public void updateAudio(ITvAccess tv, boolean playing) {
         if (playing) {
             speakerPos = tv.getSpeakerSourcePos();
         }

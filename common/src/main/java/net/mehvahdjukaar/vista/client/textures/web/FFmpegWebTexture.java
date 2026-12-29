@@ -3,11 +3,11 @@ package net.mehvahdjukaar.vista.client.textures.web;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.TextureUtil;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.client.VistaClientPlatStuff;
 import net.mehvahdjukaar.vista.client.web.FFmpegMediaSession;
 import net.mehvahdjukaar.vista.client.web.MediaStatus;
 import net.mehvahdjukaar.vista.client.web.audio.TvSpeakerSoundInstance;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.sounds.SoundManager;
@@ -57,7 +57,7 @@ public class FFmpegWebTexture extends DynamicTexture implements IWebTexture {
     }
 
     @Override
-    public void updateAudio(TVBlockEntity tv, boolean playing) {
+    public void updateAudio(ITvAccess tv, boolean playing) {
         Vec3 centerPos = tv.getSpeakerSourcePos();
         double tvClock = tv.getPlaybackTicks() / 20.0;
         syncVideoClock(tvClock);

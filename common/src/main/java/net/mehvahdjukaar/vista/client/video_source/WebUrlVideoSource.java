@@ -11,7 +11,6 @@ import net.mehvahdjukaar.vista.client.textures.web.WebTexturesManager;
 import net.mehvahdjukaar.vista.client.web.MediaError;
 import net.mehvahdjukaar.vista.client.web.MediaStatus;
 import net.mehvahdjukaar.vista.client.web.UrlUtils;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -47,7 +46,7 @@ public class WebUrlVideoSource implements IVideoSource {
 
         ITvAccess tv = ctx.tv();
         int playbackTicks = tv.getPlaybackTicks();
-        IWebTexture texture = WebTexturesManager.getTexture(uri, tv.asBlockEntity().getBlockPos(), tv.getScreenPixelSize());
+        IWebTexture texture = WebTexturesManager.getTexture(uri, tv.getScreenId(), tv.getScreenPixelSize());
         MediaStatus state = texture.uploadFrameAtTime(playbackTicks, ctx.partialTick(), tv.isPaused());
         ScreenOverlay overlay = ScreenOverlay.NONE;
         if (state == MediaStatus.CLOSED) {
@@ -98,9 +97,9 @@ public class WebUrlVideoSource implements IVideoSource {
     public void updateAudio(ITvAccess tv, boolean playing) {
         if (uri == null) return;
         //only what the renderer already made, a tv that never drew must not start a download from here
-        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.asBlockEntity().getBlockPos(), tv.getScreenPixelSize());
+        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.getScreenId(), tv.getScreenPixelSize());
         boolean audible = playing && ClientConfigs.AUDIO_MODE.get().isOn(tv.hasSpeaker()) && !isSoundMuted();
-        if (texture != null) texture.updateAudio((TVBlockEntity) tv, audible);
+        if (texture != null) texture.updateAudio(tv, audible);
     }
 
     private static boolean isSoundMuted() {
@@ -111,7 +110,7 @@ public class WebUrlVideoSource implements IVideoSource {
     @Override
     public boolean isPlayingMusic(ITvAccess tv) {
         if (uri == null) return false;
-        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.asBlockEntity().getBlockPos(), tv.getScreenPixelSize());
+        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.getScreenId(), tv.getScreenPixelSize());
         return texture != null && texture.isPlayingLoudAudio();
     }
 

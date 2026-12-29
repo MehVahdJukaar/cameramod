@@ -168,6 +168,11 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     }
 
     @Override
+    public String getScreenId() {
+        return String.valueOf(worldPosition.asLong());
+    }
+
+    @Override
     public IntAnimationState getFadeAnimation() {
         return fadeAnimation;
     }

@@ -1,9 +1,9 @@
 package net.mehvahdjukaar.vista.client.textures.web;
 
+import net.mehvahdjukaar.vista.api.ITvAccess;
 import net.mehvahdjukaar.vista.client.web.IMediaSession;
 import net.mehvahdjukaar.vista.client.web.MediaError;
 import net.mehvahdjukaar.vista.client.web.MediaStatus;
-import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -36,7 +36,7 @@ public interface IWebTexture extends AutoCloseable {
     default void tick() {
     }
 
-    default void updateAudio(TVBlockEntity tv, boolean playing) {
+    default void updateAudio(ITvAccess tv, boolean playing) {
     }
 
     default boolean isPlayingLoudAudio() {
