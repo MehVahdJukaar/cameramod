@@ -19,6 +19,7 @@ import net.mehvahdjukaar.vista.client.video_source.IdleVideoSources;
 import net.mehvahdjukaar.vista.common.ScreenRect;
 import net.mehvahdjukaar.vista.common.cable.CableChannel;
 import net.mehvahdjukaar.vista.common.cable.CableNetwork;
+import net.mehvahdjukaar.vista.common.cable.CableSignal;
 import net.mehvahdjukaar.vista.common.cable.ICableConsumer;
 import net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager;
 import net.mehvahdjukaar.vista.common.mob_gaze.TVEndermanLook;
@@ -219,15 +220,18 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
     }
 
     @Override
-    public void setCableChannels(List<CableChannel> channels) {
-        if (channels.equals(cableChannels)) return;
-        this.cableChannels = List.copyOf(channels);
-        this.setChanged();
-    }
-
-    @Override
-    public void setChannelStrength(Map<UUID, Float> strength) {
+    public void setCableChannels(List<CableSignal> signals) {
+        List<CableChannel> channels = new ArrayList<>();
+        Map<UUID, Float> strength = new HashMap<>();
+        for (CableSignal s : signals) {
+            channels.add(s.channel());
+            strength.put(s.channel().id(), s.strength());
+        }
         this.channelStrength = strength;
+        if (!channels.equals(cableChannels)) {
+            this.cableChannels = channels;
+            this.setChanged();
+        }
         this.updateSignalNoise();
     }
 

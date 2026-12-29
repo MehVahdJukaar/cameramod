@@ -48,11 +48,9 @@ public class CableNetwork {
         }
 
         for (ICableConsumer r : receivers) {
-            Map<UUID, CableChannel> channels = new TreeMap<>();
-            Map<UUID, Float> strength = new HashMap<>();
-            if (collectReceiverInputs(level, r, networks, channels, strength)) {
-                r.setCableChannels(new ArrayList<>(channels.values()));
-                r.setChannelStrength(strength);
+            Map<UUID, CableSignal> signals = new TreeMap<>();
+            if (collectReceiverInputs(level, r, networks, signals)) {
+                r.setCableChannels(new ArrayList<>(signals.values()));
             }
         }
     }
@@ -76,8 +74,7 @@ public class CableNetwork {
 
     //false if some of it is unloaded. we keep the old channels then
     private static boolean collectReceiverInputs(ServerLevel level, ICableConsumer r, Map<BlockPos, Network> networks,
-                                                 Map<UUID, CableChannel> out, Map<UUID, Float> outStrength) {
-        List<CableChannel> found = new ArrayList<>();
+                                                 Map<UUID, CableSignal> out) {
         boolean complete = true;
         for (BlockPos tile : r.getPossibleCablePositions()) {
             for (Direction dir : Direction.values()) {
@@ -104,26 +101,26 @@ public class CableNetwork {
                     }
                     for (BlockPos p : network.devices()) {
                         if (getDevice(level, p, level.getBlockState(p)) instanceof ICableSource source) {
-                            int first = found.size();
-                            source.addChannels(found);
-                            for (CableChannel c : found.subList(first, found.size())) {
-                                outStrength.merge(c.id(), strength.getOrDefault(p, 1f), Math::max);
-                            }
+                            addSignals(source, strength.getOrDefault(p, 1f), out);
                         }
                     }
                 } else if (getDevice(level, side, state) instanceof ICableSource source) {
-                    int first = found.size();
-                    source.addChannels(found);
-                    for (CableChannel c : found.subList(first, found.size())) {
-                        outStrength.put(c.id(), 1f);
-                    }
+                    addSignals(source, 1, out);
                 }
             }
         }
-        for (CableChannel c : found) {
-            out.putIfAbsent(c.id(), c);
-        }
         return complete;
+    }
+
+    private static void addSignals(ICableSource source, float strength, Map<UUID, CableSignal> out) {
+        List<CableChannel> channels = new ArrayList<>();
+        source.addChannels(channels);
+        for (CableChannel c : channels) {
+            CableSignal old = out.get(c.id());
+            if (old == null || old.strength() < strength) {
+                out.put(c.id(), new CableSignal(c, strength));
+            }
+        }
     }
 
     private static Network getNetwork(ServerLevel level, BlockPos start, Map<BlockPos, Network> networks) {
