@@ -123,6 +123,7 @@ dependencies {
     modRuntimeOnly("maven.modrinth:simple-radio:L8SiUelt")
     modRuntimeOnly("maven.modrinth:simple-voice-chat:1xbK8gcD")
     modRuntimeOnly("maven.modrinth:lexiconfig:gwSEA3qm")
+    modRuntimeOnly("curse.maven:vista-head-1704103:8929133") // 1.0.1
 
     api("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")
     jarJar("dev.ryanhcode.sable-companion:sable-companion-common-1.21.1:[${sable_companion_version},)")

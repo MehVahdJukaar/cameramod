@@ -11,7 +11,9 @@ import org.joml.Quaternionf;
 
 public interface ReferenceFrame {
     //offset is from block center
-    Vec3 position(Vec3 offset, float partialTicks);
+    default Vec3 position(Vec3 offset, float partialTicks) {
+        return position(partialTicks).add(offset);
+    }
 
     default Vec3 position(float partialTicks) {
         return position(Vec3.ZERO, partialTicks);

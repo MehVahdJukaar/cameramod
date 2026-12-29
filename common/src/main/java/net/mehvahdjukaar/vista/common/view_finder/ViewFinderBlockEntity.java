@@ -28,7 +28,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.Mth;
 import net.minecraft.util.VisibleForDebug;
@@ -294,8 +293,7 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
 
     public static boolean isLens(ItemStack stack) {
         return stack.is(VistaMod.VIEW_FINDER_LENSES_TAG) ||
-                stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof StainedGlassPaneBlock ||
-                (CompatHandler.SUPPLEMENTARIES && stack.is(ItemTags.SKULLS));
+                stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof StainedGlassPaneBlock;
     }
 
     @Override

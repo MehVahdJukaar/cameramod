@@ -153,7 +153,8 @@ public class VistaMod {
     public final static RegSupplier<BlockEntityType<TVBlockEntity>> TV_TILE = RegHelper.registerBlockEntityType(
             res("television"), TVBlockEntity::new, TV);
 
-    public static final RegSupplier<Block> VIEWFINDER = RegHelper.registerBlockWithItem(res("viewfinder"),
+    //not a RegSupplier for vista head addon
+    public static final Supplier<Block> VIEWFINDER = RegHelper.registerBlockWithItem(res("viewfinder"),
             () -> new ViewFinderBlock(Block.Properties.of()
                     .strength(1.5f)
                     .isRedstoneConductor((blockState, blockGetter, blockPos) -> false)
@@ -384,7 +385,7 @@ public class VistaMod {
                 event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
             }
         }
-        if (CommonConfigs.BURNED_CASSETTE_ENABLED.get() && !CompatHandler.VISTA_AERO) {
+        if (CommonConfigs.BURNED_CASSETTE_ENABLED.get()) {
             if (CommonConfigs.isBurnedCassetteCraftable()) {
                 event.add(tools, BURNED_CASSETTE.get());
             } else if (event.getTab().hasAnyItems()) {
