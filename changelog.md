@@ -1,1 +1,5 @@
-- improved API, added method to react to all watched view finders & also one to see which chunks vista is force loading
+- minor fixes with far away tvs
+- improved sable compat with scaled sublevels
+- tvs also skip translucency sorting now, decent performance improvement at the cost of some fitelty
+- entities past render distance dont render in tvs and mirrors anymore
+- more compat with power mods
