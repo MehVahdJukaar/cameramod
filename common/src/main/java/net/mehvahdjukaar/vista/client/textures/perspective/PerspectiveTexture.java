@@ -1,6 +1,7 @@
 package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.moonlight.api.client.texture_renderer.RenderableDynamicTexture;
+import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.renderer.LevelRendererFrustumState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -26,6 +27,10 @@ public abstract class PerspectiveTexture extends RenderableDynamicTexture {
         gr.postEffect = null;
 
         gr.effectActive = false;
+    }
+
+    public VistaPass.Kind getPassKind() {
+        return VistaPass.Kind.OTHER;
     }
 
     public LevelRendererFrustumState getRendererState() {

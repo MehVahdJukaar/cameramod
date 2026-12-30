@@ -2,6 +2,7 @@ package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
 import net.mehvahdjukaar.vista.client.renderer.*;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
@@ -49,6 +50,11 @@ public class MirrorReflectionTexture extends PerspectiveTexture {
         super(resourceLocation, width, height, id);
         this.recursionDepth = recursionDepth;
         this.parentChain = List.copyOf(parentChain);
+    }
+
+    @Override
+    public VistaPass.Kind getPassKind() {
+        return VistaPass.Kind.MIRROR;
     }
 
     public int getRecursionDepth() {

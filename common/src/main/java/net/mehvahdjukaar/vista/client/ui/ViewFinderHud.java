@@ -3,6 +3,7 @@ package net.mehvahdjukaar.vista.client.ui;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.LensOverlayContext;
 import net.mehvahdjukaar.vista.api.client.ViewFinderLens;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
@@ -53,8 +54,8 @@ public class ViewFinderHud implements LayeredDraw.Layer {
 
             Camera camera = mc.gameRenderer.getMainCamera();
             ViewFinderLens lens = VistaClientApi.getLensFor(tile.getDisplayedItem());
-            lens.renderOverlay(graphics, tile, camera.getPosition(), camera.rotation(),
-                    mc.options.fov().get() * tile.getFOVModifier(), screenWidth, screenHeight, false);
+            lens.renderOverlay(graphics, new LensOverlayContext(tile, camera.getPosition(), camera.rotation(),
+                    mc.options.fov().get() * tile.getFOVModifier(), screenWidth, screenHeight, false));
 
             restoreOverlayRenderState();
         }

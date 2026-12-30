@@ -10,7 +10,9 @@ import net.mehvahdjukaar.moonlight.api.client.PostShadersHelper;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.api.VistaClientApi;
+import net.mehvahdjukaar.vista.api.client.LensOverlayContext;
 import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
+import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.SlidingWindowCounter;
 import net.mehvahdjukaar.vista.client.renderer.ScreenDebugText;
 import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
@@ -72,6 +74,11 @@ public class LiveFeedTexture extends PerspectiveTexture {
         //can cause flicker?
         //this too?
         this.recomputePostChain();
+    }
+
+    @Override
+    public VistaPass.Kind getPassKind() {
+        return VistaPass.Kind.FEED;
     }
 
     public void requestUpdate() {
@@ -220,8 +227,8 @@ public class LiveFeedTexture extends PerspectiveTexture {
         float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
         Vec3 eye = vf.getCameraEyePos(partialTicks);
         Quaternionf cameraRot = new Quaternionf(vf.getWorldOrientation(partialTicks)).rotateY(Mth.PI);
-        drawOnCanvas(target, graphics -> VistaClientApi.getLensFor(vf.getDisplayedItem()).renderOverlay(graphics, vf,
-                eye, cameraRot, vf.getFOV(), target.getWidth(), target.getHeight(), true));
+        LensOverlayContext ctx = new LensOverlayContext(vf, eye, cameraRot, vf.getFOV(), target.getWidth(), target.getHeight(), true);
+        drawOnCanvas(target, graphics -> VistaClientApi.getLensFor(vf.getDisplayedItem()).renderOverlay(graphics, ctx));
     }
 
     private static void drawText(LiveFeedTexture target, String text,

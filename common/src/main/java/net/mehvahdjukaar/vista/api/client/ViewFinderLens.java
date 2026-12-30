@@ -48,6 +48,14 @@ public class ViewFinderLens {
     /**
      * Draws over the picture
      */
+    public void renderOverlay(GuiGraphics graphics, LensOverlayContext ctx) {
+        renderOverlay(graphics, ctx.tile(), ctx.eye(), ctx.cameraRot(), ctx.fov(), ctx.width(), ctx.height(), ctx.onFeed());
+    }
+
+    /**
+     * Use above
+     */
+    @Deprecated(forRemoval = true)
     public void renderOverlay(GuiGraphics graphics, ViewFinderBlockEntity tile, Vec3 eye, Quaternionf cameraRot,
                               float fov, int width, int height, boolean onFeed) {
     }

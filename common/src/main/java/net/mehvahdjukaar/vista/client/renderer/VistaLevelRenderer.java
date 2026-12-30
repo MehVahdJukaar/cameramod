@@ -75,7 +75,7 @@ public class VistaLevelRenderer {
 
     public static boolean isRenderingCameraFeed() {
         RenderFrame top = RENDER_STACK.peek();
-        return top != null && !top.isMirror();
+        return top != null && top.pass.isFeed();
     }
 
     public static ViewFinderLens getActiveLens() {
@@ -238,8 +238,8 @@ public class VistaLevelRenderer {
         //mirrors keep the lens of whatever view they are seen from
         ViewFinderLens lens = owner instanceof ViewFinderBlockEntity vf ?
                 VistaClientApi.getLensFor(vf.getDisplayedItem()) : getActiveLens();
-        VistaPass pass = new VistaPass(text.getAssociatedUUID(), text.getRenderTarget(), owner,
-                RENDER_STACK.size(), text instanceof MirrorReflectionTexture, lens);
+        VistaPass pass = new VistaPass(text.getAssociatedUUID(), text.getRenderTarget(), owner, owner.getLevel(),
+                RENDER_STACK.size(), text.getPassKind(), lens);
 
         boolean[] rendered = {false};
         Runnable task = () -> rendered[0] = doRender(mc, pass, text, cameraSetup, fov,
@@ -259,7 +259,8 @@ public class VistaLevelRenderer {
                                     @Nullable Matrix4f customProjection,
                                     @Nullable Vec3 cameraBfsPosOverride,
                                     @Nullable Integer renderDistanceOverride) {
-        if (pass.owner().getLevel() != mc.level) return false;
+        //    if (pass.owner().getLevel() != mc.level) return false;
+        if (pass.level() != mc.level) return false;
         int depth = pass.stackDepth();
         boolean isOutermost = depth == 0;
 
@@ -632,12 +633,12 @@ public class VistaLevelRenderer {
             @Nullable Vec3 mirrorViewerEye,
             @Nullable Camera mirrorViewer
     ) {
-        private BlockEntity owner() {
-            return pass.owner();
+        private Object owner() {
+            return pass.viewOwner();
         }
 
         private boolean isMirror() {
-            return texture instanceof MirrorReflectionTexture;
+            return pass.isMirror();
         }
     }
 }

@@ -94,15 +94,16 @@ public class LevelRendererMixin implements ILevelRendererExt {
     private void vista$hideMirrorInvisibleEntities(Entity entity, double camX, double camY, double camZ,
                                                    float partialTick, PoseStack poseStack,
                                                    MultiBufferSource bufferSource, CallbackInfo ci) {
+        if (!VistaLevelRenderer.isRenderingVistaPass()) return;
+
         boolean mirror = VistaLevelRenderer.isRenderingMirrorReflection();
         boolean tv = VistaLevelRenderer.isRenderingCameraFeed();
-        if (!mirror && !tv) return;
 
         boolean hidden = (mirror && entity.getType().is(VistaMod.CANT_SEE_THROUGH_MIRROR))
                 || (tv && entity.getType().is(VistaMod.CANT_SEE_THROUGH_TV))
                 || vista$isPastRenderDistance(entity, camX, camY, camZ);
 
-        if (!hidden && entity instanceof LivingEntity living) {
+        if (!hidden && (mirror || tv) && entity instanceof LivingEntity living) {
             hidden = (CompatHandler.SUPERNATURAL && SupernaturalCompat.isVampire(living))
                     || (CompatHandler.VAMPIRISM && living instanceof Player player && VampirismCompat.isVampire(player));
         }
