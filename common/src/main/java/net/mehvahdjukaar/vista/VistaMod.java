@@ -388,13 +388,6 @@ public class VistaMod {
                 event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
             }
         }
-        if (CommonConfigs.BURNED_CASSETTE_ENABLED.get()) {
-            if (ownTab || CommonConfigs.isBurnedCassetteCraftable()) {
-                event.add(tools, BURNED_CASSETTE.get());
-            } else if (event.getParameters().hasPermissions()) {
-                event.add(CreativeModeTabs.OP_BLOCKS, BURNED_CASSETTE.get());
-            }
-        }
         if (CommonConfigs.isCrystallineEnabled()) {
             if (ownTab) event.add(MOD_TAB.getKey(), CRYSTALLINE.get());
             else {
@@ -419,6 +412,13 @@ public class VistaMod {
                 event.add(tools, stack);
             }
             if (!CompatHandler.VISTA_AERO) event.add(tools, HOLLOW_CASSETTE.get());
+        }
+        if (CommonConfigs.BURNED_CASSETTE_ENABLED.get()) {
+            if (ownTab || CommonConfigs.isBurnedCassetteCraftable()) {
+                event.add(tools, BURNED_CASSETTE.get());
+            } else if (event.getParameters().hasPermissions()) {
+                event.add(CreativeModeTabs.OP_BLOCKS, BURNED_CASSETTE.get());
+            }
         }
 
         CompatHandler.addItemsToTabs(event);
