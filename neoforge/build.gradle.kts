@@ -116,6 +116,8 @@ dependencies {
     modRuntimeOnly("maven.modrinth:irons-artifice:ulTMIOdu")
     modRuntimeOnly("maven.modrinth:irons-spells-n-spellbooks:Gzh2DpBL")
     modRuntimeOnly("maven.modrinth:irons-lib:26w23ufT")
+    modRuntimeOnly("maven.modrinth:create-teleporters:TuG81a9A") // 3.0.2
+    modRuntimeOnly("maven.modrinth:createvoidway:OOJGfTtO") // 0.2.2
     modRuntimeOnly("maven.modrinth:geckolib:Grwn5rUB")
     modRuntimeOnly("maven.modrinth:curios:yohfFbgD")
     modRuntimeOnly("maven.modrinth:playeranimator:HJZB6bmA")
