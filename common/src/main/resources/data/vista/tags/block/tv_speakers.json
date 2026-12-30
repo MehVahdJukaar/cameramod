@@ -9,6 +9,14 @@
     {
       "id": "simpleradio:speaker",
       "required": false
+    },
+    {
+      "id": "phonos:loudspeaker",
+      "required": false
+    },
+    {
+      "id": "phonos:radio_loudspeaker",
+      "required": false
     }
   ]
 }

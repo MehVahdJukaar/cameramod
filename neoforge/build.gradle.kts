@@ -123,6 +123,8 @@ dependencies {
     modRuntimeOnly("maven.modrinth:playeranimator:HJZB6bmA")
 
     modRuntimeOnly("maven.modrinth:simple-radio:L8SiUelt")
+    modRuntimeOnly("maven.modrinth:phonos-reforged:WJY9eL3g") // 1.0.8
+    modRuntimeOnly("maven.modrinth:forgified-fabric-api:C4eskNuR") // for phonos
     modRuntimeOnly("maven.modrinth:simple-voice-chat:1xbK8gcD")
     modRuntimeOnly("maven.modrinth:lexiconfig:gwSEA3qm")
     modRuntimeOnly("curse.maven:vista-head-1704103:8929133") // 1.0.1
