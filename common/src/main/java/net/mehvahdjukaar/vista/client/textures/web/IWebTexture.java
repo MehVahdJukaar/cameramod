@@ -43,6 +43,14 @@ public interface IWebTexture extends AutoCloseable {
         return false;
     }
 
+    default float getLoudness() {
+        if (isPlayingLoudAudio()) {
+            return 0.5f;
+        } else {
+            return 0;
+        }
+    }
+
     static double distanceToCamera(Vec3 pos) {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(pos);
     }

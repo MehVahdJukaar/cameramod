@@ -29,6 +29,17 @@ public interface IVideoSource {
         return false;
     }
 
+    /**
+     * Normalized
+     */
+    default float getLoudness(ITvAccess tv) {
+        if (isPlayingMusic(tv)) {
+            return 0.5f;
+        } else {
+            return 0;
+        }
+    }
+
     default ScreenFit getScreenFit() {
         return ScreenFit.FILL;
     }

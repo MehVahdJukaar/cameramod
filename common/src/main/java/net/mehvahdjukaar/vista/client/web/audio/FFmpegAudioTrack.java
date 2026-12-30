@@ -88,6 +88,20 @@ public class FFmpegAudioTrack {
         return cursor + destination.remaining();
     }
 
+    public synchronized float getLoudness(double seconds) {
+        int start = (int) secondsToBytes(seconds);
+        int end = Math.min(length, start + BYTES_PER_SECOND / 20);
+        if (start >= end) return 0;
+
+        double sum = 0;
+        for (int i = start; i < end - 1; i += 2) {
+            int s = (short) (pcm[i] & 0xff | pcm[i + 1] << 8);
+            sum += s * s;
+        }
+        double rms = Math.sqrt(sum / ((end - start) / 2f));
+        return (float) Math.min(1, rms / 8000);
+    }
+
     public void stopReceiving() {
         ServerSocket socketServer = server;
         if (socketServer != null) {

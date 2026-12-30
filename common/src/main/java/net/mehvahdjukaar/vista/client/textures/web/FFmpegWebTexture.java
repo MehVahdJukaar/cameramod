@@ -32,6 +32,7 @@ public class FFmpegWebTexture extends DynamicTexture implements IWebTexture {
     private TvSpeakerSoundInstance speakerSound;
     private double videoClockOffset = NOT_STARTED;
     private double audioClockOffset;
+    private double lastAudioSeconds;
 
     public FFmpegWebTexture(ResourceLocation textureLocation, FFmpegMediaSession session, int width, int height) {
         super(width, height, false);
@@ -73,6 +74,7 @@ public class FFmpegWebTexture extends DynamicTexture implements IWebTexture {
         if (loopSeconds > 0) {
             audioSeconds %= loopSeconds;
         }
+        lastAudioSeconds = audioSeconds;
 
         SoundManager soundManager = Minecraft.getInstance().getSoundManager();
         if (speakerSound != null && soundManager.isActive(speakerSound)) {
@@ -101,6 +103,12 @@ public class FFmpegWebTexture extends DynamicTexture implements IWebTexture {
     @Override
     public boolean isPlayingLoudAudio() {
         return speakerSound != null && speakerSound.isLoud();
+    }
+
+    @Override
+    public float getLoudness() {
+        if (speakerSound==null) return 0;
+        return session.getAudioTrack().getLoudness(lastAudioSeconds);
     }
 
     @Override

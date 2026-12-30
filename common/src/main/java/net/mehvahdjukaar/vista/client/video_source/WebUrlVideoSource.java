@@ -114,6 +114,16 @@ public class WebUrlVideoSource implements IVideoSource {
         return texture != null && texture.isPlayingLoudAudio();
     }
 
+    @Override
+    public float getLoudness(ITvAccess tv) {
+        if (uri == null) return 0;
+        IWebTexture texture = WebTexturesManager.getTextureIfPresent(uri, tv.getScreenId(), tv.getScreenPixelSize());
+        if (texture == null) {
+            return 0;
+        }
+        return texture.getLoudness();
+    }
+
     @Nullable
     private static ResourceLocation errorScreen(MediaError error) {
         return switch (error) {
