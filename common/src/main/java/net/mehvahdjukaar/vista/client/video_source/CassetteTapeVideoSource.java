@@ -49,7 +49,7 @@ public class CassetteTapeVideoSource implements IVideoSource {
         if (isPlayingMusic(tv)) {
             return 0.6f;
         }
-        return 0.2f;
+        return 0;
     }
 
     @Override
