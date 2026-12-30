@@ -12,6 +12,16 @@ import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 //maps in tapes arent ticked by vanilla so the client never gets their data
 public class PictureTapeMaps {
 
+    public static void sendFrameMaps(ServerPlayer player, PictureTapeContent pictures, int frame) {
+        ItemStack current = pictures.getPicture(frame);
+        ItemStack next = pictures.getPicture((frame + 1) % pictures.size());
+        sendMapData(player, current);
+        if (next != current) {
+            //so ready when we switch
+            sendMapData(player, next);
+        }
+    }
+
     public static void sendMapData(ServerPlayer player, ItemStack mapStack) {
         if (!mapStack.is(Items.FILLED_MAP)) return;
         MapId mapId = mapStack.get(DataComponents.MAP_ID);

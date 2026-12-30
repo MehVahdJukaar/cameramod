@@ -162,6 +162,14 @@ public class TvScreenVertexConsumers {
                 && ClientConfigs.SCREEN_EFFECTS.get();
     }
 
+    //plain render type z fights with the block
+    public static float getScreenZOffset() {
+        if (hasSfx()) {
+            return 0;
+        }
+        return -0.005f;
+    }
+
 
     private static final VertexConsumer EMPTY_VC = new VertexConsumer() {
         @Override

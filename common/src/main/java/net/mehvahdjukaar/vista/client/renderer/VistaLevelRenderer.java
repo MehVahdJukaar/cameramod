@@ -63,6 +63,11 @@ public class VistaLevelRenderer {
         return isRenderingVistaPass() || VistaClientApi.isOtherModRenderingExtraView();
     }
 
+    public static boolean isRenderingShadows() {
+        if (CompatHandler.IRIS && IrisCompat.isRenderingShadowPass()) return true;
+        return ProjectorShadowMapRenderer.isRenderingShadowmap();
+    }
+
     public static boolean isRenderingMirrorReflection() {
         RenderFrame top = RENDER_STACK.peek();
         return top != null && top.isMirror();

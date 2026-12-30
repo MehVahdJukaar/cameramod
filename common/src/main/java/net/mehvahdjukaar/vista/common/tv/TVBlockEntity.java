@@ -715,14 +715,9 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         int frame = (videoPlaybackTicks / speed) % count;
         if (frame == lastSentMapFrame) return;
         lastSentMapFrame = frame;
-
-        List<ItemStack> pics = pictures.pictures().toList();
-        ItemStack current = pics.get(frame);
-        ItemStack next = pics.get((frame + 1) % count);
         for (ServerPlayer sp : serverLevel.players()) {
             if (sp.blockPosition().distSqr(pos) > 96 * 96) continue;
-            PictureTapeMaps.sendMapData(sp, current);
-            if (next != current) PictureTapeMaps.sendMapData(sp, next);
+            PictureTapeMaps.sendFrameMaps(sp, pictures, frame);
         }
     }
 

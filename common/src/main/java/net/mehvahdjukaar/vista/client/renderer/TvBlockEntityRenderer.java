@@ -18,8 +18,6 @@ import net.mehvahdjukaar.vista.common.tv.TVBlock;
 import net.mehvahdjukaar.vista.common.tv.TVBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.configs.CommonConfigs;
-import net.mehvahdjukaar.vista.integration.CompatHandler;
-import net.mehvahdjukaar.vista.integration.iris.IrisCompat;
 import net.mehvahdjukaar.vista.integration.refurbished_furniture.RefurbishedFurnitureCompat;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -75,8 +73,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
 
     @Override
     public void render(TVBlockEntity blockEntity, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
-        if (CompatHandler.IRIS && IrisCompat.isRenderingShadowPass()) return;
-        if (ProjectorShadowMapRenderer.isRenderingShadowmap()) return;
+        if (VistaLevelRenderer.isRenderingShadows()) return;
 
         // node and wires show regardless of the screen being on
         if (CommonConfigs.isTvElectricityEnabled()) {
@@ -109,7 +106,7 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
         poseStack.pushPose();
         poseStack.translate(0.5, 0.5, 0.5);
         poseStack.mulPose(Axis.YP.rotationDegrees(180 - yaw));
-        float screenZ = TvScreenVertexConsumers.hasSfx() ? -0.5f : -0.505f;
+        float screenZ = -0.5f + TvScreenVertexConsumers.getScreenZOffset();
         poseStack.translate(-screenCenter.x, screenCenter.y, screenZ);
 
         Vec2i pixelEffectRes = ClientConfigs.SCALE_PIXELS.get() ? screenSize : TVBlockEntity.MIN_SCREEN_PIXEL_SIZE_VEC;
@@ -128,10 +125,6 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
 
         ScreenFit.Bounds fit = videoSource.getScreenFit()
                 .computeBounds(screenSize.x() / (float) screenSize.y());
-        float uInset = (1 - fit.uScale()) / 2f;
-        float vInset = (1 - fit.vScale()) / 2f;
-        quadW *= fit.quadScaleX();
-        quadH *= fit.quadScaleY();
 
         if (!seenFromBehind) {
             VertexConsumer vc = videoSource
@@ -143,12 +136,11 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
             int skyBrightness = level.getBrightness(LightLayer.SKY, blockEntity.getBlockPos().relative(dir));
             light = LightTexture.pack(15, skyBrightness);
 
-            addQuad(vc, poseStack, -quadW, -quadH, quadW, quadH,
-                    uInset, vInset, 1 - uInset, 1 - vInset, light);
+            addScreenQuad(vc, poseStack, fit, quadW, quadH, light);
         }
 
         if (glow > 0) {
-            renderScreenGlow(quadW, quadH, glow, poseStack, buffer);
+            renderScreenGlow(quadW * fit.quadScaleX(), quadH * fit.quadScaleY(), glow, poseStack, buffer);
         }
 
         if (ClientConfigs.rendersDebug() && videoSource instanceof BroadcastVideoSource broadcast) {
@@ -172,6 +164,15 @@ public class TvBlockEntityRenderer implements BlockEntityRenderer<TVBlockEntity>
                 new Vec3(w + spread, h + spread, -depth), new Vec3(-w - spread, h + spread, -depth)
         };
         ProjectorBlockEntityRenderer.renderLightFrustum(near, end, 0xEEF3FF, strength, poseStack, buffer);
+    }
+
+    public static void addScreenQuad(VertexConsumer builder, PoseStack poseStack, ScreenFit.Bounds fit,
+                                     float w, float h, int light) {
+        w *= fit.quadScaleX();
+        h *= fit.quadScaleY();
+        float u = (1 - fit.uScale()) / 2f;
+        float v = (1 - fit.vScale()) / 2f;
+        addQuad(builder, poseStack, -w, -h, w, h, u, v, 1 - u, 1 - v, light);
     }
 
     public static void addQuad(VertexConsumer builder, PoseStack poseStack,
