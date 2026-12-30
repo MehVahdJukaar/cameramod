@@ -134,7 +134,7 @@ public class VistaMod {
             RegHelper.registerWorldSavedData(res("viewfinder_connection"), BroadcastManager::create,
                     () -> BroadcastManager.CODEC, () -> BroadcastManager.STREAM_CODEC, false);
 
-    public static final ResourceLocation CINEMA_ADVANCEMENT = res("absolute_cinema");
+    public static final ResourceLocation CINEMA_ADVANCEMENT = res("husbandry/absolute_cinema");
 
     @Nullable
     public static final RegSupplier<CreativeModeTab> MOD_TAB = !CompatHandler.VISTA_AERO ? null :

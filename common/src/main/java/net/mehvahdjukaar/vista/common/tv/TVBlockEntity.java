@@ -438,13 +438,17 @@ public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, IT
         //plain clicks change channel here so sneaking has to eject
         //TODO: remove config and streamline all
         boolean pauseClick = !manyChannels && (player.isSecondaryUseActive() != CommonConfigs.TV_SNEAK_TO_EJECT.get());
-        if (!isEmpty && pauseClick) {
+        if (isEmpty) {
+            //nothing to eject, sneaking always pauses
+            pauseClick = !signals.isEmpty() && player.isSecondaryUseActive();
+        }
+        if (pauseClick) {
             if (powered) {
                 this.paused = !this.paused;
                 this.setChanged();
                 return ItemInteractionResult.sidedSuccess(this.level.isClientSide);
             }
-            if (CommonConfigs.TV_SNEAK_TO_EJECT.get()) {
+            if (!isEmpty && CommonConfigs.TV_SNEAK_TO_EJECT.get()) {
                 return ItemInteractionResult.CONSUME;
             }
         }
