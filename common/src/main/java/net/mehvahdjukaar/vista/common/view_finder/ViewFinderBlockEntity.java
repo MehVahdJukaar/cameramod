@@ -135,7 +135,9 @@ public class ViewFinderBlockEntity extends ItemDisplayTile implements IOneUserIn
         if (tag.contains("adventure_mode")) {
             this.adventureModeOperation = AdventureModeOperation.fromName(tag.getString("adventure_mode"));
         }
-        if (level != null) this.ensureLinked(level, LevelBEBroadcastLocation.of(this));
+        if (level != null) {
+            this.ensureLinked(level, LevelBEBroadcastLocation.of(this));
+        }
 
         Quaternionf quat;
         //backwards compat
