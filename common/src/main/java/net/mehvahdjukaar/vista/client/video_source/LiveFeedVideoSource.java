@@ -33,6 +33,7 @@ public class LiveFeedVideoSource implements IVideoSource {
     private Vec2i lastScreenSize = Vec2i.ZERO;
     private ResourceLocation postShader = null;
     private final Map<ITvAccess, Long> soundCursorByTv = new WeakHashMap<>();
+    private final Map<ITvAccess, Float> loudnessByTv = new WeakHashMap<>();
 
     public LiveFeedVideoSource(ViewFinderBlockEntity viewFinder) {
         this.viewFinder = viewFinder;
@@ -53,8 +54,10 @@ public class LiveFeedVideoSource implements IVideoSource {
         //forgor the cursor so a tv that comes back doesnt replay old sounds
         if (!playing || !ClientConfigs.AUDIO_MODE.get().isOn(tv.hasSpeaker())) {
             soundCursorByTv.remove(tv);
+            loudnessByTv.remove(tv);
             return;
         }
+        loudnessByTv.computeIfPresent(tv, (t, f) -> f * 0.75f);
         ViewFinderSoundQueue queue = viewFinder.getSoundQueue();
         var cursor = soundCursorByTv.put(tv, queue.getAdded());
         Vec3 speakerPos = tv.getSpeakerSourcePos();
@@ -63,9 +66,17 @@ public class LiveFeedVideoSource implements IVideoSource {
         }
 
         float volumeScale = ClientConfigs.AUDIO_VOLUME.get().floatValue();
-        queue.forEachSince(cursor, s -> Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(
-                s.sound().value(), SoundSource.BLOCKS, s.volume() * volumeScale, s.pitch(),
-                RandomSource.create(s.seed()), speakerPos.x, speakerPos.y, speakerPos.z)));
+        queue.forEachSince(cursor, s -> {
+            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(
+                    s.sound().value(), SoundSource.BLOCKS, s.volume() * volumeScale, s.pitch(),
+                    RandomSource.create(s.seed()), speakerPos.x, speakerPos.y, speakerPos.z));
+            loudnessByTv.merge(tv, Math.min(1, s.volume()), Math::max);
+        });
+    }
+
+    @Override
+    public float getLoudness(ITvAccess tv) {
+        return loudnessByTv.getOrDefault(tv, 0F);
     }
 
     @Nullable

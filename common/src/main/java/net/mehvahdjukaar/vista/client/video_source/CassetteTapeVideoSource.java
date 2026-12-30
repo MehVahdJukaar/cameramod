@@ -45,6 +45,14 @@ public class CassetteTapeVideoSource implements IVideoSource {
     }
 
     @Override
+    public float getLoudness(ITvAccess tv) {
+        if (isPlayingMusic(tv)) {
+            return 0.6f;
+        }
+        return 0.2f;
+    }
+
+    @Override
     public @NotNull VertexConsumer getScreenVertexConsumer(TvScreenContext ctx) {
         return ctx.getAnimation(tape.value().assetId());
     }

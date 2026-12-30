@@ -381,17 +381,17 @@ public class VistaMod {
         if (CommonConfigs.isMirrorEnabled()) {
             event.add(functional, MIRROR.get());
         }
-        if (CommonConfigs.isWaveGateCraftable()) {
-            event.add(redstone, WAVE_GATE.get());
-        } else {
-            if (event.getTab().hasAnyItems()) {
+        if (CommonConfigs.isWaveGateOn()) {
+            if (ownTab || CommonConfigs.isWaveGateCraftable()) {
+                event.add(redstone, WAVE_GATE.get());
+            } else if (event.getParameters().hasPermissions()) {
                 event.add(CreativeModeTabs.OP_BLOCKS, WAVE_GATE.get());
             }
         }
         if (CommonConfigs.BURNED_CASSETTE_ENABLED.get()) {
-            if (CommonConfigs.isBurnedCassetteCraftable()) {
+            if (ownTab || CommonConfigs.isBurnedCassetteCraftable()) {
                 event.add(tools, BURNED_CASSETTE.get());
-            } else if (event.getTab().hasAnyItems()) {
+            } else if (event.getParameters().hasPermissions()) {
                 event.add(CreativeModeTabs.OP_BLOCKS, BURNED_CASSETTE.get());
             }
         }

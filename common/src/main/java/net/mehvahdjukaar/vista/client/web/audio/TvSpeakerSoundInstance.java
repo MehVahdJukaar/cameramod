@@ -12,13 +12,11 @@ import org.lwjgl.BufferUtils;
 
 import javax.sound.sampled.AudioFormat;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.ShortBuffer;
 
 public class TvSpeakerSoundInstance extends AbstractTickableSoundInstance implements AudioStream {
 
     //sort of arbitrary
-    private static final double LOUD_RMS = 500;
+    private static final double LOUD_RMS = 50;
     //engine reads roughly a second at a time so this has to outlast one read
     private static final long LOUD_HOLD_MILLIS = 3000;
 
@@ -65,22 +63,10 @@ public class TvSpeakerSoundInstance extends AbstractTickableSoundInstance implem
     public ByteBuffer read(int size) {
         ByteBuffer buffer = BufferUtils.createByteBuffer(size);
         cursor = track.readInto(cursor, buffer);
-        if (rootMeanSquared(buffer) > LOUD_RMS) {
+        if (FFmpegAudioTrack.rootMeanSquared(buffer) > LOUD_RMS) {
             lastLoudMillis = Util.getMillis();
         }
         return buffer;
-    }
-
-    private static double rootMeanSquared(ByteBuffer buffer) {
-        ShortBuffer samples = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
-        int count = samples.remaining();
-        if (count == 0) return 0;
-        double sum = 0;
-        for (int i = 0; i < count; i++) {
-            short s = samples.get(i);
-            sum += s * s;
-        }
-        return Math.sqrt(sum / count);
     }
 
     @Override

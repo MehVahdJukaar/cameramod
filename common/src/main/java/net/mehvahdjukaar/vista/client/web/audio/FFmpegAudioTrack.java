@@ -9,6 +9,8 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.ShortBuffer;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -93,13 +95,21 @@ public class FFmpegAudioTrack {
         int end = Math.min(length, start + BYTES_PER_SECOND / 20);
         if (start >= end) return 0;
 
+        double rms = rootMeanSquared(ByteBuffer.wrap(pcm, start, end - start));
+        float loudMusicRms = 3000; //random
+        return (float) Math.min(1, rms / loudMusicRms);
+    }
+
+    public static double rootMeanSquared(ByteBuffer buffer) {
+        ShortBuffer samples = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer();
+        int count = samples.remaining();
+        if (count == 0) return 0;
         double sum = 0;
-        for (int i = start; i < end - 1; i += 2) {
-            int s = (short) (pcm[i] & 0xff | pcm[i + 1] << 8);
+        for (int i = 0; i < count; i++) {
+            short s = samples.get(i);
             sum += s * s;
         }
-        double rms = Math.sqrt(sum / ((end - start) / 2f));
-        return (float) Math.min(1, rms / 8000);
+        return Math.sqrt(sum / count);
     }
 
     public void stopReceiving() {

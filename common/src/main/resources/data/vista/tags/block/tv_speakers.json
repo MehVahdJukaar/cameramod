@@ -5,6 +5,10 @@
     {
       "id": "supplementaries:speaker_block",
       "required": false
+    },
+    {
+      "id": "simpleradio:speaker",
+      "required": false
     }
   ]
 }

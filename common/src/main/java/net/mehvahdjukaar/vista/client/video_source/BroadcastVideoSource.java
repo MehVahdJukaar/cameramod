@@ -50,6 +50,12 @@ public class BroadcastVideoSource implements IVideoSource {
         return lastSource != null && lastSource.isPlayingMusic(tv);
     }
 
+    @Override
+    public float getLoudness(ITvAccess tv) {
+        if (lastSource == null) return 0;
+        return lastSource.getLoudness(tv);
+    }
+
     @Nullable
     private IVideoSource getBroadcastContent() {
         Level level = Minecraft.getInstance().level;
