@@ -1,5 +1,4 @@
-- minor fixes with far away tvs
-- improved sable compat with scaled sublevels
-- tvs also skip translucency sorting now, decent performance improvement at the cost of some fitelty
-- entities past render distance dont render in tvs and mirrors anymore
-- more compat with power mods
+- burned cassettes are now enabled by default
+- simple radio and phonos speakers now work as tv speakers
+- added more API stuff, specially related to sound
+- misc fixes

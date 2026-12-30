@@ -12,6 +12,8 @@ import java.util.UUID;
  * One offscreen level render of a view finder feed or a mirror reflection.
  * Mirrors get the lens of the view they are seen from
  * Owner is usually a block entity
+ * <p>
+ * Do not instantiate this, constructor is internal
  */
 public record VistaPass(UUID id, RenderTarget canvas, Object viewOwner, Level level, int stackDepth, Kind kind,
                         ViewFinderLens lens) {
