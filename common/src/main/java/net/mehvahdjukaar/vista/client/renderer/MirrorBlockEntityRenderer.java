@@ -10,7 +10,7 @@ import net.mehvahdjukaar.moonlight.api.integration.SableCompat;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
 import net.mehvahdjukaar.vista.client.VistaRenderTypes;
-import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
+import net.mehvahdjukaar.vista.client.textures.perspective.MirrorViewTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.MirrorTextureManager;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
@@ -26,10 +26,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-import java.util.UUID;
 
 public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBlockEntity> {
 
@@ -89,54 +85,22 @@ public class MirrorBlockEntityRenderer implements BlockEntityRenderer<MirrorBloc
             return;
         }
 
+        Vec3 eye = eyeLocal;
         // depth > 0 means we're inside another mirror's reflection
-        int depth = VistaLevelRenderer.getChildMirrorDepth();
-        MirrorReflectionTexture text;
-
-        if (depth == 0) {
-            Vec2i screenSize = blockEntity.getScreenPixelSize();
-            Vec3 eye = mainCamera.getPosition().add(VistaLevelRenderer.getMainBobEyeOffset());
+        if (VistaLevelRenderer.getChildMirrorDepth() == 0) {
+            eye = mainCamera.getPosition().add(VistaLevelRenderer.getMainBobEyeOffset());
             eye = SableCompat.projectIntoSubLevel(blockEntity, eye, partialTick);
-            int texLod = MirrorTextureManager.distanceLod(lod);
-            text = MirrorTextureManager.getMirrorTexture(blockEntity, screenSize, eye, texLod);
-        } else {
-            text = resolveNestedTexture(blockEntity, eyeLocal, depth);
         }
+        MirrorViewTexture text = MirrorTextureManager.resolveTexture(blockEntity, blockEntity.getId(),
+                blockEntity.getScreenPixelSize(), eye, MirrorViewTexture::new);
 
         if (text == null) return;
 
         drawMirrorFace(blockEntity, dir, poseStack, buffer, text, recession);
     }
 
-    @Nullable
-    private MirrorReflectionTexture resolveNestedTexture(MirrorBlockEntity blockEntity,
-                                                          Vec3 eye, int depth) {
-        ClientConfigs.MirrorRecursionMode mode = ClientConfigs.MIRROR_RECURSION_MODE.get();
-        Vec2i screenSize = blockEntity.getScreenPixelSize();
-        switch (mode) {
-            case OFF:
-                return null;
-            case SHARED: {
-                int sharedLod = MirrorTextureManager.distanceLod(blockEntity);
-                MirrorReflectionTexture shared =
-                        MirrorTextureManager.getMirrorTexture(blockEntity.getId(), screenSize, sharedLod);
-                if (shared != null && shared.hasRenderedOnce()) return shared;
-                return MirrorTextureManager.getMirrorTexture(blockEntity, screenSize, eye, sharedLod);
-            }
-            case RECURSIVE: {
-                int maxDepth = ClientConfigs.MIRROR_MAX_RECURSION_DEPTH.get();
-                if (depth > maxDepth) return null;
-                List<UUID> chain = VistaLevelRenderer.getCurrentMirrorChain();
-                return MirrorTextureManager.getMirrorTextureForChain(
-                        blockEntity, screenSize, eye, depth, chain);
-            }
-            default:
-                return null;
-        }
-    }
-
     private void drawMirrorFace(MirrorBlockEntity blockEntity, Direction dir, PoseStack poseStack,
-                                MultiBufferSource buffer, MirrorReflectionTexture text,
+                                MultiBufferSource buffer, MirrorViewTexture text,
                                 double recession) {
         Vec2i connection = blockEntity.getConnectedCount();
         float w = connection.x();

@@ -34,6 +34,6 @@ public record VistaPass(UUID id, RenderTarget canvas, Object viewOwner, Level le
 
     @ApiStatus.Internal
     public enum Kind {
-        FEED, MIRROR, OTHER
+        FEED, MIRROR, RIFT, OTHER
     }
 }

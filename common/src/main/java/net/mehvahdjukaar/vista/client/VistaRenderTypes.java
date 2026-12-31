@@ -10,7 +10,7 @@ import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.api.client.ScreenOverlay;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorBlockEntityRenderer;
 import net.mehvahdjukaar.vista.client.renderer.ProjectorShadowMapRenderer;
-import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
+import net.mehvahdjukaar.vista.client.textures.perspective.MirrorViewTexture;
 import net.mehvahdjukaar.vista.common.tv.IntAnimationState;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
@@ -127,7 +127,7 @@ public class VistaRenderTypes extends RenderType {
                             // default to fully faded so a missing texture never draws un-silvered
                             float fade = 1f;
                             var t = DynamicTextureRenderer.getTextureIfPresent(k.reflectionTexture);
-                            if (t instanceof MirrorReflectionTexture mrt) fade = mrt.getFadeProgress();
+                            if (t instanceof MirrorViewTexture mrt) fade = mrt.getFadeProgress();
                             setFloat(shader, "Fade", fade);
                             float distortion = (CompatHandler.SUPPLEMENTARIES && SuppCompat.isFunny()) ? 3.5f : 0.17f;
                             setFloat(shader, "Distortion", distortion);

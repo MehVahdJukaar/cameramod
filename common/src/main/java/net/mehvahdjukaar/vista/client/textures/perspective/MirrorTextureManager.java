@@ -6,11 +6,12 @@ import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.VistaMod;
 import net.mehvahdjukaar.vista.client.AdaptiveUpdateScheduler;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
-import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
+import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,7 +23,7 @@ import java.util.function.Supplier;
 
 public class MirrorTextureManager {
 
-    private static final Map<UUID, MirrorReflectionTexture> SHOWN_TEXTURES = new HashMap<>();
+    private static final Map<UUID, OffAxisViewTexture<?>> SHOWN_TEXTURES = new HashMap<>();
 
     @Nullable
     private static AdaptiveUpdateScheduler<ResourceLocation> scheduler;
@@ -65,7 +66,7 @@ public class MirrorTextureManager {
         return 2;
     }
 
-    public static int distanceLod(MirrorBlockEntity mirror) {
+    public static int distanceLod(BlockEntity mirror) {
         Camera camera = Minecraft.getInstance().gameRenderer.mainCamera;
         return distanceLod(LOD.at(camera, mirror.getBlockPos()));
     }
@@ -79,49 +80,74 @@ public class MirrorTextureManager {
     }
 
     @Nullable
-    public static MirrorReflectionTexture getMirrorTexture(UUID uuid, Vec2i screenSize, int lod) {
+    public static <T extends BlockEntity, V extends OffAxisViewTexture<T>> V resolveTexture(
+            T mirror, UUID id, Vec2i screenSize, Vec3 eye, Factory<V> factory) {
+        int depth = VistaLevelRenderer.getChildMirrorDepth();
+        if (depth == 0) {
+            return getMirrorTexture(mirror, id, screenSize, eye, distanceLod(LOD.at(mirror)), factory);
+        }
+
+        ClientConfigs.MirrorRecursionMode mode = ClientConfigs.MIRROR_RECURSION_MODE.get();
+        switch (mode) {
+            case OFF:
+                return null;
+            case SHARED: {
+                int sharedLod = distanceLod(mirror);
+                V shared = getMirrorTexture(id, screenSize, sharedLod, factory);
+                if (shared != null && shared.hasRenderedOnce()) return shared;
+                return getMirrorTexture(mirror, id, screenSize, eye, sharedLod, factory);
+            }
+            case RECURSIVE: {
+                int maxDepth = ClientConfigs.MIRROR_MAX_RECURSION_DEPTH.get();
+                if (depth > maxDepth) return null;
+                List<UUID> chain = VistaLevelRenderer.getCurrentMirrorChain();
+                return getMirrorTextureForChain(mirror, id, screenSize, eye, depth, chain, factory);
+            }
+            default:
+                return null;
+        }
+    }
+
+    @Nullable
+    private static <V extends OffAxisViewTexture<?>> V getMirrorTexture(UUID uuid, Vec2i screenSize, int lod, Factory<V> factory) {
         int w = scaledResolution(screenSize.x(), 0, lod);
         int h = scaledResolution(screenSize.y(), 0, lod);
         // size is part of the id, so crossing a LOD band just resolves to a different cached texture
         ResourceLocation textureId = VistaMod.res(
                 "mirror_" + uuid + "_" + w + "x" + h);
         return DynamicTextureRenderer.requestTexture(textureId, () ->
-                new MirrorReflectionTexture(textureId, w, h, uuid, 0, List.of()));
+                factory.create(textureId, w, h, uuid, 0, List.of()));
     }
 
     @Nullable
-    public static MirrorReflectionTexture getMirrorTextureForChain(UUID uuid, Vec2i screenSize,
-                                                                    int depth, List<UUID> parentChain) {
+    private static <T extends BlockEntity, V extends OffAxisViewTexture<T>> V getMirrorTexture(
+            T mirror, UUID uuid, Vec2i screenSize, Vec3 eye, int lod, Factory<V> factory) {
+        V texture = getMirrorTexture(uuid, screenSize, lod, factory);
+        if (texture == null) return null;
+        texture.requestReflection(mirror, eye);
+
+        OffAxisViewTexture<?> shown = SHOWN_TEXTURES.get(uuid);
+        if (shown != null && shown != texture && !shown.isClosed()) {
+            //lod just changed. the new one is empty or stale until it renders
+            if (texture.isOlderThan(shown)) return (V) shown;
+            texture.takeOverFade(shown);
+        }
+        if (!texture.hasRenderedOnce()) return null;
+
+        SHOWN_TEXTURES.put(uuid, texture);
+        return texture;
+    }
+
+    @Nullable
+    private static <T extends BlockEntity, V extends OffAxisViewTexture<T>> V getMirrorTextureForChain(
+            T mirror, UUID uuid, Vec2i screenSize, Vec3 eye, int depth, List<UUID> parentChain, Factory<V> factory) {
         int w = scaledResolution(screenSize.x(), depth, 0);
         int h = scaledResolution(screenSize.y(), depth, 0);
         String name = "mirror_chain_" + chainKey(uuid, parentChain) + "_" + w + "x" + h + "_d" + depth;
         ResourceLocation textureId = VistaMod.res(name);
         final List<UUID> capturedChain = List.copyOf(parentChain);
-        return DynamicTextureRenderer.requestTexture(textureId, () ->
-                new MirrorReflectionTexture(textureId, w, h, uuid, depth, capturedChain));
-    }
-    @Nullable
-    public static MirrorReflectionTexture getMirrorTexture(MirrorBlockEntity mirror, Vec2i screenSize, Vec3 eye, int lod) {
-        MirrorReflectionTexture texture = getMirrorTexture(mirror.getId(), screenSize, lod);
-        if (texture == null) return null;
-        texture.requestReflection(mirror, eye);
-
-        MirrorReflectionTexture shown = SHOWN_TEXTURES.get(mirror.getId());
-        if (shown != null && shown != texture && !shown.isClosed()) {
-            //lod just changed. the new one is empty or stale until it renders
-            if (texture.isOlderThan(shown)) return shown;
-            texture.takeOverFade(shown);
-        }
-        if (!texture.hasRenderedOnce()) return null;
-
-        SHOWN_TEXTURES.put(mirror.getId(), texture);
-        return texture;
-    }
-
-    @Nullable
-    public static MirrorReflectionTexture getMirrorTextureForChain(MirrorBlockEntity mirror, Vec2i screenSize,
-                                                                    Vec3 eye, int depth, List<UUID> parentChain) {
-        MirrorReflectionTexture texture = getMirrorTextureForChain(mirror.getId(), screenSize, depth, parentChain);
+        V texture = DynamicTextureRenderer.requestTexture(textureId, () ->
+                factory.create(textureId, w, h, uuid, depth, capturedChain));
         if (texture == null) return null;
         texture.requestReflection(mirror, eye);
         return texture.hasRenderedOnce() ? texture : null;
@@ -134,5 +160,9 @@ public class MirrorTextureManager {
     public static void clear() {
         SHOWN_TEXTURES.clear();
         resetScheduler();
+    }
+
+    public interface Factory<V> {
+        V create(ResourceLocation id, int width, int height, UUID uuid, int recursionDepth, List<UUID> parentChain);
     }
 }

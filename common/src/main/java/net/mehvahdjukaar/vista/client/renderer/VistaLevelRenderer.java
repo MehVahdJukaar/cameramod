@@ -10,9 +10,9 @@ import net.mehvahdjukaar.vista.api.client.ViewFinderLens;
 import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.ViewFinderController;
 import net.mehvahdjukaar.vista.client.VistaClientPlatStuff;
-import net.mehvahdjukaar.vista.client.textures.perspective.MirrorReflectionTexture;
+import net.mehvahdjukaar.vista.client.textures.perspective.MirrorViewTexture;
+import net.mehvahdjukaar.vista.client.textures.perspective.OffAxisViewTexture;
 import net.mehvahdjukaar.vista.client.textures.perspective.PerspectiveTexture;
-import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
 import net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.mehvahdjukaar.vista.integration.CompatHandler;
@@ -171,17 +171,17 @@ public class VistaLevelRenderer {
     public static int getChildMirrorDepth() {
         RenderFrame top = RENDER_STACK.peek();
         if (top == null) return 0;
-        if (top.texture instanceof MirrorReflectionTexture m) return m.getRecursionDepth() + 1;
+        if (top.texture instanceof OffAxisViewTexture<?> m) return m.getRecursionDepth() + 1;
         return 1;
     }
 
     public static List<UUID> getCurrentMirrorChain() {
         RenderFrame top = RENDER_STACK.peek();
-        if (top == null || !(top.texture instanceof MirrorReflectionTexture m)) return List.of();
+        if (top == null || !(top.texture instanceof OffAxisViewTexture<?> m)) return List.of();
         List<UUID> parents = m.getParentChain();
         List<UUID> chain = new ArrayList<>(parents.size() + 1);
         chain.addAll(parents);
-        chain.add(((MirrorBlockEntity) top.owner()).getId());
+        chain.add(m.getAssociatedUUID());
         return chain;
     }
 
@@ -287,7 +287,7 @@ public class VistaLevelRenderer {
 
         Vec3 mirrorViewerEye = null;
         Camera mirrorViewer = null;
-        if (text instanceof MirrorReflectionTexture mrt) {
+        if (text instanceof MirrorViewTexture mrt) {
             mirrorViewerEye = mrt.getMirrorViewerEye();
             mirrorViewer = mirrorViewerEye == null ? mainCamera : placeViewFinderViewer(mc.level, mirrorViewerEye);
         }
@@ -416,6 +416,15 @@ public class VistaLevelRenderer {
         gr.resetProjectionMatrix(oldProjectionMatrix);
     }
 
+    public static void initDummyCamera(Camera camera, Level level) {
+        camera.initialized = true;
+        camera.level = level;
+        if (camera.entity == null || camera.entity.level() != level) {
+            // camera.entity = Minecraft.getInstance().player;
+            camera.entity = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
+        }
+    }
+
     @SuppressWarnings("ConstantConditions")
     private static void setupSceneCamera(ViewFinderBlockEntity tile, Camera camera, float partialTicks) {
         Level level = tile.getLevel();
@@ -424,11 +433,7 @@ public class VistaLevelRenderer {
         float yaw = entityAngles.yaw();
         float pitch = entityAngles.pitch();
 
-        camera.initialized = true;
-        camera.level = level;
-        if (camera.entity == null) {
-            camera.entity = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
-        }
+        initDummyCamera(camera, level);
         Entity dummyCameraEntity = camera.getEntity();
         Vec3 pos = tile.getCameraEyePos(partialTicks);
         dummyCameraEntity.setPos(pos);
@@ -450,11 +455,7 @@ public class VistaLevelRenderer {
         }
         Camera camera = viewFinderViewer;
 
-        camera.initialized = true;
-        camera.level = level;
-        if (camera.entity == null || camera.entity.level() != level) {
-            camera.entity = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
-        }
+        initDummyCamera(camera, level);
         camera.entity.setPos(eye);
         camera.setPosition(eye);
         return camera;
