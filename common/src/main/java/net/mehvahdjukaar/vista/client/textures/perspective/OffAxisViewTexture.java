@@ -1,9 +1,9 @@
 package net.mehvahdjukaar.vista.client.textures.perspective;
 
 import net.mehvahdjukaar.vista.api.VistaClientApi;
-import net.mehvahdjukaar.vista.client.renderer.*;
-import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
-import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
+import net.mehvahdjukaar.vista.client.renderer.SceneCameraSetup;
+import net.mehvahdjukaar.vista.client.renderer.ScreenDebugText;
+import net.mehvahdjukaar.vista.client.renderer.VistaLevelRenderer;
 import net.mehvahdjukaar.vista.configs.ClientConfigs;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -86,6 +85,10 @@ public abstract class OffAxisViewTexture<T extends BlockEntity> extends Perspect
         return (int) Math.max(1, ClientConfigs.MIRROR_RENDER_DISTANCE.get() / divider);
     }
 
+    protected boolean isVisibleToPlayer(T mirror) {
+        return true;
+    }
+
     public void requestReflection(T mirror, Vec3 eye) {
         var scheduler = MirrorTextureManager.SCHEDULER.get();
         if (!hasRenderedOnce) {
@@ -99,7 +102,7 @@ public abstract class OffAxisViewTexture<T extends BlockEntity> extends Perspect
             if (isClosed()) return;
             boolean sameLevel = mirror.getLevel() == Minecraft.getInstance().level;
             if (sameLevel && !seenByOtherMod && hasRenderedOnce && recursionDepth == 0
-                    && !isVisibleToPlayer((MirrorBlockEntity) mirror)) return;
+                    && !isVisibleToPlayer(mirror)) return;
             mirrorViewerEye = viewFindereye;
             renderReflection(mirror, eye);
         };
@@ -110,13 +113,6 @@ public abstract class OffAxisViewTexture<T extends BlockEntity> extends Perspect
         } else {
             scheduler.requestUpdate(getTextureLocation(), render);
         }
-    }
-
-    private static boolean isVisibleToPlayer(MirrorBlockEntity mirror) {
-        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-        AABB box = MirrorBlockEntityRenderer.getMirrorBounds(mirror);
-
-        return !OcclusionChecker.isOccluded(mirror, box, mirror.getBlockState().getValue(MirrorBlock.FACING), pt);
     }
 
     public void renderReflection(T mirror, Vec3 eye) {

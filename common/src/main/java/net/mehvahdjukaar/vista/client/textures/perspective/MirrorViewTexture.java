@@ -3,11 +3,15 @@ package net.mehvahdjukaar.vista.client.textures.perspective;
 import net.mehvahdjukaar.moonlight.api.util.math.Vec2i;
 import net.mehvahdjukaar.vista.api.client.VistaPass;
 import net.mehvahdjukaar.vista.client.MirrorReflection;
+import net.mehvahdjukaar.vista.client.renderer.MirrorBlockEntityRenderer;
+import net.mehvahdjukaar.vista.client.renderer.OcclusionChecker;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlock;
 import net.mehvahdjukaar.vista.common.mirror.MirrorBlockEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +30,14 @@ public class MirrorViewTexture extends OffAxisViewTexture<MirrorBlockEntity> {
     @Override
     public VistaPass.Kind getPassKind() {
         return VistaPass.Kind.MIRROR;
+    }
+
+    @Override
+    protected boolean isVisibleToPlayer(MirrorBlockEntity mirror) {
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
+        AABB bb = MirrorBlockEntityRenderer.getMirrorBounds(mirror);
+
+        return !OcclusionChecker.isOccluded(mirror, bb, mirror.getBlockState().getValue(MirrorBlock.FACING), pt);
     }
 
     @Nullable
