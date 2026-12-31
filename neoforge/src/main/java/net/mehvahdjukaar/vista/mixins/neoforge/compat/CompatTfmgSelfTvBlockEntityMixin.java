@@ -65,7 +65,7 @@ public abstract class CompatTfmgSelfTvBlockEntityMixin extends BlockEntity imple
 
     @Override
     public float resistance() {
-        return  400f / vista$screens;
+        return (float) TVBlockEntity.TFMG_RESISTANCE / vista$screens;
     }
 
     @Override

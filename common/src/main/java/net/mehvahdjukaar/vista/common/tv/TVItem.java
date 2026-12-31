@@ -36,14 +36,14 @@ public class TVItem extends BlockItem {
             RefurbishedFurnitureCompatClient.addRequiresPowerTooltip(lines);
             return;
         }
-        MutableComponent power = Component.translatable("tooltip.vista.requires_power.power");
-        if (CommonConfigs.doesTvConsumeForgeEnergy()) {
-            power = Component.literal(CommonConfigs.TV_ENERGY_CONSUMPTION_RATE.get() + " FE/t");
-        }
+        boolean isTfmg = CommonConfigs.getPowerSource() == CommonConfigs.PowerSource.TFMG;
+        MutableComponent power = isTfmg ? Component.translatable("tooltip.vista.requires_power.tfmg", TVBlockEntity.TFMG_RESISTANCE) :
+                Component.literal(CommonConfigs.TV_ENERGY_CONSUMPTION_RATE.get() + " FE/t");
 
         if (CompatHandler.CREATE) {
-            //same as create STANDARD_CREATE palette
-            lines.add(Component.translatable("tooltip.vista.requires_power", power.withColor(0xF1DD79)).withColor(0xC9974C));
+            //same as create STANDARD_CREATE palette and tfmg multimeter uses for voltage
+            int highlight = isTfmg ? 0x4BBBCC : 0xF1DD79;
+            lines.add(Component.translatable("tooltip.vista.requires_power", power.withColor(highlight)).withColor(0xC9974C));
         } else {
             lines.add(Component.translatable("tooltip.vista.requires_power", power)
                     .withStyle(ChatFormatting.GRAY).withStyle(ChatFormatting.ITALIC));

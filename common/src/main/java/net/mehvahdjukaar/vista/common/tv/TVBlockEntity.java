@@ -64,6 +64,9 @@ import java.util.UUID;
 
 public class TVBlockEntity extends ItemDisplayTile implements ICableConsumer, ITvAccess {
 
+    //ohms, per screen. same as a tfmg light bulb
+    public static final int TFMG_RESISTANCE = 400;
+
     private static final UUID CASSETTE_CHANNEL = new UUID(0, 0);
     private static final UUID DISPLAY_LINK_CHANNEL = new UUID(0, 1);
     private static final int NOISE_STEPS = 16;

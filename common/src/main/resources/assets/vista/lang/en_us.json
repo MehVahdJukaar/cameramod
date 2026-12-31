@@ -16,7 +16,7 @@
   "block.vista.mirror": "Mirror Block",
   "tooltip.vista.cassette.tape": "Tape: %s",
   "tooltip.vista.requires_power": "Requires %s to work",
-  "tooltip.vista.requires_power.power": "power",
+  "tooltip.vista.requires_power.tfmg": "TFMG electricity (%sΩ)",
   "tooltip.vista.burned_cassette.burned": "Burned",
   "tooltip.vista.hollow_cassette.linked": "Linked to [%1$s, %2$s, %3$s]",
   "tooltip.vista.hollow_cassette.linked_unknown": "Linked to invalid location",
@@ -206,5 +206,7 @@
   "vista.configuration.projector.fancy_beam": "Fancy Beam",
   "vista.configuration.projector.fancy_beam.description": "Shader driven beam",
   "vista.configuration.projector.beam_strength": "Beam Strength",
-  "vista.configuration.projector.beam_strength.description": "Brightness of the beam"
+  "vista.configuration.projector.beam_strength.description": "Brightness of the beam",
+  "vista.configuration.performance.skip_translucency_sorting": "Skip Translucency Sorting",
+  "vista.configuration.performance.skip_translucency_sorting.description": "Don't sort translucent blocks for tv and mirrors. Faster, but overlapping translucent geometry can look wrong"
 }
