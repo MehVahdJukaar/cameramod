@@ -1,17 +1,16 @@
 package net.mehvahdjukaar.vista.mixins;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.mehvahdjukaar.vista.VistaModClient;
 import net.mehvahdjukaar.vista.client.chunk_tracking.IPinnableRenderSection;
 import net.mehvahdjukaar.vista.client.renderer.FeedSectionOcclusionGraph;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SectionOcclusionGraph;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.server.level.ChunkTrackingView;
-import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,13 +33,21 @@ public class SectionOcclusionGraphMixin {
                                            Operation<Boolean> original) {
         boolean visible = original.call(centerX, centerZ, viewDistance, x, z)
                 || VistaModClient.CLIENT_EXTRA_CHUNK_VIEW_DATA.containsChunk(x, z);
-        if (!visible || !((Object) this instanceof FeedSectionOcclusionGraph)) {
+        if (!visible || !((Object) this instanceof FeedSectionOcclusionGraph feed)) {
             return visible;
         }
 
-        //feed renderdistance is in blocks and by itself only moves the fog. discard everything past it
-        int feedChunks = Mth.ceil(Minecraft.getInstance().gameRenderer.getRenderDistance() / 16f) + 1;
-        return ChunkTrackingView.isInViewDistance(centerX, centerZ, feedChunks, x, z);
+        return ChunkTrackingView.isInViewDistance(centerX, centerZ, feed.getOwnViewDistance(), x, z);
+    }
+
+    @ModifyExpressionValue(method = "getRelativeFrom",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ViewArea;getViewDistance()I"))
+    private int vista$useOurOwnDist(int original) {
+        if ((Object) this instanceof FeedSectionOcclusionGraph feed) {
+            //prevents reading it live. use the feed own distance
+            return Math.min(original, feed.getOwnViewDistance());
+        }
+        return original;
     }
 
     @SuppressWarnings("unchecked")

@@ -562,16 +562,12 @@ public class VistaLevelRenderer {
 
             RenderFrame currentFrame = RENDER_STACK.peek();
             Vec3 bfsOverride = currentFrame != null ? currentFrame.cameraBfsPosOverride : null;
-            Vec3 actualCamPos = null;
+            Vec3 searchStart = cameraPosition;
             if (bfsOverride != null) {
-                actualCamPos = camera.getPosition();
-                camera.setPosition(bfsOverride);
+                searchStart = bfsOverride;
             }
-            try {
-                graph.update(smartCulling, camera, frustum, lr.visibleSections);
-            } finally {
-                if (actualCamPos != null) camera.setPosition(actualCamPos);
-            }
+            int searchViewDist = Mth.ceil(minecraft.gameRenderer.getRenderDistance() / 16f) + 1;
+            ((FeedSectionOcclusionGraph) graph).updateFrom(searchStart, searchViewDist, smartCulling, frustum, lr.visibleSections);
 
             minecraft.getProfiler().pop();
 
