@@ -35,7 +35,7 @@ public class MirrorTextureManager {
                     .minUpdatesPerSecond(ClientConfigs.MIRROR_MIN_UPDATE_FPS.get())
                     .budgetMsPerFrame(ClientConfigs.MIRROR_THROTTLING_UPDATE_MS.get())
                     .evictUnseenAfterSeconds(5)
-                    .slowDownBelowFps(60)
+                    .slowDownBelowFps(55)
                     .build();
         }
         return scheduler;

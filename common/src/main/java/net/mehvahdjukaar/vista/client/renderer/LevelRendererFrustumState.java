@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 public class LevelRendererFrustumState {
 
-    private static final Set<LevelRendererFrustumState> MANAGED_STATES = new WeakHashSet<>();
+    private static final Set<LevelRendererFrustumState> FEED_STATES = new WeakHashSet<>();
     private static final Object STATES_LOCK = new Object();
     private static final AtomicReference<SectionOcclusionGraph> MC_OWN_GRAPH = new AtomicReference<>(null);
 
@@ -36,19 +36,22 @@ public class LevelRendererFrustumState {
     @Nullable
     //lazy initialized
     private volatile SectionOcclusionGraph sectionOcclusionGraph;
-    private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections = new ObjectArrayList<>(10000);
+    private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
 
     public LevelRendererFrustumState() {
         this(true);
     }
 
-    private LevelRendererFrustumState(boolean managed) {
-        if (managed) registerManagedState(this);
+    private LevelRendererFrustumState(boolean ownedByFeed) {
+        if (ownedByFeed) {
+            visibleSections = new ObjectArrayList<>();
+            registerFeedState(this);
+        }
     }
 
-    public static void invalidateManagedGraphs() {
+    public static void invalidateFeedGraphs() {
         synchronized (STATES_LOCK) {
-            for (LevelRendererFrustumState state : MANAGED_STATES) {
+            for (LevelRendererFrustumState state : FEED_STATES) {
                 SectionOcclusionGraph graph = state.getOcclusionGraph();
                 if (graph != null) graph.invalidate();
             }
@@ -59,21 +62,21 @@ public class LevelRendererFrustumState {
         lr.visibleSections.removeIf(s -> ((IPinnableRenderSection) s).vista$isPinned());
 
         synchronized (STATES_LOCK) {
-            for (LevelRendererFrustumState state : MANAGED_STATES) {
+            for (LevelRendererFrustumState state : FEED_STATES) {
                 state.removePinnedSections();
             }
         }
     }
 
-    public static void registerManagedState(LevelRendererFrustumState state) {
+    public static void registerFeedState(LevelRendererFrustumState state) {
         synchronized (STATES_LOCK) {
-            MANAGED_STATES.add(state);
+            FEED_STATES.add(state);
         }
     }
 
     public static void onLevelRendererAllChanged() {
         synchronized (STATES_LOCK) {
-            for (LevelRendererFrustumState state : MANAGED_STATES) {
+            for (LevelRendererFrustumState state : FEED_STATES) {
                 state.resetForLevelRendererReload();
             }
         }
@@ -84,10 +87,10 @@ public class LevelRendererFrustumState {
         MC_OWN_GRAPH.set(graph);
     }
 
-    public static void clearManaged() {
+    public static void clearFeedStates() {
         MC_OWN_GRAPH.set(null);
         synchronized (STATES_LOCK) {
-            MANAGED_STATES.clear();
+            FEED_STATES.clear();
         }
     }
 
@@ -105,7 +108,7 @@ public class LevelRendererFrustumState {
         if (CompatHandler.SODIUM) return;
         LevelRendererFrustumState[] snapshot;
         synchronized (STATES_LOCK) {
-            snapshot = MANAGED_STATES.toArray(new LevelRendererFrustumState[0]);
+            snapshot = FEED_STATES.toArray(new LevelRendererFrustumState[0]);
         }
         for (LevelRendererFrustumState state : snapshot) {
             SectionOcclusionGraph graph = state.getOcclusionGraph();

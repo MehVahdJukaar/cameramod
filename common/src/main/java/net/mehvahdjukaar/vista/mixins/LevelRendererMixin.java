@@ -60,7 +60,7 @@ public class LevelRendererMixin implements ILevelRendererExt {
         if (sectionOcclusionGraph != null) {
             sectionOcclusionGraph.invalidate();
         }
-        LevelRendererFrustumState.invalidateManagedGraphs();
+        LevelRendererFrustumState.invalidateFeedGraphs();
     }
 
     @ModifyReturnValue(method = "shouldShowEntityOutlines", at = @At(value = "RETURN"))

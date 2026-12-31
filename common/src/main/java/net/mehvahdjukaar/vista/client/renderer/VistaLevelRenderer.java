@@ -189,7 +189,7 @@ public class VistaLevelRenderer {
         DUMMY_CAMERA_POOL.clear();
         viewFinderViewer = null;
         LAST_OFF_AXIS_EYE.clear();
-        LevelRendererFrustumState.clearManaged();
+        LevelRendererFrustumState.clearFeedStates();
         RENDER_STACK.clear();
     }
 

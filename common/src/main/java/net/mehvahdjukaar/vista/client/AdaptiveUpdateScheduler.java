@@ -1,5 +1,6 @@
 package net.mehvahdjukaar.vista.client;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 
@@ -176,9 +177,10 @@ public class AdaptiveUpdateScheduler<ID> {
         averageUpdateMsPerFrame = (1.0 - averageUpdateAlpha) * averageUpdateMsPerFrame + averageUpdateAlpha * updateMsThisFrame;
         updateNanosThisFrame = 0L;
 
+        double budgetMs = budgetMsPerFrame * Mth.square(fpsGuardScale());
         double wantedBudgetThrottle = (averageUpdateMsPerFrame <= 0.0)
                 ? 1.0
-                : Mth.clamp(Math.max(budgetThrottle, 0.01) * budgetMsPerFrame / averageUpdateMsPerFrame, 0.01, 1.0);
+                : Mth.clamp(Math.max(budgetThrottle, 0.01) * budgetMs / averageUpdateMsPerFrame, 0.01, 1.0);
 
         double budgetThrottleAlpha = 1.0 - Math.exp(-lastFrameMs / budgetThrottleSmoothingMs);
         double smoothedBudgetThrottle = (1.0 - budgetThrottleAlpha) * budgetThrottle + budgetThrottleAlpha * wantedBudgetThrottle;
@@ -201,16 +203,21 @@ public class AdaptiveUpdateScheduler<ID> {
         }
     }
 
+    private double fpsGuardScale() {
+        if (!fpsGuardEnabled) return 1;
+        //somebody that caps game at 30 isn't lagging
+        double frameMs = Math.max(fpsGuardFrameMs, 1000.0 / Minecraft.getInstance().getWindow().getFramerateLimit());
+        return Mth.clamp(frameMs / fpsGuardAverageFrameMs, fpsGuardMinScale, 1.0);
+    }
+
     private double throttledUpdatesPerSecond() {
         double updatesPerSecond = Math.max(minUpdatesPerSecond, maxUpdatesPerSecond * budgetThrottle);
 
-        if (fpsGuardEnabled) {
-            double fpsGuardScale = Mth.clamp(
-                    fpsGuardFrameMs / Math.max(fpsGuardAverageFrameMs, fpsGuardFrameMs),
-                    0.0, 1.0
-            );
-            fpsGuardScale = Math.max(fpsGuardMinScale, fpsGuardScale);
-            updatesPerSecond = Math.max(minUpdatesPerSecond, updatesPerSecond * fpsGuardScale);
+        double scale = fpsGuardScale();
+        if (scale < 1) {
+            //without this 60 second at 30 fps would still be every frame
+            double currentFps = 1000.0 / fpsGuardAverageFrameMs;
+            updatesPerSecond = Math.max(minUpdatesPerSecond, Math.min(updatesPerSecond, currentFps) * scale);
         }
 
         return updatesPerSecond;
