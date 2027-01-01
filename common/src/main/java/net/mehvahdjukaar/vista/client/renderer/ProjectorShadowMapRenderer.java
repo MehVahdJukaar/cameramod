@@ -1,6 +1,8 @@
 package net.mehvahdjukaar.vista.client.renderer;
 
 import com.google.common.base.Suppliers;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -28,6 +30,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.opengl.GL11C;
@@ -35,6 +38,7 @@ import org.lwjgl.opengl.GL11C;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 
@@ -61,6 +65,11 @@ public class ProjectorShadowMapRenderer {
                                     .forEach(t -> map.put(t, new ByteBufferBuilder(t.bufferSize())))),
                     new ByteBufferBuilder(1536)));
     private static final Set<EntityType<?>> BROKEN_ENTITIES = new HashSet<>();
+
+    private static final Cache<PyramidGeometry, VertexBuffer> BLOCK_MESHES = CacheBuilder.newBuilder()
+            .expireAfterAccess(5, TimeUnit.SECONDS)
+            .<PyramidGeometry, VertexBuffer>removalListener(n -> n.getValue().close())
+            .build();
 
     private static RenderTarget frameBuff;
     //counter, this can overflow. good luck tho youd need 64 projectors.
@@ -166,6 +175,17 @@ public class ProjectorShadowMapRenderer {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
         RenderSystem.setShaderColor(1, 1, 1, 1);
+
+        VertexBuffer mesh = BLOCK_MESHES.asMap().computeIfAbsent(surface, s -> buildBlockMesh(s, level));
+        if (mesh != null) {
+            mesh.bind();
+            mesh.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), RenderSystem.getShader());
+            VertexBuffer.unbind();
+        }
+    }
+
+    @Nullable
+    private static VertexBuffer buildBlockMesh(PyramidGeometry surface, Level level) {
         BlockRenderDispatcher dispatcher = Minecraft.getInstance().getBlockRenderer();
 
 
@@ -183,9 +203,12 @@ public class ProjectorShadowMapRenderer {
             poseStack.popPose();
         }
         MeshData mesh = builder.build();
-        if (mesh != null) {
-            BufferUploader.drawWithShader(mesh);
-        }
+        if (mesh == null) return null;
+        VertexBuffer buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        buffer.bind();
+        buffer.upload(mesh);
+        VertexBuffer.unbind();
+        return buffer;
     }
 
     private static void drawEntitiesAndBE(PyramidGeometry surface, Level level, List<Entity> entities, float partialTick) {

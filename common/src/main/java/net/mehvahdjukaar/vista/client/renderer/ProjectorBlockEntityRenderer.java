@@ -84,6 +84,9 @@ public class ProjectorBlockEntityRenderer implements BlockEntityRenderer<Project
 
         PyramidGeometry p = tile.getProjection();
         if (p != null) {
+            if (!Minecraft.getInstance().levelRenderer.cullingFrustum.isVisible(p.getContainingBoundingBox())) {
+                return;
+            }
             //A shaderpack replaced our shader and we cant project with theirs
             if (VistaModClient.PROJECTOR_SHADER.get() == GameRenderer.getRendertypeEntityTranslucentEmissiveShader()) {
                 return;
