@@ -34,6 +34,9 @@ public class ViewFinderController {
             VistaMod.res("lenses"), 20
     );
 
+    private static final ClickTracker ATTACK_CLICK = new ClickTracker(1); //repeats every tick
+    private static final ClickTracker USE_CLICK = new ClickTracker(4); //repeats every 4 ticks
+
     @Nullable
     protected static ViewFinderBlockEntity viewFinder;
 
@@ -49,6 +52,8 @@ public class ViewFinderController {
     private static boolean snapToFinderRotation = false;
 
     private static int viewFinderZoom = 0;
+    private static boolean shiftHeldSinceStart = false;
+
 
     public static void startControlling(ViewFinderBlockEntity tile) {
         Minecraft mc = Minecraft.getInstance();
@@ -66,6 +71,9 @@ public class ViewFinderController {
         mc.getNarrator().sayNow(message);
 
         viewFinderZoom = tile.getZoomLevel();
+        //the click that got us here doesnt count
+        USE_CLICK.isNewClick();
+        shiftHeldSinceStart = true;
     }
 
     // only works if we are already controlling
@@ -150,8 +158,8 @@ public class ViewFinderController {
 
                 //make player face camera while maneuvering
                 LocalPlayer player = Minecraft.getInstance().player;
-                player.turn(Mth.wrapDegrees((lastCameraYaw + yawAdd) - player.yHeadRot),
-                        Mth.wrapDegrees((lastCameraPitch + pitchAdd) - player.getXRot()));
+                player.setYRot(player.getYRot() + (float) Mth.wrapDegrees((lastCameraYaw + yawAdd) - player.yHeadRot) * 0.15f);
+                player.setXRot(player.getXRot() + (float) Mth.wrapDegrees((lastCameraPitch + pitchAdd) - player.getXRot()) * 0.15f);
                 player.yHeadRotO = player.yHeadRot;
                 player.xRotO = player.getXRot();
             }
@@ -206,7 +214,7 @@ public class ViewFinderController {
     public static boolean onPlayerAttack() {
         if (!isActive()) return false;
         if (isAdventureViewOnly()) return true;
-        toggleLock();
+        if (ATTACK_CLICK.isNewClick()) toggleLock();
         return true;
     }
 
@@ -214,11 +222,20 @@ public class ViewFinderController {
     public static boolean onPlayerUse() {
         if (!isActive()) return false;
         if (isAdventureViewOnly()) return true;
-        toggleLock();
+        if (USE_CLICK.isNewClick()) {
+            toggleLock();
+        }
         return true;
     }
 
     public static void onInputUpdate(Input input) {
+        // controllers set this directly without a key press
+        if (!input.shiftKeyDown) {
+            shiftHeldSinceStart = false;
+        } else if (!shiftHeldSinceStart) {
+            onKeyShift();
+        }
+
         // resets input
         input.down = false;
         input.up = false;
