@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Minecraft.class)
 public class MinecraftInputMixin {
@@ -17,5 +18,20 @@ public class MinecraftInputMixin {
             ci.cancel();
         }
 
+    }
+
+    //fabric attack event only fires for the actual key, controller mods call this directly
+    @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
+    public void vista$startAttack(CallbackInfoReturnable<Boolean> cir) {
+        if (ViewFinderController.onPlayerAttack()) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
+    public void vista$ContinueAttack(boolean leftClick, CallbackInfo ci) {
+        if (leftClick && ViewFinderController.onPlayerAttack()) {
+            ci.cancel();
+        }
     }
 }
